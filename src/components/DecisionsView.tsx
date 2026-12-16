@@ -217,7 +217,7 @@ export function DecisionsView({
     <div className="space-y-6">
       {/* Header & Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-1 rounded-md border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-md border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900">
           {(
             [
               ['active', 'Actives'],

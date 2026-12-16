@@ -9,6 +9,13 @@ import {
   runSourceExtraction,
 } from './server/aiService';
 import { createCloudSyncRouter } from './server/authSyncRoutes';
+import {
+  handleMcpJsonRpc,
+  loadLocalMemoryStore,
+  saveLocalMemoryStore,
+  verifyMcpBearerAuth,
+  type McpJsonRpcRequest,
+} from './server/mcpService';
 import { isNeonConfigured } from './server/neonDb';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -20,6 +27,7 @@ async function startServer() {
 
   app.disable('x-powered-by');
   app.use('/api/sync/push', express.json({ limit: '4mb' }));
+  app.use('/api/local/state', express.json({ limit: '4mb' }));
   app.use(express.json({ limit: '512kb' }));
 
   // Health & service availability endpoint (never exposes secrets)
@@ -28,7 +36,61 @@ async function startServer() {
       status: 'ok',
       ai_configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
       cloud_sync_configured: isNeonConfigured(),
+      mcp_ready: true,
     });
+  });
+
+  // Local workspace state bridge (syncs browser UI with local .monority/memory.json for MCP)
+  app.get('/api/local/state', (req, res) => {
+    if (!verifyMcpBearerAuth(req.headers.authorization)) {
+      res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Jeton MCP requis.' } });
+      return;
+    }
+    res.json({ state: loadLocalMemoryStore() });
+  });
+
+  app.put('/api/local/state', (req, res) => {
+    if (!verifyMcpBearerAuth(req.headers.authorization)) {
+      res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Jeton MCP requis.' } });
+      return;
+    }
+    const candidate = req.body?.state;
+    if (!candidate || typeof candidate !== 'object' || !candidate.workspace || !Array.isArray(candidate.projects)) {
+      res.status(400).json({ error: { code: 'INVALID_STATE', message: 'Format MemoryDatabase invalide.' } });
+      return;
+    }
+    saveLocalMemoryStore(candidate);
+    res.json({ ok: true });
+  });
+
+  // Model Context Protocol (JSON-RPC 2.0) low-token endpoint
+  app.post('/api/mcp', (req, res) => {
+    if (!verifyMcpBearerAuth(req.headers.authorization)) {
+      res.status(401).json({
+        jsonrpc: '2.0',
+        id: req.body?.id ?? null,
+        error: { code: -32001, message: 'Unauthorized: invalid MCP bearer token.' },
+      });
+      return;
+    }
+    try {
+      const payload = (req.body && typeof req.body === 'object' ? req.body : {}) as McpJsonRpcRequest;
+      const { response } = handleMcpJsonRpc(payload);
+      if (!response) {
+        res.status(204).end();
+        return;
+      }
+      res.json(response);
+    } catch (err) {
+      res.status(500).json({
+        jsonrpc: '2.0',
+        id: req.body?.id ?? null,
+        error: {
+          code: -32603,
+          message: err instanceof Error ? err.message : 'Erreur interne MCP.',
+        },
+      });
+    }
   });
 
   // Neon PostgreSQL Auth & Multi-Device Sync routes

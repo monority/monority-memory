@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
   BookmarkCheck,
   BookOpen,
+  ChevronDown,
   FileText,
   Folder,
   GitFork,
@@ -13,6 +14,7 @@ import {
   LayoutDashboard,
   Menu,
   Moon,
+  Plug,
   Plus,
   Search,
   Settings,
@@ -26,6 +28,8 @@ import { HistoryView, SettingsView } from './components/HistorySettingsView';
 import { InboxView } from './components/InboxView';
 import { IntelligenceView } from './components/IntelligenceView';
 import { KnowledgeView, QuestionsView } from './components/KnowledgeQuestionsView';
+import { LandingView } from './components/LandingView';
+import { PipelineView } from './components/PipelineView';
 import { ProposalsView } from './components/ProposalsView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import type { ProjectTab } from './components/ResumeView';
@@ -42,9 +46,19 @@ import type { CloudSession } from './services/syncClient';
 import { loadDeviceMeta, pushWorkspaceToCloud, saveDeviceMeta } from './services/syncClient';
 import { localRepository } from './storage/localRepository';
 
-type WorkspaceSection = 'project' | 'inbox' | 'proposals' | 'search' | 'settings';
+type WorkspaceSection = 'project' | 'inbox' | 'proposals' | 'search' | 'pipeline' | 'settings';
 
 export default function App() {
+  const [viewMode, setViewMode] = useState<'landing' | 'app'>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('app') === '1' || window.location.hash === '#app') return 'app';
+      if (window.matchMedia?.('(display-mode: standalone)').matches) return 'app';
+      return window.sessionStorage.getItem('monority_view_mode') === 'app' ? 'app' : 'landing';
+    } catch {
+      return 'landing';
+    }
+  });
   const [db, setDb] = useState<MemoryDatabase>(() => localRepository.load());
   const [section, setSection] = useState<WorkspaceSection>(() => {
     const initial = localRepository.load();
@@ -58,6 +72,7 @@ export default function App() {
   const [focusEntityId, setFocusEntityId] = useState<string | null>(null);
   const [showArchivedProjects, setShowArchivedProjects] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const tabRefs = useRef<Partial<Record<ProjectTab, HTMLButtonElement | null>>>({});
 
   // Create project modal
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
@@ -87,6 +102,19 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
+
+  const handleSetViewMode = useCallback((nextMode: 'landing' | 'app', targetSection?: 'project' | 'pipeline') => {
+    setViewMode(nextMode);
+    if (targetSection) {
+      setSection(targetSection);
+    }
+    try {
+      window.sessionStorage.setItem('monority_view_mode', nextMode);
+    } catch {
+      // Ignore storage errors
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
 
   const markPendingSync = useCallback((pending: boolean) => {
     setHasPendingCloudSync(pending);
@@ -160,9 +188,13 @@ export default function App() {
     return () => window.clearTimeout(id);
   }, [toast]);
 
-  // Keyboard shortcut '/' for Search
+  // Keyboard shortcut '/' for Search and Escape to close mobile drawer
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && mobileMenuOpen) {
+        setMobileMenuOpen(false);
+        return;
+      }
       const target = e.target as HTMLElement | null;
       const isInput =
         target &&
@@ -178,7 +210,26 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [mobileMenuOpen]);
+
+  // Lock background scroll when mobile drawer is open
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileMenuOpen]);
+
+  // Keep active project tab centered in view on narrow mobile screens
+  useEffect(() => {
+    if (section !== 'project') return;
+    const activeEl = tabRefs.current[projectTab];
+    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+      activeEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [section, projectTab]);
 
   const handleToggleTheme = (nextTheme: 'light' | 'dark') => {
     updateDb({
@@ -458,7 +509,15 @@ export default function App() {
     <div className="flex h-full flex-col">
       {/* Brand Header */}
       <div className="flex h-13 items-center justify-between border-b border-zinc-200 px-4 dark:border-zinc-800">
-        <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            handleSetViewMode('landing');
+          }}
+          className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-80"
+          title="Retour à la page de présentation"
+        >
           <svg
             width="22"
             height="22"
@@ -475,17 +534,17 @@ export default function App() {
               Monority
             </div>
             <div className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-              Project Memory
+              Project Memory · Présentation
             </div>
           </div>
-        </div>
+        </button>
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="rounded-md p-1 text-zinc-500 lg:hidden"
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 lg:hidden dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
           aria-label="Fermer le menu"
         >
-          <X className="h-4 w-4" />
+          <X className="h-5 w-5" />
         </button>
       </div>
 
@@ -562,6 +621,22 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
+              setSection('pipeline');
+              setMobileMenuOpen(false);
+            }}
+            className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
+              section === 'pipeline'
+                ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800/70'
+            }`}
+          >
+            <Plug className="h-4 w-4 shrink-0" />
+            <span>Pipeline MCP</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               setSection('settings');
               setMobileMenuOpen(false);
             }}
@@ -584,12 +659,15 @@ export default function App() {
             </span>
             <button
               type="button"
-              onClick={() => setShowNewProjectModal(true)}
-              className="rounded-sm p-1 text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setShowNewProjectModal(true);
+              }}
+              className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-sm text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
               title="Nouveau projet"
               aria-label="Nouveau projet"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-4 w-4" />
             </button>
           </div>
 
@@ -597,7 +675,10 @@ export default function App() {
             {activeProjects.length === 0 ? (
               <button
                 type="button"
-                onClick={() => setShowNewProjectModal(true)}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShowNewProjectModal(true);
+                }}
                 className="w-full rounded-md border border-dashed border-zinc-300 px-3 py-2.5 text-left text-xs text-zinc-500 hover:border-indigo-400 hover:text-indigo-700 dark:border-zinc-700 dark:text-zinc-400"
               >
                 + Créer votre premier projet
@@ -677,13 +758,26 @@ export default function App() {
           ? 'Hors ligne · Mémoire locale active'
           : cloudSession
             ? `Cloud · ${cloudSession.user.email}`
-            : 'Local-first · Configurer la sync Cloud'}
+            : 'Mémoire locale · 100 % autonome'}
       </button>
     </div>
   );
 
+  const showProposalsNav = aiEnabled || db.ai_proposals.length > 0;
+
+  if (viewMode === 'landing') {
+    return (
+      <LandingView
+        db={db}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onOpenPreview={(target) => handleSetViewMode('app', target ?? 'project')}
+      />
+    );
+  }
+
   return (
-    <div className="flex min-h-screen bg-zinc-50 text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50">
+    <div className="flex min-h-dvh overflow-x-clip bg-zinc-50 text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50">
       {/* Desktop Left Sidebar */}
       <aside className="hidden w-64 shrink-0 border-r border-zinc-200 bg-white lg:block dark:border-zinc-800 dark:bg-zinc-900">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
@@ -692,11 +786,14 @@ export default function App() {
       {/* Mobile Sidebar Drawer */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 flex bg-zinc-950/40 lg:hidden"
+          className="fixed inset-0 z-50 flex bg-zinc-950/45 backdrop-blur-[1px] lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu des projets et espaces"
         >
           <aside
-            className="h-full w-64 border-r border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+            className="h-dvh w-72 max-w-[85vw] border-r border-zinc-200 bg-white shadow-xl pb-safe dark:border-zinc-800 dark:bg-zinc-900"
             onClick={(e) => e.stopPropagation()}
           >
             {sidebarContent}
@@ -707,34 +804,42 @@ export default function App() {
       {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar (Single Row) */}
-        <header className="sticky top-0 z-20 flex h-13 items-center justify-between gap-4 border-b border-zinc-200 bg-white/95 px-4 backdrop-blur-xs sm:px-6 dark:border-zinc-800 dark:bg-zinc-900/95">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-20 flex h-13 items-center justify-between gap-2 border-b border-zinc-200 bg-white/95 px-2 backdrop-blur-xs sm:gap-4 sm:px-6 dark:border-zinc-800 dark:bg-zinc-900/95">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 lg:hidden dark:text-zinc-300 dark:hover:bg-zinc-800"
-              aria-label="Ouvrir la navigation"
+              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md text-zinc-700 hover:bg-zinc-100 lg:hidden dark:text-zinc-200 dark:hover:bg-zinc-800"
+              aria-label="Ouvrir la navigation et les projets"
             >
-              <Menu className="h-4 w-4" />
+              <Menu className="h-5 w-5" />
             </button>
-            <div className="flex min-w-0 items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-md px-1.5 text-left text-xs text-zinc-500 transition-colors hover:bg-zinc-100 lg:pointer-events-none lg:min-h-0 lg:px-0 lg:hover:bg-transparent dark:text-zinc-400 dark:hover:bg-zinc-800"
+              aria-label="Changer de projet ou d’espace"
+            >
               <span className="hidden sm:inline">{db.workspace.name}</span>
               <span className="hidden sm:inline">/</span>
-              <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">
+              <span className="truncate text-sm font-semibold text-zinc-950 lg:text-xs lg:font-medium lg:text-zinc-900 dark:text-zinc-50 dark:lg:text-zinc-100">
                 {section === 'inbox'
                   ? 'Inbox'
                   : section === 'proposals'
                     ? 'Propositions IA'
                     : section === 'search'
                       ? 'Recherche'
-                      : section === 'settings'
-                        ? 'Paramètres'
-                        : currentProject?.name ?? 'Projets'}
+                      : section === 'pipeline'
+                        ? 'Pipeline MCP'
+                        : section === 'settings'
+                          ? 'Paramètres'
+                          : currentProject?.name ?? 'Projets'}
               </span>
-            </div>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-zinc-400 lg:hidden" />
+            </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <PWAInstallButton
               variant="header"
               onInstalled={() => notify('Monority Project Memory installée sur cet appareil.')}
@@ -743,17 +848,17 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSection('search')}
-              className="inline-flex items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-500 transition-colors hover:border-zinc-300 hover:text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-400 dark:hover:text-zinc-200"
+              className="hidden items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-500 transition-colors hover:border-zinc-300 hover:text-zinc-800 sm:inline-flex dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-400 dark:hover:text-zinc-200"
             >
               <Search className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Rechercher…</span>
-              <kbd className="hidden font-mono text-[10px] text-zinc-400 sm:inline">/</kbd>
+              <span>Rechercher…</span>
+              <kbd className="font-mono text-[10px] text-zinc-400">/</kbd>
             </button>
 
             <button
               type="button"
               onClick={() => handleToggleTheme(theme === 'light' ? 'dark' : 'light')}
-              className="rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 sm:min-h-[36px] sm:min-w-[36px] dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
               aria-label="Basculer le thème clair/sombre"
               title="Basculer le thème clair/sombre"
             >
@@ -764,14 +869,21 @@ export default function App() {
 
         {/* Project Secondary Navigation Tabs (Level 2) */}
         {section === 'project' && currentProject && (
-          <div className="border-b border-zinc-200 bg-white px-4 sm:px-6 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="-mb-px flex gap-5 overflow-x-auto" role="tablist">
+          <div className="relative border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            <div
+              className="no-scrollbar -mb-px flex touch-pan-x gap-1 overflow-x-auto px-3 sm:gap-5 sm:px-6"
+              role="tablist"
+              aria-label="Sections du projet"
+            >
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = projectTab === tab.key;
                 return (
                   <button
                     key={tab.key}
+                    ref={(el) => {
+                      tabRefs.current[tab.key] = el;
+                    }}
                     type="button"
                     role="tab"
                     aria-selected={active}
@@ -779,13 +891,13 @@ export default function App() {
                       setProjectTab(tab.key);
                       setFocusEntityId(null);
                     }}
-                    className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 py-3 text-xs font-medium transition-colors ${
+                    className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2.5 text-xs font-medium transition-colors sm:min-h-0 sm:px-0 sm:py-3 ${
                       active
                         ? 'border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-300'
                         : 'border-transparent text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-100'
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" />
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
                     <span>{tab.label}</span>
                     {tab.count !== undefined && (
                       <span className="font-mono text-[11px] tabular-nums opacity-70">
@@ -795,12 +907,18 @@ export default function App() {
                   </button>
                 );
               })}
+              <span className="w-4 shrink-0 sm:hidden" aria-hidden="true" />
             </div>
+            {/* Subtle edge fade hinting horizontal scroll on mobile */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 right-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent sm:hidden dark:from-zinc-900"
+            />
           </div>
         )}
 
         {/* Main Workspace Canvas */}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-24 sm:px-6 sm:py-7 lg:px-8 lg:pb-8">
           {section === 'inbox' && (
             <InboxView
               db={db}
@@ -829,6 +947,16 @@ export default function App() {
               initialProjectId={null}
               onOpenProjectTab={handleOpenProject}
               onInspectSource={setInspectTarget}
+            />
+          )}
+
+          {section === 'pipeline' && (
+            <PipelineView
+              db={db}
+              initialProjectId={currentProject?.id ?? null}
+              onDbChange={updateDb}
+              onOpenProjectDecisions={(pid) => handleOpenProject(pid, 'decisions')}
+              onNotify={notify}
             />
           )}
 
@@ -1055,11 +1183,120 @@ export default function App() {
         hasPendingCloudSync={hasPendingCloudSync && Boolean(cloudSession)}
       />
 
+      {/* Mobile Fixed Bottom Navigation Bar (Thumb Zone) */}
+      <nav
+        aria-label="Navigation mobile"
+        className="fixed right-0 bottom-0 left-0 z-30 border-t border-zinc-200 bg-white/95 backdrop-blur-md lg:hidden pb-safe dark:border-zinc-800 dark:bg-zinc-900/95"
+      >
+        <div
+          className={`grid h-14 items-center ${
+            showProposalsNav ? 'grid-cols-5' : 'grid-cols-4'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              if (section === 'project') {
+                setMobileMenuOpen(true);
+              } else {
+                setSection('project');
+              }
+            }}
+            className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
+              section === 'project'
+                ? 'text-indigo-600 dark:text-indigo-400'
+                : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+            }`}
+          >
+            <Folder className="h-5 w-5 shrink-0" />
+            <span className="max-w-full truncate text-[10px] font-medium leading-none">
+              Projets
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSection('inbox')}
+            className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
+              section === 'inbox'
+                ? 'text-indigo-600 dark:text-indigo-400'
+                : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+            }`}
+          >
+            <span className="relative">
+              <Inbox className="h-5 w-5 shrink-0" />
+              {inboxCount > 0 && (
+                <span className="absolute -top-1.5 -right-2.5 font-mono text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+                  {inboxCount}
+                </span>
+              )}
+            </span>
+            <span className="max-w-full truncate text-[10px] font-medium leading-none">
+              Inbox
+            </span>
+          </button>
+
+          {showProposalsNav && (
+            <button
+              type="button"
+              onClick={() => setSection('proposals')}
+              className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
+                section === 'proposals'
+                  ? 'text-indigo-600 dark:text-indigo-400'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+              }`}
+            >
+              <span className="relative">
+                <Sparkles className="h-5 w-5 shrink-0" />
+                {pendingProposalsCount > 0 && (
+                  <span className="absolute -top-1.5 -right-2.5 font-mono text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+                    {pendingProposalsCount}
+                  </span>
+                )}
+              </span>
+              <span className="max-w-full truncate text-[10px] font-medium leading-none">
+                IA
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setSection('search')}
+            className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
+              section === 'search'
+                ? 'text-indigo-600 dark:text-indigo-400'
+                : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+            }`}
+          >
+            <Search className="h-5 w-5 shrink-0" />
+            <span className="max-w-full truncate text-[10px] font-medium leading-none">
+              Recherche
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSection('settings')}
+            className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
+              section === 'settings'
+                ? 'text-indigo-600 dark:text-indigo-400'
+                : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+            }`}
+          >
+            <Settings className="h-5 w-5 shrink-0" />
+            <span className="max-w-full truncate text-[10px] font-medium leading-none">
+              Réglages
+            </span>
+          </button>
+        </div>
+      </nav>
+
       {/* Non-blocking Toast */}
       {toast && (
         <div
           role="status"
-          className={`fixed right-5 bottom-5 z-50 flex items-center gap-3 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-lg ${
+          className={`fixed right-4 bottom-18 left-4 z-50 flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-lg sm:left-auto lg:right-5 lg:bottom-5 ${
             toast.tone === 'error'
               ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200'
               : 'border-zinc-200 bg-zinc-900 text-zinc-50 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950'
@@ -1069,7 +1306,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setToast(null)}
-            className="opacity-70 hover:opacity-100"
+            className="shrink-0 opacity-70 hover:opacity-100"
             aria-label="Fermer"
           >
             <X className="h-3.5 w-3.5" />
