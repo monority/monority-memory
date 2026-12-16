@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://monority.dev/schemas/sync-operation.v1.schema.json",
+  "title": "SyncOperationEnvelope",
+  "description": "Enveloppe d'opération client → serveur pour le protocole de synchronisation (schema_version = 1).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operation_id",
+    "device_id",
+    "workspace_id",
+    "aggregate_type",
+    "aggregate_id",
+    "entity_type",
+    "entity_id",
+    "operation_type",
+    "payload",
+    "schema_version",
+    "created_at"
+  ],
+  "properties": {
+    "operation_id": { "$ref": "#/$defs/uuid" },
+    "device_id": { "$ref": "#/$defs/uuid" },
+    "workspace_id": { "$ref": "#/$defs/uuid" },
+    "project_id": {
+      "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }]
+    },
+    "aggregate_type": { "$ref": "#/$defs/entityType" },
+    "aggregate_id": { "$ref": "#/$defs/uuid" },
+    "entity_type": { "$ref": "#/$defs/entityType" },
+    "entity_id": { "$ref": "#/$defs/uuid" },
+    "operation_type": {
+      "type": "string",
+      "enum": ["create", "update", "command", "composite", "delete"]
+    },
+    "command": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "CreateProject",
+            "ChangeProjectPhase",
+            "ArchiveProject",
+            "UnarchiveProject",
+            "LinkSourceToProject",
+            "UnlinkSourceFromProject",
+            "ImportSource",
+            "ValidateDecision",
+            "UpdateDecision",
+            "RejectDecision",
+            "ArchiveDecision",
+            "SupersedeDecision",
+            "ConfirmKnowledge",
+            "UpdateKnowledge",
+            "MarkKnowledgeHistorical",
+            "ArchiveKnowledge",
+            "CreateOpenQuestion",
+            "ResolveOpenQuestion",
+            "DeferOpenQuestion",
+            "DismissOpenQuestion",
+            "ReopenOpenQuestion",
+            "PublishDocumentVersion",
+            "ArchiveDocumentVersion",
+            "AcceptProposal",
+            "RejectProposal",
+            "DeferProposal",
+            "ReopenProposal",
+            "CreateSnapshot",
+            "PurgeSource"
+          ]
+        },
+        { "type": "null" }
+      ]
+    },
+    "expected_entity_revision": {
+      "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }]
+    },
+    "expected_aggregate_revision": {
+      "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }]
+    },
+    "preconditions": {
+      "type": "array",
+      "description": "Obligatoire pour operation_type = 'composite' : révisions attendues de chaque agrégat existant touché.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["aggregate_type", "aggregate_id", "expected_aggregate_revision"],
+        "properties": {
+          "aggregate_type": { "$ref": "#/$defs/entityType" },
+          "aggregate_id": { "$ref": "#/$defs/uuid" },
+          "expected_aggregate_revision": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "base_fields": {
+      "type": "object",
+      "description": "Valeurs connues avant modification locale pour autoriser une fusion 3-voies champ par champ sur les métadonnées."
+    },
+    "payload": {
+      "type": "object"
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "operation_type": { "enum": ["command", "composite"] } }
+      },
+      "then": {
+        "required": ["command"],
+        "properties": { "command": { "type": "string" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "operation_type": { "const": "composite" } }
+      },
+      "then": {
+        "required": ["preconditions"]
+      }
+    }
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "entityType": {
+      "type": "string",
+      "enum": [
+        "workspace",
+        "project",
+        "milestone",
+        "source",
+        "project_source",
+        "source_chunk",
+        "document",
+        "document_version",
+        "decision",
+        "decision_revision",
+        "knowledge_item",
+        "knowledge_item_revision",
+        "open_question",
+        "provenance",
+        "relation",
+        "event",
+        "snapshot",
+        "import_job",
+        "ai_proposal",
+        "ai_proposal_source_ref"
+      ]
+    }
+  }
+}

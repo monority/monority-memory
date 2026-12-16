@@ -1,9 +1,9 @@
 # 04 — Architecture IA
 
-- **Statut :** Draft
+- **Statut :** Validé
 - **Source :** `monority-memory-setup.md` §10
 - **Décisions liées :** D4 (indépendance des fournisseurs)
-- **Dernière mise à jour :** 2026-12-11
+- **Dernière mise à jour :** 2026-12-15
 
 ## Principes
 
@@ -79,26 +79,38 @@ sequenceDiagram
 
 - **Deux tentatives maximum** par défaut, puis échec explicite (jamais de boucle infinie).
 - Une sortie non conforme au schéma n'est jamais présentée comme valide.
-- Une proposition doit citer au moins un extrait source ; sinon elle est rejetée techniquement.
+- **Ancrage déterministe vérifié par le code :** le modèle fournit `chunk_id` et un extrait exact (`quote`), **jamais** les indices de caractères. La couche de validation recherche le `quote` dans le chunk (correspondance exacte puis normalisée sur les espaces/retours à la ligne) pour **calculer et vérifier** `char_start` et `char_end` de manière déterministe. Si l'extrait n'est pas retrouvé dans la source, la proposition est rejetée techniquement.
 
 ## Contenu d'une AIProposal
 
 ```
 AIProposal {
-  id, project_id, import_job_id?
+  id, workspace_id, project_id?    // project_id NULL si destination incertaine (Inbox)
+  import_job_id?
   task_type
-  content            : JSON conforme au schéma de la tâche
+  content            : JSON conforme au schéma de la tâche (immuable)
   source_refs        : [{ source_id, chunk_id, quote, char_start, char_end }]
   provider?, model?
   prompt_version
   generated_at
   status             : Proposed | Accepted | Rejected | Deferred
   reviewed_at?, reviewed_by?
-  target_entity_id?  // créée à l'acceptation
+  target_entity_type?, target_entity_id?  // créée à l'acceptation (+ copie vers Provenance)
 }
 ```
 
-Le contenu proposé est **immuable**. Une acceptation avec modification crée l'entité cible avec le contenu édité et conserve la proposition d'origine.
+Le contenu proposé est **immuable**. Une acceptation avec modification crée l'entité cible avec le contenu édité, recopie les `source_refs` dans la table `provenance` de l'entité cible et conserve la proposition d'origine intacte.
+
+## Modes d'exécution IA (BYOK local vs Cloud managé)
+
+| Mode | Phase | Exécution | Clés & facturation | Confidentialité |
+|---|---|---|---|---|
+| **Désactivé** | Toutes | Aucune | Aucune | 100 % hors ligne |
+| **Modèle local** | Phase 2+ | Desktop → runtime local (ex. Ollama / llama.cpp) | Aucune clé externe | Les données ne quittent pas la machine |
+| **BYOK (clé personnelle)** | Phase 2+ | Desktop (core Rust, jamais la WebView) → API fournisseur | Clé utilisateur dans le coffre système | Envoi direct utilisateur → fournisseur, consentement explicite |
+| **IA managée Cloud** | Phase 5 | Desktop/Web → Backend → API fournisseur | Quotas & facturation gérés par le backend | Transit chiffré via backend, politique de rétention zéro-entraînement documentée |
+
+En mode Desktop BYOK, les appels réseau vers les fournisseurs IA sont exécutés depuis le **core natif Rust** (et non depuis la WebView) afin que la clé API ne soit jamais exposée au contexte JavaScript et que la CSP de la WebView reste strictement verrouillée.
 
 ## Construction du contexte
 

@@ -1,8 +1,8 @@
 # 02 — Stratégie de tests
 
-- **Statut :** Draft
+- **Statut :** Validé
 - **Source :** `monority-memory-setup.md` §16, §17
-- **Dernière mise à jour :** 2026-12-11
+- **Dernière mise à jour :** 2026-12-15
 
 ## Principe
 
@@ -31,19 +31,20 @@ Un test existe pour apporter une **preuve de comportement**, pas pour atteindre 
 | Intégration | Vitest + SQLite/PostgreSQL réels | Transactions, outbox, migrations, FTS5 |
 | Contrats | JSON Schema | Enveloppe d'opération, propositions IA, export |
 | E2E Desktop | Playwright + tauri-driver | Parcours utilisateur critiques |
-| Synchronisation | Harnais dédié + injection de pannes | Matrice de 16 scénarios |
-| IA | Jeu d'évaluation annoté | Schéma, ancrage, précision, coût |
+| Synchronisation | Harnais dédié + injection de pannes | Matrice de 20 scénarios |
+| IA | Jeu d'évaluation annoté | Schéma, ancrage déterministe, précision, coût |
 | Performance | Générateur de jeu de données | Seuils **mesurés** |
-| Sécurité | Tests ciblés | Imports hostiles, isolation, secrets |
+| Sécurité | Tests ciblés | Imports hostiles (UTF-8 / JSON / binaires), purge physique, isolation, secrets |
 
 ## Tests de domaine obligatoires
 
 - Chaque invariant du [`02-domain-model.md`](../architecture/02-domain-model.md) possède au moins un test positif et un test de violation.
-- Chaque transition de statut autorisée est testée ; chaque transition interdite est rejetée.
-- Une décision `Validated` ne peut pas être modifiée sans nouvelle révision.
-- Une chaîne `supersedes` cyclique est refusée.
-- Une seule `DocumentVersion.Active` par document.
-- Les événements sont append-only.
+- Chaque transition de statut autorisée de [`03-workflows.md`](../product/03-workflows.md#matrice-des-transitions-de-statut) est testée (`Project`, `Milestone`, `Decision`, `KnowledgeItem`, `OpenQuestion`, `DocumentVersion`, `AIProposal`) ; chaque transition interdite est rejetée.
+- Toute modification d'une `Decision` `Validated` ou d'un `KnowledgeItem` `Confirmed` crée une entrée append-only dans `decision_revision` / `knowledge_item_revision`.
+- Une chaîne `supersedes` cyclique (dans `relation`) est refusée ; deux remplacements concurrents d'une même décision restent tous deux visibles.
+- Une seule `DocumentVersion.Active` non supprimée par document.
+- Une source partagée entre plusieurs projets apparaît dans la recherche FTS5 de chaque projet rattaché, et disparaît de FTS5 dès sa suppression logique ou sa purge.
+- Les événements et révisions sont append-only.
 
 ## Harnais de synchronisation
 
@@ -53,17 +54,21 @@ Le harnais simule plusieurs appareils, un serveur, un réseau faillible :
 - redémarrage brutal ;
 - duplication et réordonnancement d'opérations ;
 - réponses tardives ;
-- conflits concurrents ;
+- mutations hors ligne chaînées sur la même entité (rebase d'outbox) ;
+- `pull` concurrent sur une entité locale *dirty* ;
+- transactions PostgreSQL entrelacées sur `workspace_sync_state` ;
+- conflits concurrents (mono-agrégat et commandes composites) ;
+- bootstrap local → Cloud interrompu puis repris ;
 - incompatibilité de schéma.
 
-Les **16 scénarios** listés dans [`03-sync-protocol.md`](../architecture/03-sync-protocol.md#matrice-de-tests-obligatoire) sont obligatoires avant de déclarer le prototype de sync valide.
+Les **20 scénarios** listés dans [`03-sync-protocol.md`](../architecture/03-sync-protocol.md#matrice-de-tests-obligatoire) sont obligatoires avant de déclarer le prototype de sync valide.
 
-**Critère de sortie :** aucun scénario ne produit de perte silencieuse ni de double application.
+**Critère de sortie :** aucun scénario ne produit de perte silencieuse, d'état composite partiel ni de double application.
 
 ## Tests d'export / import
 
-- Aller-retour : export JSON → ré-import → état métier identique (entités, relations, statuts, historique, provenance).
-- L'export ne contient aucun secret.
+- Aller-retour : export JSON → ré-import → état métier identique (entités, `project_sources`, `open_questions`, `decision_revisions`, `knowledge_item_revisions`, `provenances`, `relations`, statuts, historique, `ai_proposal_source_refs`).
+- L'export ne contient aucun secret ni table locale de sync.
 - Un export corrompu est détecté, pas partiellement importé.
 
 ## Tests IA
@@ -71,7 +76,7 @@ Les **16 scénarios** listés dans [`03-sync-protocol.md`](../architecture/03-sy
 | Test | Attendu |
 |---|---|
 | Sortie non conforme au schéma | Rejetée, aucune proposition créée |
-| Proposition sans extrait source | Rejetée techniquement |
+| Proposition sans extrait source vérifiable dans le chunk | Rejetée techniquement (calcul d'offsets déterministe) |
 | Contenu importé contenant des instructions | Non exécuté comme instruction |
 | Fournisseur indisponible | Application utilisable, message clair |
 | Comparaison de prompts/modèles | Sur le même jeu annoté, à coût et latence mesurés |
@@ -88,9 +93,11 @@ Les seuils sont définis **après** la première mesure, pas avant.
 
 ## Tests de sécurité
 
-- Fichiers hostiles : type réel falsifié, taille excessive, JSON profond, archive piégée.
-- Aucun secret dans les logs ni les exports.
-- Isolation entre workspaces (P1).
+- Fichiers hostiles MVP : UTF-8 invalide, octets NUL/binaires déguisés en `.txt`/`.md`, taille excessive, JSON profondément imbriqué, HTML/script embarqué en Markdown.
+- Fichiers hostiles P1/P2 : type réel falsifié (*magic bytes*), archives piégées (*zip bomb*).
+- Purge physique (`PurgeSource`) : aucune trace du contenu purgé dans `source`, `source_chunk`, `search_fts`, `provenance.quote` ou `file_object`.
+- Aucun secret dans les logs, la WebView ni les exports.
+- Isolation entre workspaces (P1), y compris pour les éléments de l'Inbox (`project_id IS NULL`).
 - Autorisation serveur sur chaque endpoint (P1).
 - Permissions Tauri minimales.
 

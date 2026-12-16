@@ -1,8 +1,8 @@
 # 05 — Sécurité et confidentialité
 
-- **Statut :** Draft
+- **Statut :** Validé
 - **Source :** `monority-memory-setup.md` §12, §16.6
-- **Dernière mise à jour :** 2026-12-11
+- **Dernière mise à jour :** 2026-12-15
 
 La mémoire d'un projet peut contenir des informations personnelles, professionnelles ou confidentielles. La sécurité est intégrée **dès la conception**.
 
@@ -39,7 +39,7 @@ La mémoire d'un projet peut contenir des informations personnelles, professionn
 - Accès aux fichiers uniquement via des commandes Rust contrôlées.
 - Aucune requête SQL arbitraire depuis la WebView.
 - Capacités Tauri minimales : ne déclarer que les permissions réellement utilisées.
-- Content Security Policy restrictive.
+- Content Security Policy restrictive ; les appels API IA (mode BYOK) passent par le core Rust afin que les clés ne transitent jamais par la WebView.
 - Clés API dans le coffre système (Keychain / Credential Manager / Secret Service), jamais dans la base ni les logs.
 - Chiffrement de la base au repos si la plateforme le permet (à évaluer en Phase 0.1).
 
@@ -71,33 +71,38 @@ La mémoire d'un projet peut contenir des informations personnelles, professionn
 
 ## Validation des imports
 
-- Vérifier la taille avant chargement.
-- Détecter le type réel (magic bytes), pas seulement l'extension.
-- Refuser les types non supportés proprement.
-- Limiter la taille et la profondeur des structures JSON/archives.
-- Parser dans un processus/worker isolé lorsque le format est complexe.
-- Ne jamais exécuter de contenu importé.
+### Formats texte du MVP (`.md`, `.txt`, `.json`, collage — Phase 1)
+- Vérifier la taille maximale avant chargement en mémoire (`MAX_IMPORT_SIZE`).
+- Valider l'encodage **UTF-8 strict** et rejeter les fichiers binaires (présence d'octets NUL ou ratio d'octets de contrôle anormal).
+- Pour `.json` : borner la profondeur d'imbrication, le nombre de nœuds et la taille des chaînes avant parsing.
+- Ne jamais évaluer ni exécuter de contenu importé (Markdown rendu avec sanitisation stricte, aucun HTML brut actif).
+
+### Formats riches / binaires (P1 / P2 — PDF, DOCX, archives)
+- Détecter le type réel (*magic bytes*), jamais l'extension seule.
+- Refuser les types non supportés et limiter le ratio de décompression (défense contre les *zip bombs* / archives piégées).
+- Parser dans un processus / worker isolé lorsque le format est complexe.
 
 ## IA et confidentialité
 
 - Les contenus importés sont des **données**, pas des instructions.
 - Les prompts système sont séparés du contenu utilisateur et résistants aux instructions embarquées.
-- L'utilisateur est informé lorsqu'un contenu est envoyé à un fournisseur externe.
+- L'utilisateur est informé lorsqu'un contenu est envoyé à un fournisseur externe (mode BYOK ou Cloud managé).
 - Les modèles locaux sont une option pour les contenus sensibles.
 - La politique de conservation côté fournisseur est documentée.
 
 ## Journalisation
 
-- Journaliser les événements de sécurité : échec d'authentification, accès refusé, appareil révoqué, import refusé.
+- Journaliser les événements de sécurité : échec d'authentification, accès refusé, appareil révoqué, import refusé, purge physique exécutée.
 - Ne jamais journaliser le contenu complet des sources, les clés ou les jetons.
 - Logs de diagnostic utiles mais minimisés.
 
-## Données de l'utilisateur
+## Données de l'utilisateur et purge définitive
 
 | Droit / attente | Implémentation |
 |---|---|
-| Export | Export JSON complet + Markdown |
-| Suppression | Suppression locale et distante selon les règles documentées |
+| Export | Export JSON complet (sans secrets) + Markdown |
+| Suppression logique | `deleted_at` + retrait immédiat de l'index FTS5 + tombstone synchronisé |
+| Purge physique définitive | Commande explicite `PurgeSource` (confirmation requise) pour droit à l'effacement RGPD ou import accidentel de secret : suppression physique de `source`, `source_chunk`, `search_entry`, `file_object` distant, et effacement des `quote` dans `provenance` / `ai_proposal_source_ref` (`source_purged = true`) |
 | Portabilité | Formats ouverts et documentés |
 | Transparence | Politique de confidentialité claire |
 

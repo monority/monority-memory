@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://monority.dev/schemas/export.v1.schema.json",
+  "title": "MonorityMemoryExportV1",
+  "description": "Format d'export JSON complet et ré-importable sans perte (schema_version = 1). Ne contient aucun secret ni table technique locale de synchronisation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "schema_version",
+    "exported_at",
+    "workspace",
+    "projects",
+    "milestones",
+    "sources",
+    "project_sources",
+    "source_chunks",
+    "documents",
+    "document_versions",
+    "decisions",
+    "decision_revisions",
+    "knowledge_items",
+    "knowledge_item_revisions",
+    "open_questions",
+    "provenances",
+    "relations",
+    "events",
+    "snapshots",
+    "import_jobs",
+    "ai_proposals",
+    "ai_proposal_source_refs"
+  ],
+  "properties": {
+    "format": { "const": "monority-memory-export" },
+    "schema_version": { "type": "integer", "const": 1 },
+    "exported_at": { "type": "string", "format": "date-time" },
+    "workspace": {
+      "type": "object",
+      "required": ["id", "name", "created_at", "updated_at"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "name": { "type": "string", "minLength": 1 },
+        "settings_json": { "type": "object" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "projects": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "milestones": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "sources": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "project_sources": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "source_chunks": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "documents": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "document_versions": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "decisions": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "decision_revisions": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "knowledge_items": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "knowledge_item_revisions": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "open_questions": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "provenances": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "relations": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "events": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "snapshots": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "import_jobs": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "ai_proposals": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } },
+    "ai_proposal_source_refs": { "type": "array", "items": { "$ref": "#/$defs/recordWithId" } }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "recordWithId": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" }
+      }
+    }
+  }
+}

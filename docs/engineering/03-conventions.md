@@ -1,7 +1,7 @@
 # 03 — Conventions de développement
 
-- **Statut :** Draft
-- **Dernière mise à jour :** 2026-12-11
+- **Statut :** Validé
+- **Dernière mise à jour :** 2026-12-15
 
 ## Langue
 

@@ -1,8 +1,8 @@
 # 04 — Principes d'expérience utilisateur
 
-- **Statut :** Draft
+- **Statut :** Validé
 - **Source :** `monority-memory-setup.md` §15
-- **Dernière mise à jour :** 2026-12-11
+- **Dernière mise à jour :** 2026-12-15
 
 ## Principe directeur
 
@@ -61,16 +61,19 @@ Workspace
 
 Chaque statut possède un libellé, un style et une signification constante dans toute l'application.
 
-| Statut | Libellé UI | Style | Signification |
+| Statut domaine | Libellé UI | Style | Signification |
 |---|---|---|---|
-| Proposed | Proposé | Pointillés / teinte neutre | Non validé par l'utilisateur |
-| Confirmed / Validated | Confirmé | Plein, contraste fort | Fait établi |
-| Historical | Historique | Atténué | Conservé pour mémoire |
-| Superseded | Remplacé | Barré léger + lien vers le remplaçant | N'est plus la version courante |
-| Rejected | Rejeté | Atténué, masqué par défaut | Explicitement écarté |
-| Archived | Archivé | Replié | Hors du flux actif |
+| `Proposed` | Proposé | Pointillés / teinte neutre | Non validé par l'utilisateur |
+| `Validated` (Decision) / `Confirmed` (KnowledgeItem) | Validé / Confirmé | Plein, contraste fort | Fait établi par l'utilisateur |
+| `Open` (OpenQuestion) | Ouverte | Bordure accentuée + icône question | Point en suspens nécessitant réponse |
+| `Answered` (OpenQuestion) | Résolue | Plein discret + lien réponse | Question tranchée (liée à une décision ou connaissance) |
+| `Deferred` | Différé | Neutre atténué + icône horloge | Reporté volontairement |
+| `Historical` | Historique | Atténué | Conservé pour mémoire |
+| `Superseded` | Remplacé | Barré léger + lien vers le remplaçant | N'est plus la version courante |
+| `Rejected` / `Dismissed` | Rejeté / Écarté | Atténué, masqué par défaut | Explicitement écarté |
+| `Archived` | Archivé | Replié | Hors du flux actif |
 
-**Règle :** un élément `Proposed` ne doit jamais avoir l'apparence visuelle d'un élément `Confirmed`.
+**Règle :** un élément `Proposed` ne doit jamais avoir l'apparence visuelle d'un élément `Validated` / `Confirmed`. La terminologie distincte côté domaine (`Validated` pour une décision, `Confirmed` pour une connaissance) est assumée et reflétée avec cohérence dans l'interface.
 
 ## Provenance
 

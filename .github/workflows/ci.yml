@@ -1,0 +1,51 @@
+name: CI — Docs, Schemas, Sync & Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-specs-and-postgres:
+    name: Docs, SQLite/PostgreSQL DDL & 20 Sync Scenarios
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: monority
+          POSTGRES_PASSWORD: monority_test_password
+          POSTGRES_DB: monority_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify docs, JSON Schemas, SQLite DDL, ADR-0012 vectors & AI eval dataset
+        run: python3 scripts/verify_docs.py
+      - name: Run 20-scenario synchronization harness
+        run: python3 scripts/sync_harness.py
+      - name: Execute PostgreSQL 001 DDL on PostgreSQL 16
+        env:
+          PGPASSWORD: monority_test_password
+        run: |
+          psql -h localhost -U monority -d monority_test -v ON_ERROR_STOP=1 -f docs/specs/sql/001_postgres.sql
+
+  web-build-and-lint:
+    name: TypeScript Lint, Domain Verification & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

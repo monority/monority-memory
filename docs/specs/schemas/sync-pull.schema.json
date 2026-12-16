@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://monority.dev/schemas/sync-pull.v1.schema.json",
+  "title": "SyncPullContract",
+  "description": "Contrat requête / réponse pour POST /sync/pull (schema_version = 1).",
+  "type": "object",
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "PullRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workspace_id", "cursor", "schema_version"],
+      "properties": {
+        "workspace_id": { "$ref": "#/$defs/uuid" },
+        "cursor": { "type": "string", "minLength": 1 },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 500, "default": 200 },
+        "schema_version": { "type": "integer", "const": 1 }
+      }
+    },
+    "PullChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "entity_type", "entity_id", "deleted", "purged"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 1 },
+        "origin_operation_id": {
+          "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }]
+        },
+        "entity_type": { "type": "string", "minLength": 1 },
+        "entity_id": { "$ref": "#/$defs/uuid" },
+        "entity_revision": {
+          "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }]
+        },
+        "aggregate_revision": {
+          "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }]
+        },
+        "deleted": { "type": "boolean" },
+        "purged": { "type": "boolean" },
+        "data": {
+          "oneOf": [{ "type": "object" }, { "type": "null" }]
+        },
+        "created_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "PullResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["changes", "next_cursor", "has_more", "schema_version"],
+      "properties": {
+        "changes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PullChange" }
+        },
+        "next_cursor": { "type": "string", "minLength": 1 },
+        "has_more": { "type": "boolean" },
+        "schema_version": { "type": "integer", "const": 1 }
+      }
+    }
+  }
+}

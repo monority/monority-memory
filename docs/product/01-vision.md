@@ -1,8 +1,8 @@
 # 01 — Vision produit
 
-- **Statut :** Draft
+- **Statut :** Validé
 - **Source :** `monority-memory-setup.md` §1–3
-- **Dernière mise à jour :** 2026-12-11
+- **Dernière mise à jour :** 2026-12-15
 
 ## Problème
 

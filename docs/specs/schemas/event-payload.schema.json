@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://monority.dev/schemas/event-payload.v1.schema.json",
+  "title": "DomainEvent",
+  "description": "Enveloppe et payloads versionnés des événements de domaine append-only (schema_version = 1).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "workspace_id", "type", "payload", "occurred_at"],
+  "properties": {
+    "id": { "$ref": "#/$defs/uuid" },
+    "workspace_id": { "$ref": "#/$defs/uuid" },
+    "project_id": { "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] },
+    "type": {
+      "type": "string",
+      "enum": [
+        "ProjectCreated",
+        "ProjectPhaseChanged",
+        "ProjectArchived",
+        "ProjectUnarchived",
+        "ImportCompleted",
+        "ImportFailed",
+        "SourceLinkedToProject",
+        "SourcePurged",
+        "DecisionValidated",
+        "DecisionUpdated",
+        "DecisionSuperseded",
+        "KnowledgeConfirmed",
+        "KnowledgeUpdated",
+        "OpenQuestionCreated",
+        "OpenQuestionResolved",
+        "DocumentVersionPublished",
+        "ProposalAccepted",
+        "ProposalRejected",
+        "SnapshotCreated"
+      ]
+    },
+    "entity_type": { "oneOf": [{ "type": "string" }, { "type": "null" }] },
+    "entity_id": { "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] },
+    "payload": { "type": "object" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "origin_device_id": { "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "ProjectCreated" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["schema_version", "name"],
+            "properties": {
+              "schema_version": { "const": 1 },
+              "name": { "type": "string", "minLength": 1 },
+              "objective": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "ProjectPhaseChanged" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["schema_version", "previous_phase", "new_phase"],
+            "properties": {
+              "schema_version": { "const": 1 },
+              "previous_phase": { "type": ["string", "null"] },
+              "new_phase": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "DecisionValidated" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["schema_version", "decision_id", "revision_number", "actor"],
+            "properties": {
+              "schema_version": { "const": 1 },
+              "decision_id": { "$ref": "#/$defs/uuid" },
+              "revision_number": { "type": "integer", "minimum": 1 },
+              "actor": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "DecisionSuperseded" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["schema_version", "old_decision_id", "new_decision_id", "relation_id"],
+            "properties": {
+              "schema_version": { "const": 1 },
+              "old_decision_id": { "$ref": "#/$defs/uuid" },
+              "new_decision_id": { "$ref": "#/$defs/uuid" },
+              "relation_id": { "$ref": "#/$defs/uuid" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "DocumentVersionPublished" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["schema_version", "document_id", "version_id", "version_number"],
+            "properties": {
+              "schema_version": { "const": 1 },
+              "document_id": { "$ref": "#/$defs/uuid" },
+              "version_id": { "$ref": "#/$defs/uuid" },
+              "version_number": { "type": "integer", "minimum": 1 },
+              "superseded_version_id": { "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "SourcePurged" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["schema_version", "source_id", "reason"],
+            "properties": {
+              "schema_version": { "const": 1 },
+              "source_id": { "$ref": "#/$defs/uuid" },
+              "reason": { "type": "string", "enum": ["user_request", "secret_cleanup", "gdpr"] }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    }
+  }
+}

@@ -1,8 +1,8 @@
 # 03 — Workflows fondamentaux
 
-- **Statut :** Draft
+- **Statut :** Validé
 - **Source :** `monority-memory-setup.md` §6
-- **Dernière mise à jour :** 2026-12-11
+- **Dernière mise à jour :** 2026-12-15
 
 Conventions : **Acteur** = utilisateur, application, IA. Une étape IA est toujours suivie d'une étape de validation humaine.
 
@@ -80,14 +80,15 @@ Conventions : **Acteur** = utilisateur, application, IA. Une étape IA est toujo
 | 8 | Application | Met à jour la mémoire et journalise `DecisionValidated` |
 
 **Règles**
+- Une décision créée manuellement par l'utilisateur peut être enregistrée en `Proposed` (brouillon à confirmer) ou directement `Validated` si l'utilisateur confirme explicitement son arbitrage à la création.
 - Une décision `Proposed` ne peut pas être citée comme un fait établi.
 - La validation est un acte humain explicite.
 - Remplacer une décision crée une nouvelle décision + relation `supersedes`, l'ancienne passe `Superseded`.
-- Une décision validée ne se modifie pas silencieusement : modification = nouvelle révision historisée.
+- Une décision validée ne se modifie pas silencieusement : toute modification enregistre une nouvelle révision historisée (`decision_revision`).
 
 **Cas limites**
-- Source supprimée logiquement → la décision conserve la référence et un avertissement.
-- Deux décisions contradictoires → les deux restent visibles, aucune n'est écrasée automatiquement.
+- Source supprimée logiquement ou purgée → la décision conserve la référence (ou un marqueur « source purgée ») et un avertissement.
+- Deux décisions contradictoires (ou deux remplacements concurrents hors ligne) → les deux restent visibles, aucune n'est écrasée automatiquement.
 
 ---
 
@@ -152,15 +153,16 @@ Contenu obligatoire de la synthèse :
 Proposed ──accept──► Accepted ──► (création de l'entité cible)
     │
     ├──edit──────► Accepted (contenu modifié par l'utilisateur)
-    ├──reject────► Rejected
+    ├──reject────► Rejected ──reopen (undo)──► Proposed
     └──defer─────► Deferred ──► (retour dans l'Inbox plus tard)
 ```
 
 **Règles**
-- L'acceptation peut modifier le contenu proposé.
-- L'extrait source justificatif reste attaché à la proposition.
+- L'acceptation peut modifier le contenu proposé ; la proposition originale reste immuable.
+- L'extrait source justificatif reste attaché à la proposition et est recopié dans la `Provenance` de l'entité créée.
 - Le fournisseur et le modèle utilisés sont conservés lorsqu'ils sont disponibles.
 - Aucune acceptation n'est automatique, y compris à confiance élevée.
+- Un rejet peut être annulé (`Rejected → Proposed`, ex. undo après erreur de clic) ; une acceptation ne s'annule pas silencieusement (l'entité créée suit son propre cycle de vie).
 
 ---
 
@@ -190,9 +192,12 @@ Lorsqu'une information est importée ou modifiée, le système peut signaler :
 
 | Entité | Transitions autorisées |
 |---|---|
-| Decision | Proposed → Validated → Superseded ; Proposed → Rejected ; Validated → Archived |
-| KnowledgeItem | Proposed → Confirmed → Superseded ; Proposed → Rejected ; Confirmed → Historical |
-| DocumentVersion | Draft → Active → Superseded → Archived |
-| AIProposal | Proposed → Accepted / Rejected / Deferred ; Deferred → Proposed |
+| Project | Active ↔ Paused ; Active / Paused → Archived ; Archived → Active (désarchivage explicite) |
+| Milestone *(P1 / optionnel)* | Planned → Reached / Missed / Cancelled ; Missed / Cancelled → Planned |
+| Decision | *(création)* → Proposed ou Validated (saisie humaine explicite) ; Proposed → Validated / Rejected ; Validated → Superseded / Archived ; Superseded → Archived |
+| KnowledgeItem | *(création)* → Proposed ou Confirmed (saisie humaine explicite) ; Proposed → Confirmed / Rejected ; Confirmed → Superseded / Historical / Archived ; Superseded / Historical → Archived |
+| OpenQuestion | Open → Answered / Deferred / Dismissed ; Deferred → Open ; Answered / Dismissed → Open (réouverture) |
+| DocumentVersion | Draft → Active → Superseded → Archived ; Draft → Archived |
+| AIProposal | Proposed → Accepted / Rejected / Deferred ; Deferred → Proposed ; Rejected → Proposed (annulation explicite) |
 
 Toute transition est historisée avec date, acteur et motif éventuel.

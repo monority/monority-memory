@@ -22,6 +22,8 @@ Chaque ADR capture **une** décision, son contexte, les alternatives et ses cons
 | [ADR-0010](ADR-0010-hybrid-synchronization.md) | Synchronisation hybride | D1 | Accepté |
 | [ADR-0011](ADR-0011-proprietary-sync.md) | Synchronisation propriétaire applicative | D11 | Accepté |
 | [ADR-0012](ADR-0012-desktop-domain-location.md) | Emplacement du domaine métier sur Desktop | D2, D11 | Proposé |
+| [ADR-0013](ADR-0013-local-encryption-at-rest.md) | Chiffrement local au repos sur Desktop | D3, D5 | Proposé |
+| [ADR-0014](ADR-0014-schema-migrations-strategy.md) | Stratégie de migrations de schéma (SQLite & PostgreSQL) | D2, D11 | Proposé |
 
 ## Template
 

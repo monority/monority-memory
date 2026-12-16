@@ -6,9 +6,10 @@ Point d'entrée de la documentation du projet.
 
 | Niveau | Emplacement | Rôle |
 |---|---|---|
-| Vision consolidée | [`../monority-memory-setup.md`](../monority-memory-setup.md) | Document de référence : vision, décisions produit, architecture cible (v1.0) |
-| Spécifications | `docs/product/` | Périmètre MVP, workflows, principes d'expérience |
-| Architecture | `docs/architecture/` | Vue d'ensemble, modèle de domaine, synchronisation, IA, sécurité |
+| Vision consolidée | `monority-memory-setup.md` *(hors dépôt ou à importer à la racine)* + [`docs/product/01-vision.md`](product/01-vision.md) | Document source historique (v1.0) ; `docs/` fait désormais foi pour la conception détaillée |
+| Spécifications produit | `docs/product/` | Périmètre MVP, workflows, principes d'expérience |
+| Architecture | `docs/architecture/` | Vue d'ensemble, modèle de domaine, synchronisation, IA, sécurité, schéma relationnel, contrats API/IPC |
+| Spécifications exécutables | `docs/specs/` | DDL SQL exécutables (`sqlite` / `postgres`) et contrats JSON Schema versionnés |
 | Ingénierie | `docs/engineering/` | Stack technique, stratégie de tests, conventions |
 | Décisions | `docs/adr/` | Architecture Decision Records (une décision par fichier) |
 | Roadmap | [`docs/roadmap.md`](roadmap.md) | Phases, livrables et critères de sortie |
@@ -30,15 +31,40 @@ docs/
 │   ├── 03-sync-protocol.md
 │   ├── 04-ai-architecture.md
 │   ├── 05-security-privacy.md
-│   └── 06-relational-schema.md
+│   ├── 06-relational-schema.md
+│   └── 07-api-ipc-contracts.md
+├── specs/
+│   ├── sql/
+│   │   ├── 001_sqlite.sql
+│   │   └── 001_postgres.sql
+│   ├── schemas/
+│   │   ├── sync-operation.schema.json
+│   │   ├── sync-pull.schema.json
+│   │   ├── event-payload.schema.json
+│   │   ├── ai-proposal.schema.json
+│   │   └── export-v1.schema.json
+│   ├── test-vectors/
+│   │   └── commands-v1.json
+│   └── evals/
+│       └── dataset-v1.json
 ├── engineering/
 │   ├── 01-tech-stack.md
 │   ├── 02-testing-strategy.md
 │   └── 03-conventions.md
 └── adr/
     ├── README.md
-    └── ADR-0001 … ADR-0012
+    └── ADR-0001 … ADR-0014
 ```
+
+## Vérification automatisée
+
+Les preuves documentaires et de Phase 0.1 sont rejouables en une commande :
+
+```bash
+python3 scripts/verify_docs.py && python3 scripts/sync_harness.py
+```
+
+Cela vérifie les 5 JSON Schemas, l'intégrité de tous les liens Markdown, l'exécution réelle du DDL SQLite (triggers, index partiels, FTS5), les 6 vecteurs de commandes partagés (`ADR-0012`), la migration simulée `001 → 002` avec sauvegarde `VACUUM INTO` (`ADR-0014`), le jeu IA annoté v1 (`ADR-0003`) et les **20 scénarios** du protocole de synchronisation.
 
 ## Statuts documentaires
 
@@ -76,7 +102,7 @@ Proposition → Discussion → ADR (Proposé) → Validation → ADR (Accepté)
                                                        (l'ancien passe en « Remplacé »)
 ```
 
-Un ADR accepté est **immuable**. Toute évolution produit un nouvel ADR qui référence et remplace l'ancien.
+Un ADR accepté est **immuable**. Toute évolution produit un nouvel ADR qui référence et remplace l'ancien. Les nouveaux ADR renseignent systématiquement le champ `Décideurs` et distinguent les décisions d'orientation produit (acceptables dès Phase 0) des choix technologiques (qui exigent une preuve expérimentale avant validation, règle n°7).
 
 ## Conventions
 

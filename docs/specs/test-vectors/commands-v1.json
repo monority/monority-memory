@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "description": "Vecteurs de tests partagés (Rust + TypeScript) pour valider la parité d'invariants d'ADR-0012.",
+  "vectors": [
+    {
+      "id": "VEC-01-validate-decision-ok",
+      "command": "ValidateDecision",
+      "initial": {
+        "decision": {
+          "id": "01941234-0000-7000-8000-000000000001",
+          "status": "Proposed",
+          "question": "Quel moteur de stockage local choisir ?",
+          "choice": "SQLite avec WAL et FTS5",
+          "entity_revision": 1
+        }
+      },
+      "input": {
+        "actor": "user:local",
+        "validated_at": "2026-12-15T10:00:00Z"
+      },
+      "expected": {
+        "ok": true,
+        "status": "Validated",
+        "entity_revision": 2,
+        "decision_revision_created": true,
+        "event_type": "DecisionValidated"
+      }
+    },
+    {
+      "id": "VEC-02-validate-decision-reject-ai-actor",
+      "command": "ValidateDecision",
+      "initial": {
+        "decision": {
+          "id": "01941234-0000-7000-8000-000000000002",
+          "status": "Proposed",
+          "question": "Activer le chiffrement ?",
+          "choice": "Oui",
+          "entity_revision": 1
+        }
+      },
+      "input": {
+        "actor": "ai:extractor",
+        "validated_at": "2026-12-15T10:00:00Z"
+      },
+      "expected": {
+        "ok": false,
+        "error_code": "INVARIANT_VIOLATION"
+      }
+    },
+    {
+      "id": "VEC-03-publish-document-version-atomic",
+      "command": "PublishDocumentVersion",
+      "initial": {
+        "document_id": "01941234-0000-7000-8000-000000000010",
+        "versions": [
+          { "id": "01941234-0000-7000-8000-000000000011", "version_number": 1, "status": "Active" },
+          { "id": "01941234-0000-7000-8000-000000000012", "version_number": 2, "status": "Draft" }
+        ]
+      },
+      "input": {
+        "version_id": "01941234-0000-7000-8000-000000000012"
+      },
+      "expected": {
+        "ok": true,
+        "active_version_id": "01941234-0000-7000-8000-000000000012",
+        "superseded_version_id": "01941234-0000-7000-8000-000000000011",
+        "active_count": 1,
+        "event_type": "DocumentVersionPublished"
+      }
+    },
+    {
+      "id": "VEC-04-supersede-decision-cycle-rejected",
+      "command": "SupersedeDecision",
+      "initial": {
+        "existing_supersedes_edges": [
+          ["01941234-0000-7000-8000-000000000022", "01941234-0000-7000-8000-000000000021"]
+        ]
+      },
+      "input": {
+        "new_decision_id": "01941234-0000-7000-8000-000000000021",
+        "old_decision_id": "01941234-0000-7000-8000-000000000022"
+      },
+      "expected": {
+        "ok": false,
+        "error_code": "INVARIANT_VIOLATION"
+      }
+    },
+    {
+      "id": "VEC-05-accept-proposal-copies-provenance",
+      "command": "AcceptProposal",
+      "initial": {
+        "proposal": {
+          "id": "01941234-0000-7000-8000-000000000030",
+          "status": "Proposed",
+          "content_json": { "question": "Langue UI ?", "choice": "Français" },
+          "source_refs": [
+            {
+              "source_id": "01941234-0000-7000-8000-000000000031",
+              "chunk_id": "01941234-0000-7000-8000-000000000032",
+              "quote": "On démarre l'interface en français.",
+              "char_start": 0,
+              "char_end": 35
+            }
+          ]
+        }
+      },
+      "input": {
+        "actor": "user:local",
+        "edited_choice": "Français (i18n ensuite)"
+      },
+      "expected": {
+        "ok": true,
+        "proposal_status": "Accepted",
+        "proposal_content_unchanged": true,
+        "target_choice": "Français (i18n ensuite)",
+        "provenance_copied_count": 1
+      }
+    },
+    {
+      "id": "VEC-06-purge-source-scrubs-provenance",
+      "command": "PurgeSource",
+      "initial": {
+        "source_id": "01941234-0000-7000-8000-000000000040",
+        "linked_provenance_quote": "Mot de passe temporaire : xyz123"
+      },
+      "input": {
+        "confirmed": true,
+        "reason": "secret_cleanup"
+      },
+      "expected": {
+        "ok": true,
+        "source_rows": 0,
+        "chunk_rows": 0,
+        "fts_rows": 0,
+        "provenance_source_purged": 1,
+        "provenance_quote": null,
+        "event_type": "SourcePurged"
+      }
+    }
+  ]
+}
