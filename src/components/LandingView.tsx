@@ -236,7 +236,7 @@ export function LandingView({
             <div className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-                  Lancer en local
+                  Lancer en local (localhost:3300)
                 </h2>
                 <button
                   type="button"

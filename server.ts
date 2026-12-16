@@ -23,7 +23,15 @@ const __dirname = path.dirname(__filename);
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const isAiStudioSandbox = Boolean(
+    process.env.K_SERVICE || process.env.CLOUD_RUN_TIMEOUT_SECONDS,
+  );
+  const customPort = Number(process.env.MONOMORY_PORT);
+  const PORT = isAiStudioSandbox
+    ? 3000
+    : Number.isInteger(customPort) && customPort > 0 && customPort < 65536
+      ? customPort
+      : 3300;
 
   app.disable('x-powered-by');
   app.use('/api/sync/push', express.json({ limit: '4mb' }));
