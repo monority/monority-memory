@@ -27,12 +27,14 @@ export function LandingView({
     [db, featuredProject],
   );
 
-  const localCmd = `npm install && npm run dev`;
+  const localCmd = `npm install
+npm run app   # Vraie app locale → http://localhost:3300 (.monority/memory.json)
+npm run site  # Site vitrine + preview → http://localhost:3301`;
   const mcpConfig = `{
   "mcpServers": {
     "monomory": {
-      "command": "npx",
-      "args": ["tsx", "scripts/monority-mcp.ts"]
+      "command": "npm",
+      "args": ["run", "mcp"]
     }
   }
 }`;

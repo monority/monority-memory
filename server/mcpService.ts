@@ -36,6 +36,18 @@ function resolveSafeDataFile(customPath?: string): string {
   return resolved;
 }
 
+export function getLocalStoreMtimeMs(customPath?: string): number {
+  const target = resolveSafeDataFile(customPath);
+  try {
+    if (fs.existsSync(target)) {
+      return Math.floor(fs.statSync(target).mtimeMs);
+    }
+  } catch {
+    // Ignore stat errors
+  }
+  return 0;
+}
+
 export function loadLocalMemoryStore(customPath?: string): MemoryDatabase {
   const target = resolveSafeDataFile(customPath);
   try {
@@ -54,12 +66,13 @@ export function loadLocalMemoryStore(customPath?: string): MemoryDatabase {
   return seeded;
 }
 
-export function saveLocalMemoryStore(db: MemoryDatabase, customPath?: string): void {
+export function saveLocalMemoryStore(db: MemoryDatabase, customPath?: string): number {
   const target = resolveSafeDataFile(customPath);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   const tmpFile = `${target}.${process.pid}.tmp`;
   fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), 'utf8');
   fs.renameSync(tmpFile, target);
+  return getLocalStoreMtimeMs(customPath);
 }
 
 /**

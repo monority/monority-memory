@@ -10,6 +10,7 @@ import {
 } from './server/aiService';
 import { createCloudSyncRouter } from './server/authSyncRoutes';
 import {
+  getLocalStoreMtimeMs,
   handleMcpJsonRpc,
   loadLocalMemoryStore,
   saveLocalMemoryStore,
@@ -26,16 +27,29 @@ async function startServer() {
   const isAiStudioSandbox = Boolean(
     process.env.K_SERVICE || process.env.CLOUD_RUN_TIMEOUT_SECONDS,
   );
+  const modeFlagIdx = process.argv.indexOf('--mode');
+  const cliMode = modeFlagIdx !== -1 ? process.argv[modeFlagIdx + 1] : undefined;
+  const requestedMode = (cliMode || process.env.MONOMORY_MODE || '').toLowerCase();
+  const runtimeMode: 'local-app' | 'site-preview' =
+    requestedMode === 'site'
+      ? 'site-preview'
+      : requestedMode === 'app'
+        ? 'local-app'
+        : isAiStudioSandbox
+          ? 'site-preview'
+          : 'local-app';
+
   const portFlagIdx = process.argv.indexOf('--port');
   const cliPort = portFlagIdx !== -1 ? Number(process.argv[portFlagIdx + 1]) : NaN;
   const customPort = Number.isInteger(cliPort) && cliPort > 0 && cliPort < 65536
     ? cliPort
     : Number(process.env.MONOMORY_PORT);
+  const defaultLocalPort = runtimeMode === 'site-preview' ? 3301 : 3300;
   const PORT = isAiStudioSandbox
     ? 3000
     : Number.isInteger(customPort) && customPort > 0 && customPort < 65536
       ? customPort
-      : 3300;
+      : defaultLocalPort;
 
   app.disable('x-powered-by');
   app.use('/api/sync/push', express.json({ limit: '4mb' }));
@@ -46,9 +60,11 @@ async function startServer() {
   app.get('/api/health', (_req, res) => {
     res.json({
       status: 'ok',
+      runtime_mode: runtimeMode,
       ai_configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
       cloud_sync_configured: isNeonConfigured(),
       mcp_ready: true,
+      local_store_mtime: runtimeMode === 'local-app' ? getLocalStoreMtimeMs() : 0,
     });
   });
 
@@ -58,7 +74,19 @@ async function startServer() {
       res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Jeton MCP requis.' } });
       return;
     }
-    res.json({ state: loadLocalMemoryStore() });
+    const sinceParam = Number(req.query.since);
+    const currentMtime = getLocalStoreMtimeMs();
+    if (
+      Number.isFinite(sinceParam) &&
+      sinceParam > 0 &&
+      currentMtime > 0 &&
+      currentMtime <= sinceParam
+    ) {
+      res.json({ unchanged: true, mtime_ms: currentMtime });
+      return;
+    }
+    const state = loadLocalMemoryStore();
+    res.json({ unchanged: false, mtime_ms: getLocalStoreMtimeMs(), state });
   });
 
   app.put('/api/local/state', (req, res) => {
@@ -71,8 +99,8 @@ async function startServer() {
       res.status(400).json({ error: { code: 'INVALID_STATE', message: 'Format MemoryDatabase invalide.' } });
       return;
     }
-    saveLocalMemoryStore(candidate);
-    res.json({ ok: true });
+    const mtime_ms = saveLocalMemoryStore(candidate);
+    res.json({ ok: true, mtime_ms });
   });
 
   // Model Context Protocol (JSON-RPC 2.0) low-token endpoint
@@ -251,7 +279,8 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`monomory listening on http://localhost:${PORT}`);
+    const label = runtimeMode === 'local-app' ? 'app locale (.monority/memory.json)' : 'site vitrine & preview';
+    console.log(`monomory [${label}] → http://localhost:${PORT}`);
   });
 }
 

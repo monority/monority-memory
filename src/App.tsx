@@ -50,6 +50,12 @@ import { localRepository } from './storage/localRepository';
 type WorkspaceSection = 'project' | 'inbox' | 'proposals' | 'search' | 'pipeline' | 'settings';
 
 export default function App() {
+  const [runtimeMode, setRuntimeMode] = useState<'local-app' | 'site-preview'>(() => {
+    const host = typeof window !== 'undefined' ? window.location.hostname : '';
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1'
+      ? 'local-app'
+      : 'site-preview';
+  });
   const [viewMode, setViewMode] = useState<'landing' | 'app'>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -72,6 +78,8 @@ export default function App() {
     }
   });
   const [db, setDb] = useState<MemoryDatabase>(() => localRepository.load());
+  const diskMtimeRef = useRef<number>(0);
+  const diskSaveInFlightRef = useRef<boolean>(false);
   const [section, setSection] = useState<WorkspaceSection>(() => {
     const initial = localRepository.load();
     return initial.projects.some((p) => !p.deleted_at) ? 'project' : 'inbox';
@@ -138,20 +146,113 @@ export default function App() {
     }
   }, []);
 
+  const persistToLocalDisk = useCallback((next: MemoryDatabase) => {
+    diskSaveInFlightRef.current = true;
+    void fetch('/api/local/state', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state: next }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { mtime_ms?: number } | null) => {
+        if (data && typeof data.mtime_ms === 'number') {
+          diskMtimeRef.current = data.mtime_ms;
+        }
+      })
+      .catch(() => {
+        // Offline or preview fallback — localStorage already persisted
+      })
+      .finally(() => {
+        diskSaveInFlightRef.current = false;
+      });
+  }, []);
+
   const updateDb = useCallback(
     (next: MemoryDatabase) => {
       setDb(next);
       localRepository.save(next);
+      if (runtimeMode === 'local-app') {
+        persistToLocalDisk(next);
+      }
       if (cloudSession) {
         markPendingSync(true);
       }
     },
-    [cloudSession, markPendingSync],
+    [cloudSession, markPendingSync, runtimeMode, persistToLocalDisk],
   );
 
   const notify = useCallback((message: string, tone: 'info' | 'error' = 'info') => {
     setToast({ message, tone });
   }, []);
+
+  // Detect server runtime mode (real local-app vs hosted site-preview) and hydrate from disk in local-app mode
+  useEffect(() => {
+    let cancelled = false;
+    void fetch('/api/health')
+      .then((r) => (r.ok ? r.json() : null))
+      .then(async (health: { runtime_mode?: 'local-app' | 'site-preview' } | null) => {
+        if (cancelled || !health?.runtime_mode) return;
+        const mode = health.runtime_mode;
+        setRuntimeMode(mode);
+        const params = new URLSearchParams(window.location.search);
+        if (mode === 'local-app' && params.get('site') !== '1') {
+          setViewMode('app');
+          try {
+            const stateRes = await fetch('/api/local/state');
+            if (!stateRes.ok || cancelled) return;
+            const payload = (await stateRes.json()) as {
+              state?: MemoryDatabase;
+              mtime_ms?: number;
+            };
+            if (payload.state && !cancelled) {
+              setDb(payload.state);
+              localRepository.save(payload.state);
+              if (typeof payload.mtime_ms === 'number') {
+                diskMtimeRef.current = payload.mtime_ms;
+              }
+            }
+          } catch {
+            // Keep localStorage state if disk bridge unreachable
+          }
+        } else if (mode === 'site-preview' && params.get('app') !== '1' && !window.location.pathname.startsWith('/app')) {
+          const saved = window.sessionStorage.getItem('monority_view_mode');
+          if (!saved && !window.matchMedia?.('(display-mode: standalone)').matches) {
+            setViewMode('landing');
+          }
+        }
+      })
+      .catch(() => {
+        // Offline PWA startup — continue with localStorage
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // In real local-app mode, poll .monority/memory.json mtime so MCP agent pushes appear live
+  useEffect(() => {
+    if (runtimeMode !== 'local-app') return;
+    const interval = window.setInterval(() => {
+      if (document.visibilityState !== 'visible' || diskSaveInFlightRef.current) return;
+      const since = diskMtimeRef.current;
+      void fetch(`/api/local/state?since=${since}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((payload: { unchanged?: boolean; mtime_ms?: number; state?: MemoryDatabase } | null) => {
+          if (!payload || payload.unchanged || !payload.state) return;
+          if (typeof payload.mtime_ms === 'number' && payload.mtime_ms <= diskMtimeRef.current) return;
+          if (typeof payload.mtime_ms === 'number') {
+            diskMtimeRef.current = payload.mtime_ms;
+          }
+          setDb(payload.state);
+          localRepository.save(payload.state);
+          notify('Mémoire actualisée depuis le disque local (MCP).');
+        })
+        .catch(() => {
+          // Ignore transient polling errors
+        });
+    }, 4000);
+    return () => window.clearInterval(interval);
+  }, [runtimeMode, notify]);
 
   // Automatically push queued offline changes to Neon when connectivity returns (never silently overwrites)
   useEffect(() => {
@@ -486,7 +587,7 @@ export default function App() {
 
   const handleResetDemo = () => {
     const fresh = localRepository.reset();
-    setDb(fresh);
+    updateDb(fresh);
     setSelectedProjectId(fresh.projects[0]?.id ?? null);
     setSection('project');
     setProjectTab('resume');
@@ -495,7 +596,7 @@ export default function App() {
 
   const handleStartEmpty = () => {
     const empty = localRepository.createEmpty();
-    setDb(empty);
+    updateDb(empty);
     setSelectedProjectId(null);
     setSection('inbox');
     notify('Espace local vierge prêt.');
@@ -521,25 +622,39 @@ export default function App() {
     <div className="flex h-full flex-col">
       {/* Brand Header */}
       <div className="flex h-13 items-center justify-between border-b border-zinc-200 px-4 dark:border-zinc-800">
-        <button
-          type="button"
-          onClick={() => {
-            setMobileMenuOpen(false);
-            handleSetViewMode('landing');
-          }}
-          className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-80"
-          title="Retour à la page de présentation"
-        >
-          <MonomoryMark className="h-6 w-6 shrink-0" />
-          <div className="leading-none">
-            <div className="font-display text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-              monomory
-            </div>
-            <div className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-              Présentation
+        {runtimeMode === 'local-app' ? (
+          <div className="flex items-center gap-2.5 text-left">
+            <MonomoryMark className="h-6 w-6 shrink-0" />
+            <div className="leading-none">
+              <div className="font-display text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+                monomory
+              </div>
+              <div className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                App locale
+              </div>
             </div>
           </div>
-        </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              handleSetViewMode('landing');
+            }}
+            className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-80"
+            title="Retour à la page de présentation"
+          >
+            <MonomoryMark className="h-6 w-6 shrink-0" />
+            <div className="leading-none">
+              <div className="font-display text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+                monomory
+              </div>
+              <div className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                Retour au site
+              </div>
+            </div>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
@@ -760,7 +875,9 @@ export default function App() {
           ? 'Hors ligne · Mémoire locale active'
           : cloudSession
             ? `Cloud · ${cloudSession.user.email}`
-            : 'Mémoire locale · 100 % autonome'}
+            : runtimeMode === 'local-app'
+              ? 'Disque local · .monority/memory.json'
+              : 'Preview navigateur · 100 % local'}
       </button>
     </div>
   );
