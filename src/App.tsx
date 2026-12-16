@@ -29,6 +29,7 @@ import { InboxView } from './components/InboxView';
 import { IntelligenceView } from './components/IntelligenceView';
 import { KnowledgeView, QuestionsView } from './components/KnowledgeQuestionsView';
 import { LandingView } from './components/LandingView';
+import { MonomoryMark } from './components/MonomoryMark';
 import { PipelineView } from './components/PipelineView';
 import { ProposalsView } from './components/ProposalsView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
@@ -518,23 +519,13 @@ export default function App() {
           className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-80"
           title="Retour à la page de présentation"
         >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            className="shrink-0 text-indigo-600 dark:text-indigo-400"
-            aria-hidden="true"
-          >
-            <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" strokeWidth="1.8" />
-            <path d="M8 16V8L12 12L16 8V16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <MonomoryMark className="h-6 w-6 shrink-0" />
           <div className="leading-none">
             <div className="font-display text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-              Monority
+              monomory
             </div>
             <div className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-              Project Memory · Présentation
+              Présentation
             </div>
           </div>
         </button>

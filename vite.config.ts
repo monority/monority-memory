@@ -21,11 +21,11 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'Monority Project Memory',
-          short_name: 'Monority',
+          name: 'monomory',
+          short_name: 'monomory',
           description:
-            'Mémoire structurée, traçable et hors ligne de vos projets : décisions, connaissances, sources, documents et reprises.',
-          theme_color: '#4f46e5',
+            'Mémoire projet locale pour vos IA : décisions tracées, scan Markdown à 0 token et pont MCP minimal.',
+          theme_color: '#09090b',
           background_color: '#fafafa',
           display: 'standalone',
           start_url: '/',
