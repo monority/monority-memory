@@ -53,9 +53,20 @@ export default function App() {
   const [viewMode, setViewMode] = useState<'landing' | 'app'>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('app') === '1' || window.location.hash === '#app') return 'app';
+      if (params.get('site') === '1') return 'landing';
+      if (
+        params.get('app') === '1' ||
+        window.location.hash === '#app' ||
+        window.location.pathname.startsWith('/app')
+      ) {
+        return 'app';
+      }
       if (window.matchMedia?.('(display-mode: standalone)').matches) return 'app';
-      return window.sessionStorage.getItem('monority_view_mode') === 'app' ? 'app' : 'landing';
+      const saved = window.sessionStorage.getItem('monority_view_mode');
+      if (saved === 'app' || saved === 'landing') return saved;
+      const host = window.location.hostname;
+      if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return 'app';
+      return 'landing';
     } catch {
       return 'landing';
     }

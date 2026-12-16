@@ -26,7 +26,11 @@ async function startServer() {
   const isAiStudioSandbox = Boolean(
     process.env.K_SERVICE || process.env.CLOUD_RUN_TIMEOUT_SECONDS,
   );
-  const customPort = Number(process.env.MONOMORY_PORT);
+  const portFlagIdx = process.argv.indexOf('--port');
+  const cliPort = portFlagIdx !== -1 ? Number(process.argv[portFlagIdx + 1]) : NaN;
+  const customPort = Number.isInteger(cliPort) && cliPort > 0 && cliPort < 65536
+    ? cliPort
+    : Number(process.env.MONOMORY_PORT);
   const PORT = isAiStudioSandbox
     ? 3000
     : Number.isInteger(customPort) && customPort > 0 && customPort < 65536
@@ -247,7 +251,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Monority Project Memory listening on http://localhost:${PORT}`);
+    console.log(`monomory listening on http://localhost:${PORT}`);
   });
 }
 
