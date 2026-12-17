@@ -1,6 +1,7 @@
 import express, { type Router } from 'express';
 import { createLocalEventHub } from '../localEvents';
 import {
+  getLocalStorageInfo,
   getLocalStoreMtimeMs,
   handleMcpJsonRpc,
   loadLocalMemoryStore,
@@ -27,10 +28,13 @@ export function createLocalMcpRouter(options: LocalMcpRouterOptions): Router {
 
   // Health & service availability endpoint (never exposes secrets)
   router.get('/health', (_req, res) => {
+    const storageInfo = getLocalStorageInfo();
     res.json({
       status: 'ok',
       runtime_mode: runtimeMode,
       localhost_only: !isAiStudioSandbox,
+      storage_engine: storageInfo.engine,
+      storage_file: storageInfo.fileName,
       ai_configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
       cloud_sync_configured: isNeonConfigured(),
       mcp_ready: true,

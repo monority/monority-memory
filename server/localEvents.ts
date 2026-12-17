@@ -73,7 +73,12 @@ export function createLocalEventHub(): LocalEventHub {
     try {
       fs.mkdirSync(baseDir, { recursive: true });
       watcher = fs.watch(baseDir, { persistent: false }, (_eventType, filename) => {
-        if (filename && String(filename).endsWith('.tmp')) return;
+        if (filename) {
+          const name = String(filename);
+          if (name.endsWith('.tmp') || name.endsWith('.bak') || name.endsWith('-shm')) {
+            return;
+          }
+        }
         if (watchDebounceTimer) clearTimeout(watchDebounceTimer);
         watchDebounceTimer = setTimeout(() => {
           watchDebounceTimer = null;

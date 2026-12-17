@@ -28,8 +28,8 @@ export function LandingView({
   );
 
   const localCmd = `npm install
-npm run app   # Vraie app locale → http://localhost:3300 (.monority/memory.json)
-npm run site  # Site vitrine + preview → http://localhost:3301`;
+npm run app   # Vraie app locale → http://127.0.0.1:3300 (.monority/memory.sqlite)
+npm run site  # Site vitrine → http://127.0.0.1:3301`;
   const mcpConfig = `{
   "mcpServers": {
     "monomory": {

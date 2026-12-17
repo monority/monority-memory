@@ -1,14 +1,32 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 import {
   buildCompactProjectBrief,
   computeStableFingerprint,
   estimateTokens,
 } from '../src/domain/lowTokenPipeline';
-import { createSeedDatabase } from '../src/domain/seed';
 import { cmdCreateDecision, cmdCreateOpenQuestion } from '../src/domain/store';
 import type { MemoryDatabase, Project } from '../src/domain/types';
+import {
+  closeLocalStores,
+  getLocalDataBaseDir,
+  getLocalStorageInfo,
+  getLocalStoreMtimeMs,
+  getSqliteDiagnostics,
+  loadLocalMemoryStore,
+  saveLocalMemoryStore,
+  saveLocalMemoryStoreAsync,
+} from './sqliteStore';
+
+export {
+  closeLocalStores,
+  getLocalDataBaseDir,
+  getLocalStorageInfo,
+  getLocalStoreMtimeMs,
+  getSqliteDiagnostics,
+  loadLocalMemoryStore,
+  saveLocalMemoryStore,
+  saveLocalMemoryStoreAsync,
+};
 
 export interface McpJsonRpcRequest {
   jsonrpc?: string;
@@ -22,91 +40,6 @@ export interface McpJsonRpcResponse {
   id: string | number | null;
   result?: unknown;
   error?: { code: number; message: string };
-}
-
-const DATA_BASE_DIR = path.resolve(process.cwd(), '.monority');
-const DEFAULT_DATA_FILE = path.join(DATA_BASE_DIR, 'memory.json');
-
-let writeSequence = 0;
-let asyncWriteChain: Promise<unknown> = Promise.resolve();
-
-export function getLocalDataBaseDir(): string {
-  return DATA_BASE_DIR;
-}
-
-function resolveSafeDataFile(customPath?: string): string {
-  if (!customPath) return DEFAULT_DATA_FILE;
-  const resolved = path.resolve(process.cwd(), customPath);
-  if (!resolved.startsWith(DATA_BASE_DIR + path.sep) && resolved !== DEFAULT_DATA_FILE) {
-    throw new Error('Chemin de stockage local non autorisé (hors dossier .monority/).');
-  }
-  return resolved;
-}
-
-export function getLocalStoreMtimeMs(customPath?: string): number {
-  const target = resolveSafeDataFile(customPath);
-  try {
-    if (fs.existsSync(target)) {
-      return Math.floor(fs.statSync(target).mtimeMs);
-    }
-  } catch {
-    // Ignore stat errors
-  }
-  return 0;
-}
-
-export function loadLocalMemoryStore(customPath?: string): MemoryDatabase {
-  const target = resolveSafeDataFile(customPath);
-  try {
-    if (fs.existsSync(target)) {
-      const raw = fs.readFileSync(target, 'utf8');
-      const parsed = JSON.parse(raw) as Partial<MemoryDatabase>;
-      if (parsed && parsed.workspace && Array.isArray(parsed.projects)) {
-        return parsed as MemoryDatabase;
-      }
-    }
-  } catch {
-    // Fallback to clean seed if corrupted
-  }
-  const seeded = createSeedDatabase();
-  saveLocalMemoryStore(seeded, customPath);
-  return seeded;
-}
-
-export function saveLocalMemoryStore(db: MemoryDatabase, customPath?: string): number {
-  const target = resolveSafeDataFile(customPath);
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  writeSequence += 1;
-  const tmpFile = `${target}.${process.pid}.${writeSequence}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(db), 'utf8');
-  fs.renameSync(tmpFile, target);
-  return getLocalStoreMtimeMs(customPath);
-}
-
-/**
- * Non-blocking serialized atomic write for Express HTTP saves.
- * Compact JSON eliminates ~40% serialization/disk overhead vs pretty-printing.
- */
-export function saveLocalMemoryStoreAsync(
-  db: MemoryDatabase,
-  customPath?: string,
-): Promise<number> {
-  const target = resolveSafeDataFile(customPath);
-  const serialized = JSON.stringify(db);
-
-  const task = asyncWriteChain.then(async () => {
-    await fs.promises.mkdir(path.dirname(target), { recursive: true });
-    writeSequence += 1;
-    const tmpFile = `${target}.${process.pid}.${writeSequence}.tmp`;
-    await fs.promises.writeFile(tmpFile, serialized, 'utf8');
-    await fs.promises.rename(tmpFile, target);
-    const stat = await fs.promises.stat(target);
-    return Math.floor(stat.mtimeMs);
-  });
-
-  // Keep the queue alive even if one write rejects
-  asyncWriteChain = task.catch(() => undefined);
-  return task;
 }
 
 /**

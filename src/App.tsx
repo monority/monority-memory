@@ -32,9 +32,6 @@ import { useSourceAnalysis } from './hooks/useSourceAnalysis';
 import type { CloudSession } from './services/syncClient';
 import { localRepository } from './storage/localRepository';
 
-const LandingView = lazy(() =>
-  import('./components/LandingView').then((m) => ({ default: m.LandingView })),
-);
 const ResumeView = lazy(() =>
   import('./components/ResumeView').then((m) => ({ default: m.ResumeView })),
 );
@@ -78,34 +75,28 @@ const SourceViewerDrawer = lazy(() =>
   import('./components/StatusText').then((m) => ({ default: m.SourceViewerDrawer })),
 );
 
-function resolveInitialViewMode(): 'landing' | 'app' {
+function resolveInitialSection(db: MemoryDatabase): WorkspaceSection {
   try {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('site') === '1') return 'landing';
+    const requested = new URLSearchParams(window.location.search).get('section');
     if (
-      params.get('app') === '1' ||
-      window.location.hash === '#app' ||
-      window.location.pathname.startsWith('/app')
+      requested === 'inbox' ||
+      requested === 'proposals' ||
+      requested === 'search' ||
+      requested === 'pipeline' ||
+      requested === 'settings' ||
+      requested === 'project'
     ) {
-      return 'app';
+      return requested;
     }
-    if (window.matchMedia?.('(display-mode: standalone)').matches) return 'app';
-    const saved = window.sessionStorage.getItem('monority_view_mode');
-    if (saved === 'app' || saved === 'landing') return saved;
-    const host = window.location.hostname;
-    if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return 'app';
-    return 'landing';
   } catch {
-    return 'landing';
+    // Ignore URL parsing errors
   }
+  return db.projects.some((p) => !p.deleted_at) ? 'project' : 'inbox';
 }
 
 export default function App() {
-  const [viewMode, setViewMode] = useState<'landing' | 'app'>(resolveInitialViewMode);
   const [db, setDb] = useState<MemoryDatabase>(() => localRepository.load());
-  const [section, setSection] = useState<WorkspaceSection>(() =>
-    db.projects.some((p) => !p.deleted_at) ? 'project' : 'inbox',
-  );
+  const [section, setSection] = useState<WorkspaceSection>(() => resolveInitialSection(db));
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
     () =>
       db.projects.find((p) => !p.deleted_at && p.status !== 'Archived')?.id ??
@@ -132,7 +123,6 @@ export default function App() {
 
   const { runtimeMode, persistToLocalDisk } = useLocalDiskSync({
     onHydrateDb: setDb,
-    onSyncViewMode: setViewMode,
     onNotify: notify,
   });
 
@@ -146,22 +136,6 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
-
-  const handleSetViewMode = useCallback(
-    (nextMode: 'landing' | 'app', targetSection?: 'project' | 'pipeline') => {
-      setViewMode(nextMode);
-      if (targetSection) {
-        setSection(targetSection);
-      }
-      try {
-        window.sessionStorage.setItem('monority_view_mode', nextMode);
-      } catch {
-        // Ignore storage errors
-      }
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    },
-    [],
-  );
 
   const updateDb = useCallback(
     (next: MemoryDatabase) => {
@@ -340,7 +314,9 @@ export default function App() {
   const handleToggleArchived = useCallback(() => setShowArchivedProjects((v) => !v), []);
   const handleOpenNewProject = useCallback(() => setShowNewProjectModal(true), []);
   const handleCloseNewProject = useCallback(() => setShowNewProjectModal(false), []);
-  const handleReturnToLanding = useCallback(() => handleSetViewMode('landing'), [handleSetViewMode]);
+  const handleReturnToLanding = useCallback(() => {
+    window.location.assign(runtimeMode === 'local-app' ? '/?site=1' : '/');
+  }, [runtimeMode]);
 
   const handleCreateProject = useCallback(
     (input: { name: string; objective: string; phase: string }): boolean => {
@@ -404,21 +380,6 @@ export default function App() {
   ];
 
   const showProposalsNav = aiEnabled || db.ai_proposals.length > 0;
-
-  if (viewMode === 'landing') {
-    return (
-      <ViewErrorBoundary resetKey="landing">
-        <Suspense fallback={<ViewFallback variant="landing" />}>
-          <LandingView
-            db={db}
-            theme={theme}
-            onToggleTheme={handleToggleTheme}
-            onOpenPreview={(target) => handleSetViewMode('app', target ?? 'project')}
-          />
-        </Suspense>
-      </ViewErrorBoundary>
-    );
-  }
 
   const sidebarNode = (
     <AppSidebar

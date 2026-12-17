@@ -28,7 +28,7 @@ export default defineConfig(() => {
           theme_color: '#09090b',
           background_color: '#fafafa',
           display: 'standalone',
-          start_url: '/',
+          start_url: '/app',
           scope: '/',
           lang: 'fr',
           icons: [
@@ -54,6 +54,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          navigateFallback: '/app.html',
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
@@ -118,6 +119,10 @@ export default defineConfig(() => {
     },
     build: {
       rollupOptions: {
+        input: {
+          site: path.resolve(import.meta.dirname, 'index.html'),
+          app: path.resolve(import.meta.dirname, 'app.html'),
+        },
         output: {
           manualChunks(id: string) {
             if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {

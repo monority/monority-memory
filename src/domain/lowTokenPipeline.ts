@@ -551,7 +551,7 @@ ${projectHint}
           command: 'npx',
           args: ['tsx', 'scripts/monority-mcp.ts'],
           env: {
-            MONORITY_DATA_FILE: '.monority/memory.json',
+            MONORITY_DATA_FILE: '.monority/memory.sqlite',
           },
         },
       },

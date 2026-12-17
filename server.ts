@@ -1,14 +1,44 @@
 import 'dotenv/config';
-import express from 'express';
+import express, { type Request } from 'express';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCloudSyncRouter } from './server/authSyncRoutes';
+import { getLocalStorageInfo } from './server/mcpService';
 import { createAiRouter } from './server/routes/aiRoutes';
 import { createLocalMcpRouter } from './server/routes/localMcpRoutes';
 import { securityHeadersMiddleware } from './server/security';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+function selectEntryHtml(
+  req: Request,
+  runtimeMode: 'local-app' | 'site-preview',
+): 'index.html' | 'app.html' {
+  const pathname = req.path || '/';
+  if (runtimeMode === 'local-app') {
+    if (req.query.site === '1' || pathname === '/site' || pathname === '/index.html') {
+      return 'index.html';
+    }
+    return 'app.html';
+  }
+  if (
+    pathname === '/app' ||
+    pathname.startsWith('/app/') ||
+    pathname === '/app.html' ||
+    req.query.app === '1'
+  ) {
+    return 'app.html';
+  }
+  return 'index.html';
+}
+
+function isHtmlRoutePath(pathname: string): boolean {
+  if (pathname.startsWith('/api/')) return false;
+  const ext = path.extname(pathname);
+  return !ext || ext === '.html';
+}
 
 async function startServer() {
   const app = express();
@@ -54,26 +84,49 @@ async function startServer() {
   app.use('/api', createCloudSyncRouter());
   app.use('/api/ai', createAiRouter());
 
-  // Vite middleware in development, static dist/ in production
+  // Dual-entry HTML serving: Vite middleware in development, static dist/ in production
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: 'spa',
+      appType: 'custom',
     });
     app.use(vite.middlewares);
+
+    app.get('*', async (req, res, next) => {
+      if (!isHtmlRoutePath(req.path)) {
+        next();
+        return;
+      }
+      try {
+        const entryFile = selectEntryHtml(req, runtimeMode);
+        const templatePath = path.resolve(__dirname, entryFile);
+        const rawHtml = await fs.promises.readFile(templatePath, 'utf8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').end(transformed);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    app.use(express.static(distPath, { index: false }));
+    app.get('*', (req, res, next) => {
+      if (!isHtmlRoutePath(req.path)) {
+        next();
+        return;
+      }
+      const entryFile = selectEntryHtml(req, runtimeMode);
+      res.sendFile(path.join(distPath, entryFile));
     });
   }
 
   app.listen(PORT, BIND_HOST, () => {
+    const storageInfo = getLocalStorageInfo();
     const label =
       runtimeMode === 'local-app'
-        ? 'app locale (.monority/memory.json)'
+        ? `app locale (.monority/${storageInfo.fileName} · ${storageInfo.engine})`
         : 'site vitrine & preview';
     const displayHost = BIND_HOST === '0.0.0.0' ? 'localhost' : BIND_HOST;
     console.log(`monomory [${label}] → http://${displayHost}:${PORT} (bind: ${BIND_HOST})`);

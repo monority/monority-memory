@@ -8,13 +8,11 @@ const DISK_SAVE_DEBOUNCE_MS = 300;
 
 interface UseLocalDiskSyncOptions {
   onHydrateDb: (next: MemoryDatabase) => void;
-  onSyncViewMode: (nextMode: 'landing' | 'app') => void;
   onNotify: (message: string, tone?: 'info' | 'error') => void;
 }
 
 export function useLocalDiskSync({
   onHydrateDb,
-  onSyncViewMode,
   onNotify,
 }: UseLocalDiskSyncOptions) {
   const [runtimeMode, setRuntimeMode] = useState<RuntimeMode>(() => {
@@ -100,9 +98,7 @@ export function useLocalDiskSync({
         if (cancelled || !health?.runtime_mode) return;
         const mode = health.runtime_mode;
         setRuntimeMode(mode);
-        const params = new URLSearchParams(window.location.search);
-        if (mode === 'local-app' && params.get('site') !== '1') {
-          onSyncViewMode('app');
+        if (mode === 'local-app') {
           try {
             const stateRes = await fetch('/api/local/state');
             if (!stateRes.ok || cancelled) return;
@@ -120,15 +116,6 @@ export function useLocalDiskSync({
           } catch {
             // Keep localStorage state if disk bridge unreachable
           }
-        } else if (
-          mode === 'site-preview' &&
-          params.get('app') !== '1' &&
-          !window.location.pathname.startsWith('/app')
-        ) {
-          const saved = window.sessionStorage.getItem('monority_view_mode');
-          if (!saved && !window.matchMedia?.('(display-mode: standalone)').matches) {
-            onSyncViewMode('landing');
-          }
         }
       })
       .catch(() => {
@@ -137,7 +124,7 @@ export function useLocalDiskSync({
     return () => {
       cancelled = true;
     };
-  }, [onHydrateDb, onSyncViewMode]);
+  }, [onHydrateDb]);
 
   // Real-time Server-Sent Events sync for MCP & local disk updates (zero idle polling)
   useEffect(() => {
