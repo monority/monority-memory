@@ -1,13 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Button } from '@monority/ui/button';
 import { Card } from '@monority/ui/card';
 import { Code } from '@monority/ui/code';
 import { Container } from '@monority/ui/container';
-import { CopyButton } from '@monority/ui/copy-button';
 import { DataList, type DataListItem } from '@monority/ui/data-list';
 import { Divider } from '@monority/ui/divider';
 import { Grid } from '@monority/ui/grid';
+import { useTheme } from '@monority/ui/hooks';
 import { IconChevronRight } from '@monority/ui/icons';
+import { LocaleSwitch, type LocaleSwitchOption } from '@monority/ui/locale-switch';
 import { MetricGrid } from '@monority/ui/metric-grid';
 import { PreCode } from '@monority/ui/pre-code';
 import { Section } from '@monority/ui/section';
@@ -26,27 +27,11 @@ import { buildCompactProjectBrief } from '../domain/lowTokenPipeline';
 import type { MemoryDatabase } from '../domain/types';
 import { MonomoryMark } from './MonomoryMark';
 
-const LOCAL_CMD_COPY = `npm install
-npm run app   # App locale -> http://127.0.0.1:3300 (.monority/memory.sqlite)
-npm run site  # Site vitrine -> http://127.0.0.1:3301`;
+export type SiteLocale = 'fr' | 'en';
 
-const LOCAL_TERMINAL_COMMANDS: TerminalCommandItem[] = [
-  {
-    prompt: '$',
-    command: 'npm install',
-  },
-  {
-    prompt: '$',
-    command: 'npm run app',
-    output: 'http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
-    status: 'success',
-  },
-  {
-    prompt: '$',
-    command: 'npm run site',
-    output: 'http://127.0.0.1:3301 · Site vitrine @monority/ui',
-    status: 'info',
-  },
+const LOCALE_OPTIONS: readonly LocaleSwitchOption[] = [
+  { code: 'fr', label: 'FR', ariaLabel: 'Français' },
+  { code: 'en', label: 'EN', ariaLabel: 'English' },
 ];
 
 const MCP_STDIO_CONFIG = `{
@@ -71,58 +56,232 @@ const MCP_DOCKER_CONFIG = `{
   }
 }`;
 
-const MCP_TOOLS_ITEMS: DataListItem[] = [
-  {
-    key: 'list_projects',
-    label: <Code size="xs">list_projects</Code>,
-    value: 'IDs, statuts et compteurs sans charger le contenu',
+const COPY = {
+  fr: {
+    skipLink: 'Aller au contenu',
+    navAria: 'Navigation principale',
+    navBrief: 'Brief MCP',
+    navTokens: 'Tokens',
+    navTokensFull: 'Budget tokens',
+    navMcp: 'MCP & Docker',
+    navLocal: 'Local & Rust',
+    openPreview: 'Ouvrir la preview',
+    openPreviewShort: 'Preview',
+    openInteractivePreview: 'Ouvrir la preview interactive',
+    testMcp: 'Tester le MCP',
+    menuOpen: 'Ouvrir le menu',
+    menuClose: 'Fermer le menu',
+    mobileDesc: 'Mémoire projet locale pour vos IA',
+    heroLead:
+      'Mémoire projet locale pour vos IA. Décisions tracées, scan Markdown à 0 token et pont MCP minimal.',
+    statScanLabel: 'Scan docs & ADR',
+    statScanDesc: 'Extraction Markdown déterministe locale',
+    statBriefLabel: 'Brief MCP complet',
+    statBriefDescFallback: 'Contexte plafonné en début de session',
+    statBriefDescReduction: (pct: number) => `−${pct} % face aux docs bruts`,
+    statPushLabel: 'Push décision IA',
+    statPushDesc: 'Proposition idempotente à valider',
+    briefTitle: 'Sortie MCP en direct',
+    briefDescReduction: (tokens: number, pct: number) =>
+      `· ~${tokens} tok (−${pct} % vs docs bruts)`,
+    briefDescFallback: '· contexte compact plafonné',
+    briefFallbackMd:
+      '# Brief Projet\n- Décisions validées actives\n- Contraintes & questions ouvertes',
+    tokensTitle: 'Budget tokens',
+    tokensDesc: 'Validation humaine obligatoire · zéro écrasement silencieux',
+    tableAria: 'Comparatif du budget tokens',
+    colAction: 'Action',
+    colWithout: 'Sans monomory',
+    colWith: 'Avec monomory',
+    rowSession: 'Contexte début de session',
+    rowSessionWithout: '15 000+ tok',
+    rowSessionWith: '~350 tok',
+    rowScan: 'Extraction depuis docs / ADR',
+    rowScanWithout: 'Re-parsing LLM',
+    rowScanWith: '0 tok (déterministe)',
+    rowRecord: 'Enregistrer une décision',
+    rowRecordWithout: 'Copier-coller manuel',
+    rowRecordWith: '~80 tok (MCP)',
+    rowDocker: 'CLI IA dans Docker',
+    rowDockerWithout: 'Montage complet du repo',
+    rowDockerWith: 'Pont HTTP + Bearer',
+    mcpTitle: 'Intégration locale & MCP',
+    mcpDesc:
+      'Stockage SQLite WAL local, pont stdio ou Docker, contrat prêt pour Rust / Tauri',
+    localCardTitle: 'Lancer en local & brancher vos IA',
+    localCardDesc: 'Base SQLite WAL (.monority/memory.sqlite) · stdio hôte ou pont Docker',
+    tabsAria: 'Configurations de lancement',
+    tabLocal: 'Local (:3300)',
+    tabStdio: 'MCP stdio',
+    tabDocker: 'Docker CLI',
+    terminalTitle: 'Terminal local',
+    terminalCopy: `npm install\nnpm run app   # App locale -> http://127.0.0.1:3300 (.monority/memory.sqlite)\nnpm run site  # Site vitrine -> http://127.0.0.1:3301`,
+    terminalAppOut: 'http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
+    terminalSiteOut: 'http://127.0.0.1:3301 · Site vitrine @monority/ui',
+    stdioHint: 'Claude Code, Cursor ou Windsurf sur la machine hôte :',
+    dockerHint: 'Pont universel sans dépendance (Node 18+) pour conteneurs Docker :',
+    toolsCardTitle: '4 outils MCP · Cible native Rust / Tauri',
+    toolsCardDesc:
+      'Contrat JSON-RPC 2.0 identique du moteur local Node 22 au binaire natif',
+    toolListProjects: 'IDs, statuts et compteurs sans charger le contenu',
+    toolGetBrief: 'Contexte compact plafonné en tokens (~350 tok)',
+    toolRecordDecision: 'Proposition idempotente soumise à validation humaine',
+    toolRecordQuestion: 'Point à trancher relié au projet actif',
+    rustPrefix: 'Même contrat prêt pour un binaire natif ',
+    rustSuffixWatcher: ' (watcher 0 token), ',
+    footerDesc: 'Mémoire projet locale, hors ligne et traçable · SQLite WAL & JSON v1.',
+    footerLegal: 'Local-first · Hors ligne · Construit avec @monority/ui',
+    footerBackTop: 'Haut de page',
+    footerProductTitle: 'Produit',
+    footerEcosystemTitle: 'Écosystème Monority',
+    footerPreviewLink: 'Preview interactive',
+    themeLight: 'Clair',
+    themeDark: 'Sombre',
+    themeAria: 'Choisir le thème clair ou sombre',
+    localeAria: 'Choisir la langue',
   },
-  {
-    key: 'get_project_brief',
-    label: <Code size="xs">get_project_brief</Code>,
-    value: 'Contexte compact plafonné en tokens (~350 tok)',
+  en: {
+    skipLink: 'Skip to content',
+    navAria: 'Primary navigation',
+    navBrief: 'MCP Brief',
+    navTokens: 'Tokens',
+    navTokensFull: 'Token budget',
+    navMcp: 'MCP & Docker',
+    navLocal: 'Local & Rust',
+    openPreview: 'Open preview',
+    openPreviewShort: 'Preview',
+    openInteractivePreview: 'Open interactive preview',
+    testMcp: 'Try MCP',
+    menuOpen: 'Open menu',
+    menuClose: 'Close menu',
+    mobileDesc: 'Local project memory for your AI tools',
+    heroLead:
+      'Local project memory for your AI tools. Traceable decisions, zero-token Markdown scanning, and a minimal MCP bridge.',
+    statScanLabel: 'Docs & ADR scan',
+    statScanDesc: 'Deterministic local Markdown extraction',
+    statBriefLabel: 'Full MCP brief',
+    statBriefDescFallback: 'Capped context at session start',
+    statBriefDescReduction: (pct: number) => `−${pct}% vs raw docs`,
+    statPushLabel: 'AI decision push',
+    statPushDesc: 'Idempotent proposal awaiting review',
+    briefTitle: 'Live MCP output',
+    briefDescReduction: (tokens: number, pct: number) =>
+      `· ~${tokens} tok (−${pct}% vs raw docs)`,
+    briefDescFallback: '· capped compact context',
+    briefFallbackMd:
+      '# Project Brief\n- Active validated decisions\n- Constraints & open questions',
+    tokensTitle: 'Token budget',
+    tokensDesc: 'Human validation required · zero silent overwrites',
+    tableAria: 'Token budget comparison',
+    colAction: 'Action',
+    colWithout: 'Without monomory',
+    colWith: 'With monomory',
+    rowSession: 'Session start context',
+    rowSessionWithout: '15,000+ tok',
+    rowSessionWith: '~350 tok',
+    rowScan: 'Extract from docs / ADRs',
+    rowScanWithout: 'LLM re-parsing',
+    rowScanWith: '0 tok (deterministic)',
+    rowRecord: 'Record a decision',
+    rowRecordWithout: 'Manual copy-paste',
+    rowRecordWith: '~80 tok (MCP)',
+    rowDocker: 'AI CLI inside Docker',
+    rowDockerWithout: 'Full repo volume mount',
+    rowDockerWith: 'HTTP bridge + Bearer',
+    mcpTitle: 'Local setup & MCP',
+    mcpDesc:
+      'Local SQLite WAL storage, stdio or Docker bridge, contract ready for Rust / Tauri',
+    localCardTitle: 'Run locally & connect your AI tools',
+    localCardDesc: 'SQLite WAL database (.monority/memory.sqlite) · host stdio or Docker bridge',
+    tabsAria: 'Launch configurations',
+    tabLocal: 'Local (:3300)',
+    tabStdio: 'MCP stdio',
+    tabDocker: 'Docker CLI',
+    terminalTitle: 'Local terminal',
+    terminalCopy: `npm install\nnpm run app   # Local app -> http://127.0.0.1:3300 (.monority/memory.sqlite)\nnpm run site  # Showcase site -> http://127.0.0.1:3301`,
+    terminalAppOut: 'http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
+    terminalSiteOut: 'http://127.0.0.1:3301 · @monority/ui showcase site',
+    stdioHint: 'Claude Code, Cursor, or Windsurf on the host machine:',
+    dockerHint: 'Zero-dependency universal bridge (Node 18+) for Docker containers:',
+    toolsCardTitle: '4 MCP tools · Native Rust / Tauri target',
+    toolsCardDesc:
+      'Identical JSON-RPC 2.0 contract from the local Node 22 engine to the native binary',
+    toolListProjects: 'IDs, statuses, and counters without loading payloads',
+    toolGetBrief: 'Compact token-capped context (~350 tok)',
+    toolRecordDecision: 'Idempotent proposal queued for human validation',
+    toolRecordQuestion: 'Open question linked to the active project',
+    rustPrefix: 'Same contract ready for a native ',
+    rustSuffixWatcher: ' (0-token watcher), ',
+    footerDesc: 'Local-first, offline, traceable project memory · SQLite WAL & JSON v1.',
+    footerLegal: 'Local-first · Offline · Built with @monority/ui',
+    footerBackTop: 'Back to top',
+    footerProductTitle: 'Product',
+    footerEcosystemTitle: 'Monority Ecosystem',
+    footerPreviewLink: 'Interactive preview',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    themeAria: 'Switch between light and dark theme',
+    localeAria: 'Choose language',
   },
-  {
-    key: 'record_decision',
-    label: <Code size="xs">record_decision</Code>,
-    value: 'Proposition idempotente soumise à validation humaine',
-  },
-  {
-    key: 'record_open_question',
-    label: <Code size="xs">record_open_question</Code>,
-    value: 'Point à trancher relié au projet actif',
-  },
-];
+} as const;
 
-const FOOTER_COLUMNS: readonly SiteFooterColumn[] = [
-  {
-    title: 'Produit',
-    links: [
-      { label: 'Aperçu du brief', href: '#brief' },
-      { label: 'Budget tokens', href: '#tokens' },
-      { label: 'MCP & Docker', href: '#mcp' },
-      { label: 'Preview interactive', href: '/app' },
-    ],
-  },
-  {
-    title: 'Écosystème Monority',
-    links: [
-      { label: 'monority.dev', href: 'https://monority.dev' },
-      { label: 'ui.monority.dev', href: 'https://ui.monority.dev' },
-      { label: 'design.monority.dev', href: 'https://design.monority.dev' },
-      { label: 'companion.monority.dev', href: 'https://companion.monority.dev' },
-      { label: 'GitHub', href: 'https://github.com/monority' },
-    ],
-  },
-];
+function SitePreferences({
+  locale,
+  onChangeLocale,
+}: {
+  locale: SiteLocale;
+  onChangeLocale: (next: SiteLocale) => void;
+}) {
+  const { resolvedTheme, setTheme } = useTheme();
+  const t = COPY[locale];
+
+  // Ensure only strict light or dark theme is active
+  useEffect(() => {
+    if (resolvedTheme !== 'light' && resolvedTheme !== 'dark') {
+      setTheme(resolvedTheme === 'sand' ? 'light' : 'dark');
+    }
+  }, [resolvedTheme, setTheme]);
+
+  return (
+    <Stack direction="horizontal" align="center" gap="sm" wrap>
+      <LocaleSwitch
+        locales={LOCALE_OPTIONS}
+        value={locale}
+        onChange={(code) => {
+          if (code === 'fr' || code === 'en') {
+            onChangeLocale(code);
+          }
+        }}
+        variant="minimal"
+        size="sm"
+        ariaLabel={t.localeAria}
+      />
+      <ThemeToggle
+        variant="segmented"
+        size="sm"
+        lightTheme="light"
+        darkTheme="dark"
+        lightLabel={t.themeLight}
+        darkLabel={t.themeDark}
+        ariaLabel={t.themeAria}
+      />
+    </Stack>
+  );
+}
 
 export function LandingView({
   db,
+  locale,
+  onChangeLocale,
   onOpenPreview,
 }: {
   db: MemoryDatabase;
+  locale: SiteLocale;
+  onChangeLocale: (next: SiteLocale) => void;
   onOpenPreview: (targetSection?: 'project' | 'pipeline') => void;
 }) {
+  const t = COPY[locale];
+
   const featuredProject = useMemo(
     () =>
       db.projects.find((p) => !p.deleted_at && p.status !== 'Archived') ??
@@ -136,16 +295,81 @@ export function LandingView({
     [db, featuredProject],
   );
 
-  const briefMarkdown =
-    liveBrief?.brief_markdown ??
-    '# Brief Projet\n- Décisions validées actives\n- Contraintes & questions ouvertes';
+  const briefMarkdown = liveBrief?.brief_markdown ?? t.briefFallbackMd;
+
+  const terminalCommands: TerminalCommandItem[] = useMemo(
+    () => [
+      { prompt: '$', command: 'npm install' },
+      { prompt: '$', command: 'npm run app', output: t.terminalAppOut, status: 'success' },
+      { prompt: '$', command: 'npm run site', output: t.terminalSiteOut, status: 'info' },
+    ],
+    [t.terminalAppOut, t.terminalSiteOut],
+  );
+
+  const mcpToolsItems: DataListItem[] = useMemo(
+    () => [
+      {
+        key: 'list_projects',
+        label: <Code size="xs">list_projects</Code>,
+        value: t.toolListProjects,
+      },
+      {
+        key: 'get_project_brief',
+        label: <Code size="xs">get_project_brief</Code>,
+        value: t.toolGetBrief,
+      },
+      {
+        key: 'record_decision',
+        label: <Code size="xs">record_decision</Code>,
+        value: t.toolRecordDecision,
+      },
+      {
+        key: 'record_open_question',
+        label: <Code size="xs">record_open_question</Code>,
+        value: t.toolRecordQuestion,
+      },
+    ],
+    [t.toolListProjects, t.toolGetBrief, t.toolRecordDecision, t.toolRecordQuestion],
+  );
+
+  const footerColumns: readonly SiteFooterColumn[] = useMemo(
+    () => [
+      {
+        title: t.footerProductTitle,
+        links: [
+          { label: t.navBrief, href: '#brief' },
+          { label: t.navTokensFull, href: '#tokens' },
+          { label: t.navMcp, href: '#mcp' },
+          { label: t.footerPreviewLink, href: '/app' },
+        ],
+      },
+      {
+        title: t.footerEcosystemTitle,
+        links: [
+          { label: 'monority.dev', href: 'https://monority.dev' },
+          { label: 'ui.monority.dev', href: 'https://ui.monority.dev' },
+          { label: 'design.monority.dev', href: 'https://design.monority.dev' },
+          { label: 'companion.monority.dev', href: 'https://companion.monority.dev' },
+          { label: 'GitHub', href: 'https://github.com/monority' },
+        ],
+      },
+    ],
+    [
+      t.footerProductTitle,
+      t.footerEcosystemTitle,
+      t.navBrief,
+      t.navTokensFull,
+      t.navMcp,
+      t.footerPreviewLink,
+    ],
+  );
 
   return (
     <>
-      <SkipLink href="#top">Aller au contenu</SkipLink>
+      <SkipLink href="#top">{t.skipLink}</SkipLink>
 
-      {/* 3-Zone Topbar exclusively from @monority/ui */}
-      <Topbar contained="lg" scrollBehavior="glass" variant="default" size="md">
+      {/* Aligned xl Topbar with single hairline bottom divider */}
+      <Topbar contained="xl" scrollBehavior="glass" variant="default" size="md">
         <Topbar.Brand href="#top">
           <Topbar.BrandMark>
             <MonomoryMark size={22} tokenThemed />
@@ -153,11 +377,11 @@ export function LandingView({
           <span>monomory</span>
         </Topbar.Brand>
 
-        <Topbar.Nav aria-label="Navigation principale">
-          <Topbar.Link href="#brief">Brief MCP</Topbar.Link>
-          <Topbar.Link href="#tokens">Tokens</Topbar.Link>
-          <Topbar.Link href="#mcp">MCP & Docker</Topbar.Link>
-          <Topbar.Link href="#local">Local & Rust</Topbar.Link>
+        <Topbar.Nav aria-label={t.navAria}>
+          <Topbar.Link href="#brief">{t.navBrief}</Topbar.Link>
+          <Topbar.Link href="#tokens">{t.navTokens}</Topbar.Link>
+          <Topbar.Link href="#mcp">{t.navMcp}</Topbar.Link>
+          <Topbar.Link href="#local">{t.navLocal}</Topbar.Link>
         </Topbar.Nav>
 
         <Topbar.Actions>
@@ -167,46 +391,40 @@ export function LandingView({
             iconTrailing={<IconChevronRight size={14} />}
             onClick={() => onOpenPreview('project')}
           >
-            Ouvrir la preview
+            {t.openPreview}
           </Button>
-          <Topbar.MenuToggle openLabel="Ouvrir le menu" closeLabel="Fermer le menu" />
+          <Topbar.MenuToggle openLabel={t.menuOpen} closeLabel={t.menuClose} />
         </Topbar.Actions>
 
         <Topbar.MobileMenu
           mode="sheet"
           title="monomory"
-          description="Mémoire projet locale pour vos IA"
-          closeLabel="Fermer le menu"
+          description={t.mobileDesc}
+          closeLabel={t.menuClose}
           footer={
-            <Stack direction="horizontal" align="center" justify="between" gap="sm" fullWidth>
-              <ThemeToggle
-                variant="segmented"
-                size="sm"
-                lightLabel="Clair"
-                darkLabel="Sombre"
-                ariaLabel="Changer le thème"
-              />
+            <Stack direction="horizontal" align="center" justify="between" gap="sm" fullWidth wrap>
+              <SitePreferences locale={locale} onChangeLocale={onChangeLocale} />
               <Button
                 variant="primary"
                 size="sm"
                 iconTrailing={<IconChevronRight size={14} />}
                 onClick={() => onOpenPreview('project')}
               >
-                Preview
+                {t.openPreviewShort}
               </Button>
             </Stack>
           }
         >
-          <Topbar.Link href="#brief">Brief MCP</Topbar.Link>
-          <Topbar.Link href="#tokens">Budget tokens</Topbar.Link>
-          <Topbar.Link href="#mcp">MCP & Docker</Topbar.Link>
-          <Topbar.Link href="#local">Local & Rust</Topbar.Link>
+          <Topbar.Link href="#brief">{t.navBrief}</Topbar.Link>
+          <Topbar.Link href="#tokens">{t.navTokensFull}</Topbar.Link>
+          <Topbar.Link href="#mcp">{t.navMcp}</Topbar.Link>
+          <Topbar.Link href="#local">{t.navLocal}</Topbar.Link>
         </Topbar.MobileMenu>
       </Topbar>
 
-      <Container size="lg">
+      <Container size="xl">
         <main id="top">
-          {/* Hero — Proposition & Quantified Metrics */}
+          {/* Hero — Proposition & Unified Segmented Metric Strip */}
           <Section spacing="xl">
             <Stack gap="lg">
               <Stack gap="md">
@@ -218,8 +436,7 @@ export function LandingView({
                 </Stack>
 
                 <Text size="lg" tone="muted">
-                  Mémoire projet locale pour vos IA. Décisions tracées, scan Markdown à 0 token et
-                  pont MCP minimal.
+                  {t.heroLead}
                 </Text>
 
                 <Stack direction="horizontal" gap="sm" wrap>
@@ -229,132 +446,123 @@ export function LandingView({
                     iconTrailing={<IconChevronRight size={16} />}
                     onClick={() => onOpenPreview('project')}
                   >
-                    Ouvrir la preview
+                    {t.openPreview}
                   </Button>
                   <Button
                     variant="outline"
                     size="lg"
                     onClick={() => onOpenPreview('pipeline')}
                   >
-                    Tester le MCP
+                    {t.testMcp}
                   </Button>
                 </Stack>
               </Stack>
 
               <MetricGrid columns={3} variant="segmented" gap="none">
                 <StatCard
-                  label="Scan docs & ADR"
+                  variant="ghost"
+                  label={t.statScanLabel}
                   value="0 tok"
-                  description="Extraction Markdown déterministe locale"
+                  description={t.statScanDesc}
                 />
                 <StatCard
-                  label="Brief MCP complet"
+                  variant="ghost"
+                  label={t.statBriefLabel}
                   value={`~${liveBrief?.brief_tokens ?? 350} tok`}
                   description={
                     liveBrief
-                      ? `−${liveBrief.reduction_percent} % face aux docs bruts`
-                      : 'Contexte plafonné en début de session'
+                      ? t.statBriefDescReduction(liveBrief.reduction_percent)
+                      : t.statBriefDescFallback
                   }
                 />
                 <StatCard
-                  label="Push décision IA"
+                  variant="ghost"
+                  label={t.statPushLabel}
                   value="~80 tok"
-                  description="Proposition idempotente à valider"
+                  description={t.statPushDesc}
                 />
               </MetricGrid>
             </Stack>
           </Section>
 
-          {/* Live MCP Brief Output Specimen */}
-          <Section id="brief" spacing="md">
-            <Card padding="none" variant="default">
-              <Card.Header
-                bordered
-                title={<Code tone="neutral">mcp → get_project_brief</Code>}
-                description={
-                  liveBrief
-                    ? `~${liveBrief.brief_tokens} tok · −${liveBrief.reduction_percent} % vs docs bruts`
-                    : 'Sortie compacte plafonnée générée en direct'
-                }
-                actions={
-                  <CopyButton
-                    value={briefMarkdown}
-                    label="Copier"
-                    copiedLabel="Copié"
-                    size="sm"
-                    variant="subtle"
-                  />
-                }
-              />
-              <Card.Content>
-                <PreCode language="markdown" size="sm" wrap copyable={false}>
-                  {briefMarkdown}
-                </PreCode>
-              </Card.Content>
-            </Card>
-          </Section>
-
-          {/* Direct Token Benchmark Table */}
-          <Section id="tokens" spacing="lg" variant="bordered">
+          {/* Live MCP Brief Output — Single Clean Frame */}
+          <Section id="brief" variant="architectural" spacing="lg">
             <Section.Header layout="split">
-              <Section.Title as="h2">Budget tokens</Section.Title>
+              <Section.Title as="h2">{t.briefTitle}</Section.Title>
               <Section.Description>
-                Validation humaine obligatoire · zéro écrasement silencieux
+                <Code size="xs">get_project_brief</Code>{' '}
+                {liveBrief
+                  ? t.briefDescReduction(liveBrief.brief_tokens, liveBrief.reduction_percent)
+                  : t.briefDescFallback}
               </Section.Description>
             </Section.Header>
 
             <Section.Content>
-              <Table bordered size="md" aria-label="Comparatif du budget tokens">
+              <PreCode language="markdown" size="sm" wrap copyable copyValue={briefMarkdown}>
+                {briefMarkdown}
+              </PreCode>
+            </Section.Content>
+          </Section>
+
+          {/* Direct Token Benchmark */}
+          <Section id="tokens" variant="architectural" spacing="lg">
+            <Section.Header layout="split">
+              <Section.Title as="h2">{t.tokensTitle}</Section.Title>
+              <Section.Description>{t.tokensDesc}</Section.Description>
+            </Section.Header>
+
+            <Section.Content>
+              <Table size="md" aria-label={t.tableAria}>
                 <Table.Header>
                   <Table.Row>
-                    <Table.Head>Action</Table.Head>
-                    <Table.Head>Sans monomory</Table.Head>
-                    <Table.Head>Avec monomory</Table.Head>
+                    <Table.Head>{t.colAction}</Table.Head>
+                    <Table.Head>{t.colWithout}</Table.Head>
+                    <Table.Head>{t.colWith}</Table.Head>
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
                   <Table.Row>
                     <Table.Cell>
-                      <Text.Strong>Contexte début de session</Text.Strong>
+                      <Text.Strong>{t.rowSession}</Text.Strong>
                     </Table.Cell>
                     <Table.Cell>
-                      <Text tone="muted">15 000+ tok</Text>
+                      <Text tone="muted">{t.rowSessionWithout}</Text>
                     </Table.Cell>
                     <Table.Cell>
-                      <Code tone="success">~350 tok</Code>
-                    </Table.Cell>
-                  </Table.Row>
-                  <Table.Row>
-                    <Table.Cell>
-                      <Text.Strong>Extraction depuis docs / ADR</Text.Strong>
-                    </Table.Cell>
-                    <Table.Cell>
-                      <Text tone="muted">Re-parsing LLM</Text>
-                    </Table.Cell>
-                    <Table.Cell>
-                      <Code tone="success">0 tok (déterministe)</Code>
+                      <Code tone="success">{t.rowSessionWith}</Code>
                     </Table.Cell>
                   </Table.Row>
                   <Table.Row>
                     <Table.Cell>
-                      <Text.Strong>Enregistrer une décision</Text.Strong>
+                      <Text.Strong>{t.rowScan}</Text.Strong>
                     </Table.Cell>
                     <Table.Cell>
-                      <Text tone="muted">Copier-coller manuel</Text>
+                      <Text tone="muted">{t.rowScanWithout}</Text>
                     </Table.Cell>
                     <Table.Cell>
-                      <Code tone="success">~80 tok (MCP)</Code>
+                      <Code tone="success">{t.rowScanWith}</Code>
                     </Table.Cell>
                   </Table.Row>
                   <Table.Row>
                     <Table.Cell>
-                      <Text.Strong>CLI IA dans Docker</Text.Strong>
+                      <Text.Strong>{t.rowRecord}</Text.Strong>
                     </Table.Cell>
                     <Table.Cell>
-                      <Text tone="muted">Montage complet du repo</Text>
+                      <Text tone="muted">{t.rowRecordWithout}</Text>
                     </Table.Cell>
                     <Table.Cell>
-                      <Code tone="success">Pont HTTP + Bearer</Code>
+                      <Code tone="success">{t.rowRecordWith}</Code>
+                    </Table.Cell>
+                  </Table.Row>
+                  <Table.Row>
+                    <Table.Cell>
+                      <Text.Strong>{t.rowDocker}</Text.Strong>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Text tone="muted">{t.rowDockerWithout}</Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Code tone="success">{t.rowDockerWith}</Code>
                     </Table.Cell>
                   </Table.Row>
                 </Table.Body>
@@ -363,98 +571,106 @@ export function LandingView({
           </Section>
 
           {/* Local Launch, MCP stdio / Docker + 4 MCP Tools & Rust/Tauri Target */}
-          <Section id="mcp" spacing="lg" variant="bordered">
-            <Grid columns={2} gap="lg">
-              <Card id="local" padding="lg" variant="default">
-                <Card.Header
-                  title="Lancer en local & brancher vos IA"
-                  description="Stockage SQLite WAL local (.monority/memory.sqlite) · MCP stdio ou conteneur Docker"
-                />
-                <Card.Content>
-                  <Tabs defaultValue="local" size="sm" aria-label="Configurations de lancement">
-                    <Tabs.List>
-                      <Tabs.Trigger value="local">Local (:3300)</Tabs.Trigger>
-                      <Tabs.Trigger value="stdio">MCP stdio</Tabs.Trigger>
-                      <Tabs.Trigger value="docker">Docker CLI</Tabs.Trigger>
-                    </Tabs.List>
+          <Section id="mcp" variant="architectural" spacing="lg">
+            <Section.Header layout="split">
+              <Section.Title as="h2">{t.mcpTitle}</Section.Title>
+              <Section.Description>{t.mcpDesc}</Section.Description>
+            </Section.Header>
 
-                    <Tabs.Content value="local">
-                      <Terminal
-                        title="Terminal local"
-                        controls={false}
-                        copyable
-                        copyValue={LOCAL_CMD_COPY}
-                        commands={LOCAL_TERMINAL_COMMANDS}
-                      />
-                    </Tabs.Content>
-
-                    <Tabs.Content value="stdio">
-                      <Stack gap="xs">
-                        <Text size="xs" tone="muted">
-                          Claude Code, Cursor ou Windsurf sur la machine hôte :
-                        </Text>
-                        <PreCode language="json" size="sm" copyable copyValue={MCP_STDIO_CONFIG}>
-                          {MCP_STDIO_CONFIG}
-                        </PreCode>
-                      </Stack>
-                    </Tabs.Content>
-
-                    <Tabs.Content value="docker">
-                      <Stack gap="xs">
-                        <Text size="xs" tone="muted">
-                          Pont universel sans dépendance (Node 18+) pour conteneurs Docker :
-                        </Text>
-                        <PreCode language="json" size="sm" copyable copyValue={MCP_DOCKER_CONFIG}>
-                          {MCP_DOCKER_CONFIG}
-                        </PreCode>
-                      </Stack>
-                    </Tabs.Content>
-                  </Tabs>
-                </Card.Content>
-              </Card>
-
-              <Card padding="lg" variant="default">
-                <Card.Header
-                  title="4 outils MCP · Cible native Rust / Tauri"
-                  description="Contrat JSON-RPC 2.0 identique du moteur local Node 22 au binaire natif"
-                />
-                <Card.Content>
-                  <Stack gap="md">
-                    <DataList
-                      divided
+            <Section.Content>
+              <Grid columns={2} gap="lg">
+                <Card id="local" padding="lg" variant="default">
+                  <Card.Header title={t.localCardTitle} description={t.localCardDesc} />
+                  <Card.Content>
+                    <Tabs
+                      variant="flush"
+                      defaultValue="local"
                       size="sm"
-                      orientation="horizontal"
-                      items={MCP_TOOLS_ITEMS}
-                    />
+                      aria-label={t.tabsAria}
+                    >
+                      <Tabs.List>
+                        <Tabs.Trigger value="local">{t.tabLocal}</Tabs.Trigger>
+                        <Tabs.Trigger value="stdio">{t.tabStdio}</Tabs.Trigger>
+                        <Tabs.Trigger value="docker">{t.tabDocker}</Tabs.Trigger>
+                      </Tabs.List>
 
-                    <Divider />
+                      <Tabs.Content value="local">
+                        <Terminal
+                          variant="flat"
+                          title={t.terminalTitle}
+                          controls={false}
+                          copyable
+                          copyValue={t.terminalCopy}
+                          commands={terminalCommands}
+                        />
+                      </Tabs.Content>
 
-                    <Text size="sm" tone="muted">
-                      Même contrat prêt pour un binaire natif{' '}
-                      <Text.Strong>Tauri v2 + Rust</Text.Strong> :{' '}
-                      <Code size="xs">rusqlite (WAL)</Code>,{' '}
-                      <Code size="xs">notify + sha2</Code> (watcher 0 token),{' '}
-                      <Code size="xs">~15 Mo RAM</Code>.
-                    </Text>
-                  </Stack>
-                </Card.Content>
-                <Card.Footer bordered>
-                  <Button
-                    variant="primary"
-                    fullWidth
-                    iconTrailing={<IconChevronRight size={15} />}
-                    onClick={() => onOpenPreview('project')}
-                  >
-                    Ouvrir la preview interactive
-                  </Button>
-                </Card.Footer>
-              </Card>
-            </Grid>
+                      <Tabs.Content value="stdio">
+                        <Stack gap="xs">
+                          <Text size="xs" tone="muted">
+                            {t.stdioHint}
+                          </Text>
+                          <PreCode language="json" size="sm" copyable copyValue={MCP_STDIO_CONFIG}>
+                            {MCP_STDIO_CONFIG}
+                          </PreCode>
+                        </Stack>
+                      </Tabs.Content>
+
+                      <Tabs.Content value="docker">
+                        <Stack gap="xs">
+                          <Text size="xs" tone="muted">
+                            {t.dockerHint}
+                          </Text>
+                          <PreCode language="json" size="sm" copyable copyValue={MCP_DOCKER_CONFIG}>
+                            {MCP_DOCKER_CONFIG}
+                          </PreCode>
+                        </Stack>
+                      </Tabs.Content>
+                    </Tabs>
+                  </Card.Content>
+                </Card>
+
+                <Card padding="lg" variant="default">
+                  <Card.Header title={t.toolsCardTitle} description={t.toolsCardDesc} />
+                  <Card.Content>
+                    <Stack gap="md">
+                      <DataList
+                        divided
+                        size="sm"
+                        orientation="horizontal"
+                        items={mcpToolsItems}
+                      />
+
+                      <Divider />
+
+                      <Text size="sm" tone="muted">
+                        {t.rustPrefix}
+                        <Text.Strong>Tauri v2 + Rust</Text.Strong> :{' '}
+                        <Code size="xs">rusqlite (WAL)</Code>,{' '}
+                        <Code size="xs">notify + sha2</Code>
+                        {t.rustSuffixWatcher}
+                        <Code size="xs">~15 Mo RAM</Code>.
+                      </Text>
+                    </Stack>
+                  </Card.Content>
+                  <Card.Footer bordered>
+                    <Button
+                      variant="primary"
+                      fullWidth
+                      iconTrailing={<IconChevronRight size={15} />}
+                      onClick={() => onOpenPreview('project')}
+                    >
+                      {t.openInteractivePreview}
+                    </Button>
+                  </Card.Footer>
+                </Card>
+              </Grid>
+            </Section.Content>
           </Section>
         </main>
       </Container>
 
-      {/* Structured Footer exclusively from @monority/ui */}
+      {/* Aligned xl Footer with FR/EN LocaleSwitch & Light/Dark ThemeToggle */}
       <SiteFooter
         brand={
           <Stack direction="horizontal" align="center" gap="xs">
@@ -462,19 +678,11 @@ export function LandingView({
             <Text.Strong>monomory</Text.Strong>
           </Stack>
         }
-        description="Mémoire projet locale, hors ligne et traçable · SQLite WAL & JSON v1."
-        columns={FOOTER_COLUMNS}
-        legal="Local-first · Hors ligne · Construit avec @monority/ui"
-        meta={
-          <ThemeToggle
-            variant="segmented"
-            size="sm"
-            lightLabel="Clair"
-            darkLabel="Sombre"
-            ariaLabel="Changer le thème"
-          />
-        }
-        backToTop={{ label: 'Haut de page', href: '#top' }}
+        description={t.footerDesc}
+        columns={footerColumns}
+        legal={t.footerLegal}
+        meta={<SitePreferences locale={locale} onChangeLocale={onChangeLocale} />}
+        backToTop={{ label: t.footerBackTop, href: '#top' }}
       />
     </>
   );

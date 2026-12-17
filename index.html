@@ -20,16 +20,33 @@
       (function () {
         try {
           var saved = localStorage.getItem('model-theme');
-          var valid = ['light', 'dark', 'slate', 'oled', 'ocean', 'night', 'copper', 'iron', 'sand', 'high-contrast'];
-          var theme = valid.indexOf(saved) !== -1
+          var theme = saved === 'light' || saved === 'dark'
             ? saved
-            : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            : (saved === 'sand'
+              ? 'light'
+              : (saved
+                ? 'dark'
+                : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')));
+          if (saved && saved !== theme) {
+            localStorage.setItem('model-theme', theme);
+          }
           document.documentElement.dataset.theme = theme;
           document.documentElement.dataset.font = 'jakarta';
-          document.documentElement.style.colorScheme = theme === 'light' || theme === 'sand' ? 'light' : 'dark';
+          document.documentElement.dataset.depth = 'flat';
+          document.documentElement.dataset.border = 'subtle';
+          document.documentElement.dataset.radius = 'compact';
+          document.documentElement.style.colorScheme = theme;
+          var savedLocale = localStorage.getItem('monomory_site_locale');
+          if (savedLocale === 'en' || savedLocale === 'fr') {
+            document.documentElement.lang = savedLocale;
+          }
         } catch (_) {
           document.documentElement.dataset.theme = 'light';
           document.documentElement.dataset.font = 'jakarta';
+          document.documentElement.dataset.depth = 'flat';
+          document.documentElement.dataset.border = 'subtle';
+          document.documentElement.dataset.radius = 'compact';
+          document.documentElement.style.colorScheme = 'light';
         }
       })();
     </script>
