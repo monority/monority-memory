@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ghcr.io/monority/monomory:latest
+    image: monority/monomory:latest
     container_name: monomory
     restart: unless-stopped
     ports:

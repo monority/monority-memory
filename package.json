@@ -5,10 +5,6 @@
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://monority.dev",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/monority/monomory.git"
-  },
   "keywords": [
     "mcp",
     "model-context-protocol",
@@ -27,18 +23,10 @@
     "node": ">=22.0.0"
   },
   "bin": {
-    "monomory": "./bin/monomory.mjs"
+    "monomory": "./dist/cli/monomory.mjs"
   },
   "files": [
-    "bin",
     "dist",
-    "scripts",
-    "server",
-    "server.ts",
-    "src/domain",
-    "index.html",
-    "app.html",
-    "docs/assets/monomory-showcase.jpg",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
@@ -48,11 +36,12 @@
     "app": "tsx server.ts --mode app --port 3300",
     "site": "tsx server.ts --mode site --port 3301",
     "mcp": "tsx scripts/monority-mcp.ts",
-    "cli": "node bin/monomory.mjs",
+    "cli": "node dist/cli/monomory.mjs",
     "start": "NODE_ENV=production tsx server.ts",
     "build": "vite build",
+    "build:dist": "npm run build && node scripts/build-dist.mjs",
     "preview": "vite preview",
-    "prepublishOnly": "npm run lint && npm run build",
+    "prepublishOnly": "npm run lint && npm run build:dist",
     "docker:build": "docker build -t monority/monomory:latest .",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",

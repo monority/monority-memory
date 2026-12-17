@@ -35,7 +35,7 @@ const LOCALE_OPTIONS: readonly LocaleSwitchOption[] = [
   { code: 'en', label: 'EN', ariaLabel: 'English' },
 ];
 
-const RELEASES_URL = 'https://github.com/monority/monomory/releases/latest';
+const NPM_PACKAGE_URL = 'https://www.npmjs.com/package/monomory';
 
 const MCP_STDIO_CONFIG = `{
   "mcpServers": {
@@ -109,13 +109,12 @@ const COPY = {
     rowDockerWithout: 'Montage complet du repo',
     rowDockerWith: 'Pont HTTP + Bearer',
     installTitle: 'Installer monomory',
-    installDesc: '1 commande npx, image Docker prête à l’emploi ou app desktop native Tauri',
+    installDesc: '1 commande npx ou image Docker prête à l’emploi — aucune source à cloner',
     installTabsAria: 'Modes d’installation',
     installTabNpx: 'npx CLI',
     installTabDocker: 'Docker',
-    installTabDesktop: 'Desktop (Tauri)',
     npxHint:
-      'Aucune installation manuelle ni clonage de repo : lance l’interface locale (:3300), la base SQLite WAL et le serveur MCP.',
+      'Lance immédiatement l’interface locale (:3300), la base SQLite WAL (.monority/memory.sqlite) et le serveur MCP.',
     npxTerminalTitle: 'CLI locale (Node 22+)',
     npxTerminalCopy: `npx monomory\nnpx monomory mcp`,
     npxAppOut: 'http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
@@ -123,15 +122,9 @@ const COPY = {
     dockerInstallHint:
       'Tourne en conteneur isolé avec volume persistant /data et pont MCP HTTP protégé par jeton Bearer.',
     dockerTerminalTitle: 'Docker & Compose',
-    dockerTerminalCopy: `docker compose up -d\n# ou directement :\ndocker run -d --name monomory -p 127.0.0.1:3300:3300 -v monomory_data:/data ghcr.io/monority/monomory:latest`,
-    dockerComposeOut: 'Conteneur monomory actif sur http://127.0.0.1:3300 (volume /data)',
-    dockerRunOut: 'Image ghcr.io/monority/monomory:latest démarrée',
-    desktopHint:
-      'Installeur natif Tauri v2 + Rust sans terminal : mémoire locale autonome, watcher de fichiers à 0 token et empreinte légère.',
-    downloadMac: 'macOS (.dmg)',
-    downloadWin: 'Windows (.exe)',
-    downloadLinux: 'Linux (.AppImage)',
-    desktopBuildNote: 'Build local disponible via ',
+    dockerTerminalCopy: `docker run -d --name monomory -p 127.0.0.1:3300:3300 -v monomory_data:/data monority/monomory:latest\n# ou via Compose :\ndocker compose up -d`,
+    dockerRunOut: 'Image monority/monomory:latest active sur http://127.0.0.1:3300',
+    dockerComposeOut: 'Conteneur monomory démarré avec volume persistant /data',
     mcpTitle: 'Connecter vos outils IA (MCP)',
     mcpDesc: 'Contrat JSON-RPC 2.0 minimal : stdio sur l’hôte ou pont HTTP Bearer dans Docker',
     mcpConfigTitle: 'Configuration client MCP',
@@ -211,13 +204,12 @@ const COPY = {
     rowDockerWithout: 'Full repo volume mount',
     rowDockerWith: 'HTTP bridge + Bearer',
     installTitle: 'Install monomory',
-    installDesc: 'One-command npx CLI, ready-to-run Docker image, or native Tauri desktop app',
+    installDesc: 'One-command npx CLI or ready-to-run Docker image — nothing to clone',
     installTabsAria: 'Installation options',
     installTabNpx: 'npx CLI',
     installTabDocker: 'Docker',
-    installTabDesktop: 'Desktop (Tauri)',
     npxHint:
-      'No repo clone or setup required: starts the local workspace (:3300), SQLite WAL store, and MCP server.',
+      'Instantly starts the local workspace (:3300), SQLite WAL store (.monority/memory.sqlite), and MCP server.',
     npxTerminalTitle: 'Local CLI (Node 22+)',
     npxTerminalCopy: `npx monomory\nnpx monomory mcp`,
     npxAppOut: 'http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
@@ -225,15 +217,9 @@ const COPY = {
     dockerInstallHint:
       'Runs in an isolated container with a persistent /data volume and Bearer-protected HTTP MCP endpoint.',
     dockerTerminalTitle: 'Docker & Compose',
-    dockerTerminalCopy: `docker compose up -d\n# or directly:\ndocker run -d --name monomory -p 127.0.0.1:3300:3300 -v monomory_data:/data ghcr.io/monority/monomory:latest`,
-    dockerComposeOut: 'monomory container running on http://127.0.0.1:3300 (/data volume)',
-    dockerRunOut: 'ghcr.io/monority/monomory:latest started',
-    desktopHint:
-      'Native Tauri v2 + Rust desktop installer with no terminal needed: offline local store, 0-token file watcher, tiny footprint.',
-    downloadMac: 'macOS (.dmg)',
-    downloadWin: 'Windows (.exe)',
-    downloadLinux: 'Linux (.AppImage)',
-    desktopBuildNote: 'Or build from source with ',
+    dockerTerminalCopy: `docker run -d --name monomory -p 127.0.0.1:3300:3300 -v monomory_data:/data monority/monomory:latest\n# or via Compose:\ndocker compose up -d`,
+    dockerRunOut: 'monority/monomory:latest running on http://127.0.0.1:3300',
+    dockerComposeOut: 'monomory container started with persistent /data volume',
     mcpTitle: 'Connect your AI tools (MCP)',
     mcpDesc: 'Minimal JSON-RPC 2.0 contract: host stdio or Bearer HTTP bridge inside Docker',
     mcpConfigTitle: 'MCP client configuration',
@@ -379,13 +365,13 @@ export function LandingView({
 
   const dockerCommands: TerminalCommandItem[] = useMemo(
     () => [
-      { prompt: '$', command: 'docker compose up -d', output: t.dockerComposeOut, status: 'success' },
       {
         prompt: '$',
-        command: 'docker run -d -p 127.0.0.1:3300:3300 -v monomory_data:/data ghcr.io/monority/monomory:latest',
+        command: 'docker run -d --name monomory -p 127.0.0.1:3300:3300 -v monomory_data:/data monority/monomory:latest',
         output: t.dockerRunOut,
-        status: 'info',
+        status: 'success',
       },
+      { prompt: '$', command: 'docker compose up -d', output: t.dockerComposeOut, status: 'info' },
     ],
     [t.dockerComposeOut, t.dockerRunOut],
   );
@@ -435,7 +421,7 @@ export function LandingView({
           { label: 'ui.monority.dev', href: 'https://ui.monority.dev' },
           { label: 'design.monority.dev', href: 'https://design.monority.dev' },
           { label: 'companion.monority.dev', href: 'https://companion.monority.dev' },
-          { label: 'GitHub', href: 'https://github.com/monority' },
+          { label: 'npm · monomory', href: NPM_PACKAGE_URL },
         ],
       },
     ],
@@ -654,7 +640,7 @@ export function LandingView({
             </Section.Content>
           </Section>
 
-          {/* 4. Install monomory — 3 Distribution Channels (npx CLI, Docker, Desktop Tauri) */}
+          {/* 4. Install monomory — Compiled npm CLI & Docker Distribution */}
           <Section id="install" variant="architectural" spacing="lg">
             <Section.Header layout="split">
               <Section.Title as="h2">{t.installTitle}</Section.Title>
@@ -673,7 +659,6 @@ export function LandingView({
                     <Tabs.List>
                       <Tabs.Trigger value="npx">{t.installTabNpx}</Tabs.Trigger>
                       <Tabs.Trigger value="docker">{t.installTabDocker}</Tabs.Trigger>
-                      <Tabs.Trigger value="desktop">{t.installTabDesktop}</Tabs.Trigger>
                     </Tabs.List>
 
                     <Tabs.Content value="npx">
@@ -705,50 +690,6 @@ export function LandingView({
                           copyValue={t.dockerTerminalCopy}
                           commands={dockerCommands}
                         />
-                      </Stack>
-                    </Tabs.Content>
-
-                    <Tabs.Content value="desktop">
-                      <Stack gap="md">
-                        <Text size="sm" tone="muted">
-                          {t.desktopHint}
-                        </Text>
-                        <Stack direction="horizontal" gap="sm" wrap>
-                          <ButtonLink
-                            href={RELEASES_URL}
-                            target="_blank"
-                            rel="noreferrer"
-                            variant="primary"
-                            size="md"
-                            iconTrailing={<IconChevronRight size={14} />}
-                          >
-                            {t.downloadMac}
-                          </ButtonLink>
-                          <ButtonLink
-                            href={RELEASES_URL}
-                            target="_blank"
-                            rel="noreferrer"
-                            variant="outline"
-                            size="md"
-                            iconTrailing={<IconChevronRight size={14} />}
-                          >
-                            {t.downloadWin}
-                          </ButtonLink>
-                          <ButtonLink
-                            href={RELEASES_URL}
-                            target="_blank"
-                            rel="noreferrer"
-                            variant="outline"
-                            size="md"
-                            iconTrailing={<IconChevronRight size={14} />}
-                          >
-                            {t.downloadLinux}
-                          </ButtonLink>
-                        </Stack>
-                        <Text size="xs" tone="muted">
-                          {t.desktopBuildNote}
-                          <Code size="xs">npm run tauri:build</Code>
-                        </Text>
                       </Stack>
                     </Tabs.Content>
                   </Tabs>

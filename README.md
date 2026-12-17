@@ -4,9 +4,8 @@ Local-first, offline, traceable project memory and minimal MCP bridge for your A
 
 ![Release](https://img.shields.io/badge/release-v1.0.0-09090b?style=flat-square)
 ![Node](https://img.shields.io/badge/node-22%2B-09090b?style=flat-square)
-![Tauri](https://img.shields.io/badge/tauri-v2-09090b?style=flat-square)
-![React](https://img.shields.io/badge/react-19-09090b?style=flat-square)
-![TypeScript](https://img.shields.io/badge/typescript-5.8-09090b?style=flat-square)
+![npm](https://img.shields.io/badge/npm-monomory-09090b?style=flat-square)
+![Docker](https://img.shields.io/badge/docker-ready-09090b?style=flat-square)
 ![Design](https://img.shields.io/badge/design-ui.monority.dev-09090b?style=flat-square)
 
 ![monomory — Local Project Memory & MCP Bridge Showcase](docs/assets/monomory-showcase.jpg)
@@ -23,16 +22,18 @@ See [CHANGELOG.md](CHANGELOG.md) for the complete Release 1.0.0 notes.
 - **Immutable Source Provenance** — Original notes, excerpts, and uploaded Markdown documents are stored immutably with SHA-256 fingerprints and character-offset citations so you can always trace *why* a decision exists.
 - **Host stdio & Docker HTTP MCP Bridge** — Connect local agents directly over stdio (`npx monomory mcp`) or connect CLI tools running inside Docker containers through a zero-dependency Node 18+ bridge (`MONOMORY_URL` + Bearer token).
 - **Local SQLite WAL & Lossless JSON v1** — Powered by Node 22 built-in SQLite WAL mode with automatic migration from JSON v1, full export/import snapshots, and real-time multi-tab SSE updates.
-- **Monority UI Interface** — Clean achromatic Light and Dark interface built exclusively with `@monority/ui` (`ui.monority.dev`), bilingual showcase website (FR/EN), and mobile-ready workspace.
+- **Monority UI Interface** — Clean achromatic Light and Dark interface built with `@monority/ui` (`ui.monority.dev`), bilingual showcase website (FR/EN), and mobile-ready workspace.
 
 ## Quick Start
 
-| Channel | Command / Download | Best For |
+Distributed as pre-compiled, zero-source packages on **npm** and **Docker**.
+
+| Channel | Command | Best For |
 | --- | --- | --- |
 | **npx CLI** | `npx monomory` | Fastest local setup (opens `http://127.0.0.1:3300`) |
 | **MCP stdio** | `npx monomory mcp` | Claude Code, Cursor, Windsurf on host machine |
-| **Docker** | `docker compose up -d` | Isolated local container with persistent `/data` volume |
-| **Desktop (Tauri)** | [GitHub Releases](https://github.com/monority/monomory/releases/latest) | Native macOS (`.dmg`), Windows (`.exe`), and Linux (`.AppImage`) app |
+| **Docker** | `docker run -d -p 127.0.0.1:3300:3300 -v monomory_data:/data monority/monomory:latest` | Isolated container with persistent `/data` volume |
+| **Docker Compose** | `docker compose up -d` | Reproducible local stack with custom env vars |
 
 ### Connect an MCP Client (Claude Code, Cursor, Windsurf)
 
@@ -56,41 +57,21 @@ See [CHANGELOG.md](CHANGELOG.md) for the complete Release 1.0.0 notes.
 | `record_decision` | Submits an idempotent decision proposal for human validation |
 | `record_open_question` | Logs an unresolved question linked to the active project |
 
-## Repository Structure
-
-| Path | Role |
-| --- | --- |
-| `src/` | React 19 showcase website (`/`) and workspace application (`/app`) built with `@monority/ui` |
-| `server/` | Local Express API, SQLite WAL / JSON v1 persistence, MCP JSON-RPC 2.0 router, and optional sync |
-| `bin/` | Executable `monomory` CLI launcher (`app`, `mcp`, `site`) |
-| `scripts/` | Local stdio MCP server (`monority-mcp.ts`) and Docker bridge utilities |
-| `src-tauri/` | Tauri v2 + Rust desktop wrapper targeting macOS, Windows, and Linux installers |
-| `docs/` | Architecture notes, ADRs, product specs, and showcase assets |
-| `Dockerfile` / `docker-compose.yml` | Multi-stage Node 22 Alpine container setup with persistent SQLite volume |
-
-## Development Commands
+## Build & Release (Private Maintainer Workflow)
 
 ```bash
-# Start dev server (showcase at / and workspace preview at /app)
-npm run dev
+# Type-check, build frontend (no sourcemaps), and bundle minified CLI/server (dist/cli/*.mjs)
+npm run lint && npm run build:dist
 
-# Run local app directly on http://127.0.0.1:3300 (.monority/memory.sqlite)
-npm run app
+# Verify the zero-source npm tarball contents
+npm pack --dry-run
 
-# Run standalone showcase website on http://127.0.0.1:3301
-npm run site
+# Publish compiled package to npm (ships only dist/, README.md, CHANGELOG.md, LICENSE)
+npm publish --access public
 
-# Run local stdio MCP server
-npm run mcp
-
-# Type-check and production build (dist/)
-npm run lint && npm run build
-
-# Build Docker image locally
+# Build and run compiled zero-source Docker image
 npm run docker:build
-
-# Build native Tauri v2 desktop installer
-npm run tauri:build
+docker compose up -d
 ```
 
 ## Privacy & Security
@@ -104,8 +85,7 @@ npm run tauri:build
 
 - **Local Engine & CLI**: Node.js 22+, built-in `node:sqlite` (WAL), Express, JSON-RPC 2.0 MCP
 - **Frontend & Showcase**: React 19, TypeScript 5.8, Vite 8, Tailwind CSS 4, Monority UI (`ui.monority.dev`)
-- **Desktop Packaging**: Tauri v2, Rust
-- **Containers & Hosting**: Multi-stage Docker Alpine, Vercel static deployment for `/` + `/app` preview
+- **Distribution**: Pre-compiled npm CLI (`dist/cli/*.mjs`) & multi-stage Alpine Docker image
 
 ## License
 

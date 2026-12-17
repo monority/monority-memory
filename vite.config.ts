@@ -167,6 +167,7 @@ export default defineConfig(() => {
       ],
     },
     build: {
+      sourcemap: false,
       rollupOptions: {
         input: {
           site: path.resolve(import.meta.dirname, 'index.html'),

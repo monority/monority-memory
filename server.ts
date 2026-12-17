@@ -113,7 +113,10 @@ async function startServer() {
       }
     });
   } else {
-    const distPath = path.resolve(__dirname, 'dist');
+    const distCandidate = path.resolve(__dirname, 'dist');
+    const distPath = fs.existsSync(path.join(distCandidate, 'app.html'))
+      ? distCandidate
+      : path.resolve(__dirname, '..');
     app.use(express.static(distPath, { index: false }));
     app.get('*', (req, res, next) => {
       if (!isHtmlRoutePath(req.path)) {

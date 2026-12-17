@@ -6,7 +6,7 @@ COPY package.json ./
 RUN npm install --no-audit --no-fund
 
 COPY . .
-RUN npm run build
+RUN npm run build:dist && npm prune --omit=dev
 
 FROM node:22-alpine AS runner
 WORKDIR /app
@@ -17,14 +17,10 @@ ENV NODE_ENV=production \
     MONOMORY_BIND_HOST=0.0.0.0 \
     MONORITY_DATA_FILE=/data/memory.sqlite
 
+# Zero TypeScript source files shipped: only compiled minified dist/ and runtime dependencies
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/server ./server
-COPY --from=builder /app/server.ts ./server.ts
-COPY --from=builder /app/src/domain ./src/domain
-COPY --from=builder /app/scripts ./scripts
-COPY --from=builder /app/bin ./bin
 
 RUN mkdir -p /data && chown -R node:node /data /app
 USER node
@@ -35,4 +31,4 @@ EXPOSE 3300
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -qO- http://127.0.0.1:3300/api/health || exit 1
 
-CMD ["node", "bin/monomory.mjs", "app", "--host", "0.0.0.0", "--port", "3300"]
+CMD ["node", "dist/cli/monomory.mjs", "app", "--host", "0.0.0.0", "--port", "3300"]
