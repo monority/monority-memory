@@ -139,6 +139,7 @@ export interface Workspace extends SyncMeta {
     theme?: 'light' | 'dark';
     language?: 'fr';
     ai_enabled?: boolean;
+    onboarding_completed?: boolean;
   };
 }
 

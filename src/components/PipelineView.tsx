@@ -37,6 +37,7 @@ import {
 } from '../domain/lowTokenPipeline';
 import { cmdCreateDecision, cmdCreateOpenQuestion } from '../domain/store';
 import type { MemoryDatabase } from '../domain/types';
+import { AiAutoConnectPanel } from './AiAutoConnectPanel';
 import { DockerMcpConfigSection } from './DockerMcpConfigSection';
 
 type PipelineTab = 'brief' | 'markdown' | 'mcp' | 'config';
@@ -63,7 +64,7 @@ export function PipelineView({
     initialProjectId ?? activeProjects[0]?.id ?? '',
   );
   const [activeTab, setActiveTab] = useState<PipelineTab>('brief');
-  const [configEnv, setConfigEnv] = useState<'local' | 'docker'>('docker');
+  const [configEnv, setConfigEnv] = useState<'local' | 'docker'>('local');
   const [tokenBudget, setTokenBudget] = useState<number>(600);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -945,30 +946,34 @@ export function PipelineView({
               onCopy={(key, text) => void handleCopy(key, text)}
             />
           ) : (
-            <Card padding="md" className="space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <Terminal className="h-4 w-4 text-[var(--mr-accent-text)]" />
-                  <Title as="h2" size="sm">
-                    1. Configuration serveur MCP local (Claude Code / Cursor / Windsurf)
-                  </Title>
+            <div className="space-y-5">
+              <AiAutoConnectPanel onNotify={onNotify} />
+
+              <Card padding="md" className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Terminal className="h-4 w-4 text-[var(--mr-accent-text)]" />
+                    <Title as="h2" size="sm">
+                      Configuration manuelle MCP local (copier-coller)
+                    </Title>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void handleCopy('mcpJson', snippets.mcpJson)}
+                    iconLeading={
+                      copiedKey === 'mcpJson' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />
+                    }
+                  >
+                    Copier
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => void handleCopy('mcpJson', snippets.mcpJson)}
-                  iconLeading={
-                    copiedKey === 'mcpJson' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />
-                  }
-                >
-                  Copier
-                </Button>
-              </div>
-              <PreCode size="sm" language="json">
-                {snippets.mcpJson}
-              </PreCode>
-            </Card>
+                <PreCode size="sm" language="json">
+                  {snippets.mcpJson}
+                </PreCode>
+              </Card>
+            </div>
           )}
 
           {/* CLAUDE.md / .cursorrules */}

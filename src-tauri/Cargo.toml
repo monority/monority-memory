@@ -1,6 +1,6 @@
 [package]
 name = "monomory"
-version = "0.1.1"
+version = "0.2.0"
 description = "Mémoire projet locale, hors ligne et traçable pour vos outils IA"
 authors = ["monority.dev"]
 edition = "2021"

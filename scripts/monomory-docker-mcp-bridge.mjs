@@ -7,7 +7,8 @@
  * OpenCode, or any stdio-based MCP CLI.
  *
  * Environment variables inside the container:
- *   MONOMORY_MCP_URL         Target MCP HTTP URL (default: http://host.docker.internal:3300/api/mcp)
+ *   MONOMORY_MCP_URL         Target MCP HTTP URL (default: http://host.docker.internal:3300/api/mcp; also accepts MONOMORY_URL)
+ *   MONOMORY_MCP_TOKEN_FILE  Path to a Docker secret file containing the Bearer token (also reads MONORITY_MCP_TOKEN_FILE)
  *   MONOMORY_MCP_TOKEN       Bearer token matching host MONORITY_MCP_TOKEN (also reads MONORITY_MCP_TOKEN)
  *   MONOMORY_MCP_TIMEOUT_MS  HTTP request timeout in ms (default: 15000, range: 1000-120000)
  *   MONOMORY_MCP_DEBUG       Set to "1" to log bridge diagnostics to stderr (never stdout)
@@ -15,11 +16,41 @@
  * Quick connectivity check inside your container:
  *   node /usr/local/bin/monomory-mcp-bridge.mjs --check
  */
+import fs from 'node:fs';
 import readline from 'node:readline';
 
 const DEFAULT_MCP_URL = 'http://host.docker.internal:3300/api/mcp';
-const rawUrl = (process.env.MONOMORY_MCP_URL || DEFAULT_MCP_URL).trim();
-const mcpToken = (process.env.MONOMORY_MCP_TOKEN || process.env.MONORITY_MCP_TOKEN || '').trim();
+const rawUrl = (process.env.MONOMORY_MCP_URL || process.env.MONOMORY_URL || DEFAULT_MCP_URL).trim();
+
+function resolveMcpToken() {
+  const tokenFile = (
+    process.env.MONOMORY_MCP_TOKEN_FILE ||
+    process.env.MONORITY_MCP_TOKEN_FILE ||
+    ''
+  ).trim();
+  if (tokenFile) {
+    if (tokenFile.includes('\0')) {
+      process.stderr.write('[monomory-bridge] Invalid MONOMORY_MCP_TOKEN_FILE path.\n');
+      process.exit(1);
+    }
+    try {
+      const fromFile = fs.readFileSync(tokenFile, 'utf8').trim();
+      if (!fromFile) {
+        process.stderr.write(`[monomory-bridge] Empty token file: "${tokenFile}".\n`);
+        process.exit(1);
+      }
+      return fromFile;
+    } catch (err) {
+      process.stderr.write(
+        `[monomory-bridge] Cannot read MONOMORY_MCP_TOKEN_FILE ("${tokenFile}"): ${err instanceof Error ? err.message : String(err)}\n`,
+      );
+      process.exit(1);
+    }
+  }
+  return (process.env.MONOMORY_MCP_TOKEN || process.env.MONORITY_MCP_TOKEN || '').trim();
+}
+
+const mcpToken = resolveMcpToken();
 const debugEnabled = process.env.MONOMORY_MCP_DEBUG === '1';
 
 const rawTimeout = Number(process.env.MONOMORY_MCP_TIMEOUT_MS || 15000);

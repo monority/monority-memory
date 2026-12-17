@@ -180,6 +180,40 @@ export const DockerMcpConfigSection = React.memo(function DockerMcpConfigSection
         />
       </Card>
 
+      {/* Express 1-Command Docker Kit Generator */}
+      <Card padding="md" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <Title as="h3" size="sm">
+              Option rapide : tout générer en 1 commande (Windows / macOS / Linux)
+            </Title>
+            <Text as="p" size="xs" tone="muted">
+              Crée automatiquement un jeton secret cryptographique (<Code size="xs">0600</Code>), le
+              pont autonome, <Code size="xs">docker-compose.yml</Code> et le réseau{' '}
+              <Code size="xs">monomory_net</Code>.
+            </Text>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => onCopy('dockerInit', 'npx monomory docker-init && docker compose up -d')}
+            iconLeading={
+              copiedKey === 'dockerInit' ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )
+            }
+          >
+            Copier
+          </Button>
+        </div>
+        <PreCode size="sm" language="bash">
+          {'npx monomory docker-init && docker compose up -d'}
+        </PreCode>
+      </Card>
+
       {/* Step 1: Host .env */}
       <Card padding="md" className="space-y-3">
         <div className="flex items-center justify-between gap-3">

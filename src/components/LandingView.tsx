@@ -50,10 +50,10 @@ const MCP_DOCKER_CONFIG = `{
   "mcpServers": {
     "monomory": {
       "command": "node",
-      "args": ["/opt/monomory/monomory-docker-mcp-bridge.mjs"],
+      "args": ["/usr/local/bin/monomory-mcp-bridge.mjs"],
       "env": {
-        "MONOMORY_URL": "http://host.docker.internal:3300/api/mcp",
-        "MONOMORY_TOKEN": "<MONORITY_MCP_TOKEN>"
+        "MONOMORY_MCP_URL": "http://host.docker.internal:3300/api/mcp",
+        "MONOMORY_MCP_TOKEN": "<MONORITY_MCP_TOKEN>"
       }
     }
   }
@@ -114,36 +114,36 @@ const COPY = {
     installTabNpx: 'npx CLI',
     installTabDocker: 'Docker',
     npxHint:
-      'Lance immédiatement l’interface locale (:3300), la base SQLite WAL (.monority/memory.sqlite) et le serveur MCP.',
-    npxTerminalTitle: 'CLI locale (Node 22+)',
-    npxTerminalCopy: `npx monomory\nnpx monomory mcp`,
-    npxAppOut: 'http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
-    npxMcpOut: 'Serveur MCP JSON-RPC 2.0 prêt sur stdio',
+      'Démarre l’interface locale (:3300, bascule auto si port occupé), ouvre le navigateur et connecte vos outils IA en 1 clic.',
+    npxTerminalTitle: 'CLI locale (Windows / macOS / Linux · Node 22+)',
+    npxTerminalCopy: `npx monomory\nnpx monomory setup\nnpx monomory doctor --fix`,
+    npxAppOut: 'Ouvre http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
+    npxSetupOut: 'Détecte et connecte Claude, Cursor, Windsurf (sauvegarde .bak)',
+    npxDoctorOut: 'Diagnostic multi-OS et réparation automatique',
     dockerInstallHint:
-      'Tourne en conteneur isolé avec volume persistant /data et pont MCP HTTP protégé par jeton Bearer.',
-    dockerTerminalTitle: 'Docker & Compose',
-    dockerTerminalCopy: `docker run -d --name monomory -p 127.0.0.1:3300:3300 -v monomory_data:/data monority/monomory:latest\n# ou via Compose :\ndocker compose up -d`,
-    dockerRunOut: 'Image monority/monomory:latest active sur http://127.0.0.1:3300',
-    dockerComposeOut: 'Conteneur monomory démarré avec volume persistant /data',
+      'Générez en 1 commande le jeton secret, le pont autonome et docker-compose.yml (Windows, macOS et Linux natif).',
+    dockerTerminalTitle: 'Kit Docker clé en main',
+    dockerTerminalCopy: `npx monomory docker-init\ndocker compose up -d`,
+    dockerInitOut: 'Crée secrets/monomory_mcp_token, monomory-mcp-bridge.mjs et docker-compose.yml',
+    dockerComposeOut: 'Conteneur monomory actif sur http://127.0.0.1:3300 avec volume /data',
     mcpTitle: 'Connecter vos outils IA (MCP)',
-    mcpDesc: 'Contrat JSON-RPC 2.0 minimal : stdio sur l’hôte ou pont HTTP Bearer dans Docker',
+    mcpDesc: 'Connexion automatique en 1 clic (npx monomory setup) ou configuration manuelle',
     mcpConfigTitle: 'Configuration client MCP',
     mcpConfigDesc: 'Claude Code, Cursor, Windsurf ou CLI IA en conteneur Docker',
     mcpTabsAria: 'Configurations MCP',
     tabStdio: 'MCP stdio (npx)',
     tabDockerBridge: 'Pont Docker CLI',
-    stdioHint: 'Copiez ce bloc dans la configuration MCP de Claude Code, Cursor ou Windsurf :',
-    dockerBridgeHint: 'Pont universel sans dépendance (Node 18+) pour conteneurs Docker :',
+    stdioHint: 'Automatique via `npx monomory setup`, ou copiez ce bloc manuellement :',
+    dockerBridgeHint:
+      'Générez le kit complet avec `npx monomory docker-init` (ou `npx monomory print-bridge`) :',
     toolsCardTitle: '4 outils MCP · Cible native Rust',
     toolsCardDesc: 'Surface minimale pour limiter les tokens et garder la validation humaine',
     toolListProjects: 'IDs, statuts et compteurs sans charger le contenu',
     toolGetBrief: 'Contexte compact plafonné en tokens (~350 tok)',
     toolRecordDecision: 'Proposition idempotente soumise à validation humaine',
     toolRecordQuestion: 'Point à trancher relié au projet actif',
-    rustPrefix: 'Binaire desktop ',
-    rustColon: ' : ',
-    rustSuffixWatcher: ' (watcher 0 token), ',
-    rustRam: '~15 Mo RAM',
+    rustTitle: 'Cible desktop native :',
+    rustSpecs: 'rusqlite (WAL) · notify + sha2 (watcher 0 token) · ~15 Mo RAM',
     footerDesc: 'Mémoire projet locale, hors ligne et traçable · SQLite WAL & JSON v1.',
     footerLegal: 'Local-first · Hors ligne · Construit avec @monority/ui',
     footerBackTop: 'Haut de page',
@@ -209,36 +209,36 @@ const COPY = {
     installTabNpx: 'npx CLI',
     installTabDocker: 'Docker',
     npxHint:
-      'Instantly starts the local workspace (:3300), SQLite WAL store (.monority/memory.sqlite), and MCP server.',
-    npxTerminalTitle: 'Local CLI (Node 22+)',
-    npxTerminalCopy: `npx monomory\nnpx monomory mcp`,
-    npxAppOut: 'http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
-    npxMcpOut: 'JSON-RPC 2.0 MCP server ready over stdio',
+      'Starts the local workspace (:3300, auto-shifts if busy), opens your browser, and connects your AI tools in 1 click.',
+    npxTerminalTitle: 'Local CLI (Windows / macOS / Linux · Node 22+)',
+    npxTerminalCopy: `npx monomory\nnpx monomory setup\nnpx monomory doctor --fix`,
+    npxAppOut: 'Opens http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
+    npxSetupOut: 'Auto-detects and connects Claude, Cursor, Windsurf (.bak backup)',
+    npxDoctorOut: 'Cross-OS diagnostics and automatic repair',
     dockerInstallHint:
-      'Runs in an isolated container with a persistent /data volume and Bearer-protected HTTP MCP endpoint.',
-    dockerTerminalTitle: 'Docker & Compose',
-    dockerTerminalCopy: `docker run -d --name monomory -p 127.0.0.1:3300:3300 -v monomory_data:/data monority/monomory:latest\n# or via Compose:\ndocker compose up -d`,
-    dockerRunOut: 'monority/monomory:latest running on http://127.0.0.1:3300',
-    dockerComposeOut: 'monomory container started with persistent /data volume',
+      'Generate your secret token, zero-dep bridge, and docker-compose.yml in one command (Windows, macOS & native Linux).',
+    dockerTerminalTitle: 'Turnkey Docker Kit',
+    dockerTerminalCopy: `npx monomory docker-init\ndocker compose up -d`,
+    dockerInitOut: 'Creates secrets/monomory_mcp_token, monomory-mcp-bridge.mjs, and docker-compose.yml',
+    dockerComposeOut: 'monomory container running on http://127.0.0.1:3300 with /data volume',
     mcpTitle: 'Connect your AI tools (MCP)',
-    mcpDesc: 'Minimal JSON-RPC 2.0 contract: host stdio or Bearer HTTP bridge inside Docker',
+    mcpDesc: 'One-click automatic setup (npx monomory setup) or manual JSON configuration',
     mcpConfigTitle: 'MCP client configuration',
     mcpConfigDesc: 'Claude Code, Cursor, Windsurf, or Dockerized AI CLIs',
     mcpTabsAria: 'MCP configurations',
     tabStdio: 'MCP stdio (npx)',
     tabDockerBridge: 'Docker CLI bridge',
-    stdioHint: 'Add this block to your Claude Code, Cursor, or Windsurf MCP settings:',
-    dockerBridgeHint: 'Zero-dependency universal bridge (Node 18+) for Docker containers:',
+    stdioHint: 'Run `npx monomory setup` automatically, or paste this block manually:',
+    dockerBridgeHint:
+      'Generate the full kit with `npx monomory docker-init` (or export via `npx monomory print-bridge`):',
     toolsCardTitle: '4 MCP tools · Native Rust target',
     toolsCardDesc: 'Minimal tool surface to keep token usage low and human review mandatory',
     toolListProjects: 'IDs, statuses, and counters without loading payloads',
     toolGetBrief: 'Compact token-capped context (~350 tok)',
     toolRecordDecision: 'Idempotent proposal queued for human validation',
     toolRecordQuestion: 'Open question linked to the active project',
-    rustPrefix: 'Desktop binary ',
-    rustColon: ': ',
-    rustSuffixWatcher: ' (0-token watcher), ',
-    rustRam: '~15 MB RAM',
+    rustTitle: 'Native desktop target:',
+    rustSpecs: 'rusqlite (WAL) · notify + sha2 (0-token watcher) · ~15 MB RAM',
     enBriefSample: `# Project Brief: Monority — Local Core Foundation [Active | Phase 1 · Local Core]
 Objective: Ship a local-first release usable for months with zero context loss and no cloud dependency.
 Status: Modular monolith architecture validated. Sync invariants proven across 20 scenarios; current focus on handoff UX and provenance.
@@ -358,22 +358,23 @@ export function LandingView({
   const npxCommands: TerminalCommandItem[] = useMemo(
     () => [
       { prompt: '$', command: 'npx monomory', output: t.npxAppOut, status: 'success' },
-      { prompt: '$', command: 'npx monomory mcp', output: t.npxMcpOut, status: 'info' },
+      { prompt: '$', command: 'npx monomory setup', output: t.npxSetupOut, status: 'info' },
+      { prompt: '$', command: 'npx monomory doctor --fix', output: t.npxDoctorOut, status: 'info' },
     ],
-    [t.npxAppOut, t.npxMcpOut],
+    [t.npxAppOut, t.npxSetupOut, t.npxDoctorOut],
   );
 
   const dockerCommands: TerminalCommandItem[] = useMemo(
     () => [
       {
         prompt: '$',
-        command: 'docker run -d --name monomory -p 127.0.0.1:3300:3300 -v monomory_data:/data monority/monomory:latest',
-        output: t.dockerRunOut,
+        command: 'npx monomory docker-init',
+        output: t.dockerInitOut,
         status: 'success',
       },
       { prompt: '$', command: 'docker compose up -d', output: t.dockerComposeOut, status: 'info' },
     ],
-    [t.dockerComposeOut, t.dockerRunOut],
+    [t.dockerInitOut, t.dockerComposeOut],
   );
 
   const mcpToolsItems: DataListItem[] = useMemo(
@@ -651,7 +652,6 @@ export function LandingView({
               <Card padding="lg" variant="default">
                 <Card.Content>
                   <Tabs
-                    variant="flush"
                     defaultValue="npx"
                     size="sm"
                     aria-label={t.installTabsAria}
@@ -711,7 +711,6 @@ export function LandingView({
                   <Card.Header title={t.mcpConfigTitle} description={t.mcpConfigDesc} />
                   <Card.Content>
                     <Tabs
-                      variant="flush"
                       defaultValue="stdio"
                       size="sm"
                       aria-label={t.mcpTabsAria}
@@ -759,15 +758,15 @@ export function LandingView({
 
                       <Divider />
 
-                      <Text size="sm" tone="muted">
-                        {t.rustPrefix}
-                        <Text.Strong>Tauri v2 + Rust</Text.Strong>
-                        {t.rustColon}
-                        <Code size="xs">rusqlite (WAL)</Code>,{' '}
-                        <Code size="xs">notify + sha2</Code>
-                        {t.rustSuffixWatcher}
-                        <Code size="xs">{t.rustRam}</Code>.
-                      </Text>
+                      <Stack gap="xs">
+                        <Text size="sm" tone="muted">
+                          {t.rustTitle}{' '}
+                          <Text.Strong size="sm">Tauri v2 + Rust</Text.Strong>
+                        </Text>
+                        <Text size="xs" tone="muted" className="font-mono tabular-nums">
+                          {t.rustSpecs}
+                        </Text>
+                      </Stack>
                     </Stack>
                   </Card.Content>
                   <Card.Footer bordered>

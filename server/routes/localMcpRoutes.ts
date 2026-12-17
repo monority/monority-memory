@@ -1,6 +1,14 @@
 import express, { type Router } from 'express';
+import {
+  connectAiClient,
+  detectAiClients,
+  isValidAiClientId,
+  restoreAiClientBackup,
+  runDoctor,
+} from '../autoSetup';
 import { createLocalEventHub } from '../localEvents';
 import {
+  getConfiguredMcpToken,
   getLocalStorageInfo,
   getLocalStoreMtimeMs,
   handleMcpJsonRpc,
@@ -22,7 +30,8 @@ export function createLocalMcpRouter(options: LocalMcpRouterOptions): Router {
   const { isAiStudioSandbox, runtimeMode } = options;
   const router = express.Router();
 
-  const isMcpTokenConfigured = () => Boolean(process.env.MONORITY_MCP_TOKEN?.trim());
+  const isMcpTokenConfigured = () => Boolean(getConfiguredMcpToken());
+  const canMutateLocalMachine = runtimeMode === 'local-app' && !isAiStudioSandbox;
   const localOriginGuard = createLocalOriginGuard({ isAiStudioSandbox });
   const mcpOriginGuard = createLocalOriginGuard({
     isAiStudioSandbox,
@@ -40,6 +49,7 @@ export function createLocalMcpRouter(options: LocalMcpRouterOptions): Router {
       localhost_only: !isAiStudioSandbox,
       storage_engine: storageInfo.engine,
       storage_file: storageInfo.fileName,
+      storage_dir: storageInfo.baseDir,
       ai_configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
       cloud_sync_configured: isNeonConfigured(),
       mcp_ready: true,
@@ -49,22 +59,15 @@ export function createLocalMcpRouter(options: LocalMcpRouterOptions): Router {
     });
   });
 
-  // Real-time Server-Sent Events stream for instant MCP & disk sync
+  // Real-time Server-Sent Events stream for local loopback UI (protected by localOriginGuard;
+  // Docker hosts are strictly rejected by localOriginGuard so UI stays usable alongside MONORITY_MCP_TOKEN)
   router.get('/local/events', localOriginGuard, (req, res) => {
-    if (!verifyMcpBearerAuth(req.headers.authorization)) {
-      res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Jeton MCP requis.' } });
-      return;
-    }
     const unsubscribe = localEventHub.subscribe(res);
     req.on('close', unsubscribe);
   });
 
-  // Local workspace state bridge (syncs browser UI with local store for MCP)
+  // Local workspace state bridge for loopback browser UI (protected by localOriginGuard)
   router.get('/local/state', localOriginGuard, (req, res) => {
-    if (!verifyMcpBearerAuth(req.headers.authorization)) {
-      res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Jeton MCP requis.' } });
-      return;
-    }
     const sinceParam = Number(req.query.since);
     const currentMtime = getLocalStoreMtimeMs();
     if (
@@ -81,10 +84,6 @@ export function createLocalMcpRouter(options: LocalMcpRouterOptions): Router {
   });
 
   router.put('/local/state', localOriginGuard, async (req, res) => {
-    if (!verifyMcpBearerAuth(req.headers.authorization)) {
-      res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Jeton MCP requis.' } });
-      return;
-    }
     const validated = validateWorkspaceState(req.body?.state);
     if (!validated.ok) {
       res.status(400).json({ error: { code: 'INVALID_STATE', message: validated.message } });
@@ -99,6 +98,86 @@ export function createLocalMcpRouter(options: LocalMcpRouterOptions): Router {
         error: {
           code: 'LOCAL_SAVE_FAILED',
           message: err instanceof Error ? err.message : 'Erreur d’écriture locale.',
+        },
+      });
+    }
+  });
+
+  // Auto-detect installed local AI clients (strictly loopback-only, read-only in sandbox/preview)
+  router.get('/local/ai-clients', localOriginGuard, (_req, res) => {
+    res.json({
+      can_auto_configure: canMutateLocalMachine,
+      platform: process.platform,
+      clients: canMutateLocalMachine ? detectAiClients() : [],
+    });
+  });
+
+  // 1-click AI client MCP configuration with automatic .bak backup (allowlisted IDs only)
+  router.post('/local/ai-clients/connect', localOriginGuard, (req, res) => {
+    if (!canMutateLocalMachine) {
+      res.status(403).json({
+        error: {
+          code: 'PREVIEW_READ_ONLY',
+          message:
+            'La configuration automatique en 1 clic nécessite monomory lancé en local (npx monomory).',
+        },
+      });
+      return;
+    }
+    const clientId = req.body?.client_id;
+    if (!isValidAiClientId(clientId)) {
+      res.status(400).json({
+        error: { code: 'INVALID_CLIENT_ID', message: 'Client IA non reconnu.' },
+      });
+      return;
+    }
+    const result = connectAiClient(clientId);
+    if (!result.ok) {
+      res.status(422).json({ error: { code: 'CONFIG_WRITE_FAILED', message: result.message } });
+      return;
+    }
+    res.json(result);
+  });
+
+  // 1-click restore from .monomory.bak backup (allowlisted IDs only)
+  router.post('/local/ai-clients/restore', localOriginGuard, (req, res) => {
+    if (!canMutateLocalMachine) {
+      res.status(403).json({
+        error: {
+          code: 'PREVIEW_READ_ONLY',
+          message: 'La restauration de sauvegarde est disponible uniquement en mode local.',
+        },
+      });
+      return;
+    }
+    const clientId = req.body?.client_id;
+    if (!isValidAiClientId(clientId)) {
+      res.status(400).json({
+        error: { code: 'INVALID_CLIENT_ID', message: 'Client IA non reconnu.' },
+      });
+      return;
+    }
+    const result = restoreAiClientBackup(clientId);
+    if (!result.ok) {
+      res.status(422).json({ error: { code: 'BACKUP_RESTORE_FAILED', message: result.message } });
+      return;
+    }
+    res.json(result);
+  });
+
+  // Real local environment diagnostics for the UI (no secrets exposed)
+  router.get('/local/doctor', localOriginGuard, async (_req, res) => {
+    try {
+      const report = await runDoctor({ skipPortCheck: true });
+      res.json({
+        ...report,
+        can_auto_configure: canMutateLocalMachine,
+      });
+    } catch (err) {
+      res.status(500).json({
+        error: {
+          code: 'DOCTOR_FAILED',
+          message: err instanceof Error ? err.message : 'Erreur lors du diagnostic local.',
         },
       });
     }

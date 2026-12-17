@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import {
   buildCompactProjectBrief,
   computeStableFingerprint,
@@ -43,11 +44,32 @@ export interface McpJsonRpcResponse {
 }
 
 /**
+ * Resolves the configured MCP Bearer token from a secret file (Docker secrets)
+ * or environment variable. File takes priority over env var when both are set.
+ */
+export function getConfiguredMcpToken(): string {
+  const tokenFile = (
+    process.env.MONORITY_MCP_TOKEN_FILE ||
+    process.env.MONOMORY_MCP_TOKEN_FILE ||
+    ''
+  ).trim();
+  if (tokenFile && !tokenFile.includes('\0')) {
+    try {
+      const fromFile = fs.readFileSync(tokenFile, 'utf8').trim();
+      if (fromFile) return fromFile;
+    } catch {
+      // Fall through to env variable
+    }
+  }
+  return (process.env.MONORITY_MCP_TOKEN || process.env.MONOMORY_MCP_TOKEN || '').trim();
+}
+
+/**
  * Constant-time optional Bearer token check for HTTP /api/mcp.
- * When MONORITY_MCP_TOKEN is unset, allows local single-user access.
+ * When no MCP token is configured, allows local single-user access.
  */
 export function verifyMcpBearerAuth(authHeader: string | undefined): boolean {
-  const expected = process.env.MONORITY_MCP_TOKEN?.trim();
+  const expected = getConfiguredMcpToken();
   if (!expected) return true;
   if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
   const provided = authHeader.slice('Bearer '.length).trim();

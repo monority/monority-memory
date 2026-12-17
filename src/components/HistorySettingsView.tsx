@@ -95,6 +95,7 @@ export function SettingsView({
   onReplaceDatabase,
   onResetDemo,
   onStartEmpty,
+  onReopenOnboarding,
   onNotify,
 }: {
   db: MemoryDatabase;
@@ -110,6 +111,7 @@ export function SettingsView({
   onReplaceDatabase: (next: MemoryDatabase) => void;
   onResetDemo: () => void;
   onStartEmpty: () => void;
+  onReopenOnboarding?: () => void;
   onNotify: (msg: string, tone?: 'info' | 'error') => void;
 }) {
   const [confirmAction, setConfirmAction] = useState<'reset' | 'empty' | null>(null);
@@ -239,6 +241,24 @@ export function SettingsView({
           ]}
         />
       </Card>
+
+      {/* Guided Onboarding Re-launch */}
+      {onReopenOnboarding && (
+        <Card padding="md" className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <Title as="h2" size="sm">
+              Parcours guidé de démarrage
+            </Title>
+            <Text as="p" size="xs" tone="muted">
+              Relancez l’assistant en 3 étapes (projet, scan Markdown 0 token, connexion 1 clic aux
+              outils IA).
+            </Text>
+          </div>
+          <Button type="button" size="sm" variant="outline" onClick={onReopenOnboarding}>
+            Relancer le guide
+          </Button>
+        </Card>
+      )}
 
       {/* Installable PWA & Offline Support */}
       <PWAInstallButton

@@ -79,6 +79,9 @@ const SearchView = lazy(() =>
 const PipelineView = lazy(() =>
   import('./components/PipelineView').then((m) => ({ default: m.PipelineView })),
 );
+const OnboardingWizard = lazy(() =>
+  import('./components/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })),
+);
 const SourceViewerDrawer = lazy(() =>
   import('./components/StatusText').then((m) => ({ default: m.SourceViewerDrawer })),
 );
@@ -119,11 +122,13 @@ export default function App() {
   const [inspectTarget, setInspectTarget] = useState<SourceInspectionTarget | null>(null);
   const [toast, setToast] = useState<{ message: string; tone: 'info' | 'error' } | null>(null);
   const [cloudSession, setCloudSession] = useState<CloudSession | null>(null);
+  const [forceOnboarding, setForceOnboarding] = useState(false);
 
   const isOnline = useOnlineStatus();
   const { resolvedTheme, setTheme } = useTheme();
   const theme: 'light' | 'dark' = resolvedTheme === 'dark' ? 'dark' : 'light';
   const aiEnabled: boolean = db.workspace.settings_json?.ai_enabled !== false;
+  const showOnboarding = forceOnboarding || db.workspace.settings_json?.onboarding_completed !== true;
 
   const notify = useCallback((message: string, tone: 'info' | 'error' = 'info') => {
     setToast({ message, tone });
@@ -215,6 +220,25 @@ export default function App() {
     });
     notify(enabled ? 'Assistance IA activée (à la demande).' : 'Mode 100 % hors ligne sans IA activé.');
   };
+
+  const handleCompleteOnboarding = useCallback(() => {
+    setForceOnboarding(false);
+    if (db.workspace.settings_json?.onboarding_completed !== true) {
+      updateDb({
+        ...db,
+        workspace: {
+          ...db.workspace,
+          settings_json: { ...db.workspace.settings_json, onboarding_completed: true },
+        },
+      });
+    }
+    setSection('project');
+  }, [db, updateDb]);
+
+  const handleReopenOnboarding = useCallback(() => {
+    setForceOnboarding(true);
+    setSection('project');
+  }, []);
 
   const activeProjects = useMemo(
     () => db.projects.filter((p) => !p.deleted_at && p.status !== 'Archived'),
@@ -487,7 +511,7 @@ export default function App() {
         </header>
 
         {/* Project Secondary Navigation Tabs (Level 2) — @monority/ui Flush Tabs */}
-        {section === 'project' && currentProject && (
+        {section === 'project' && currentProject && !showOnboarding && (
           <div className="no-scrollbar overflow-x-auto px-3 sm:px-6 bg-[var(--mr-bg-surface)] text-[var(--mr-text-primary)] border-b border-[var(--mr-border-subtle)]">
             <Tabs
               variant="flush"
@@ -520,9 +544,22 @@ export default function App() {
 
         {/* Main Workspace Canvas */}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-24 sm:px-6 sm:py-7 lg:px-8 lg:pb-8">
-          <ViewErrorBoundary resetKey={`${section}:${projectTab}:${currentProject?.id ?? 'none'}`}>
+          <ViewErrorBoundary
+            resetKey={`${showOnboarding ? 'onboarding' : section}:${projectTab}:${currentProject?.id ?? 'none'}`}
+          >
             <Suspense fallback={<ViewFallback />}>
-              {section === 'inbox' && (
+              {showOnboarding ? (
+                <OnboardingWizard
+                  db={db}
+                  activeProject={currentProject}
+                  onDbChange={updateDb}
+                  onSelectProject={(pid) => setSelectedProjectId(pid)}
+                  onComplete={handleCompleteOnboarding}
+                  onNotify={notify}
+                />
+              ) : (
+                <>
+                  {section === 'inbox' && (
                 <InboxView
                   db={db}
                   aiEnabled={aiEnabled}
@@ -578,6 +615,7 @@ export default function App() {
                   onReplaceDatabase={handleReplaceDatabase}
                   onResetDemo={handleResetDemo}
                   onStartEmpty={handleStartEmpty}
+                  onReopenOnboarding={handleReopenOnboarding}
                   onNotify={notify}
                 />
               )}
@@ -675,6 +713,8 @@ export default function App() {
                     />
                   )}
                   {projectTab === 'history' && <HistoryView db={db} project={currentProject} />}
+                </>
+              )}
                 </>
               )}
             </Suspense>

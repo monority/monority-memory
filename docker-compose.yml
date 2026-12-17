@@ -14,8 +14,11 @@ services:
       MONOMORY_PORT: "3300"
       MONOMORY_BIND_HOST: 0.0.0.0
       MONORITY_DATA_FILE: /data/memory.sqlite
-      # Optional: set a strong secret token for container-to-container HTTP MCP access
-      # MONORITY_MCP_TOKEN: "change-me-strong-token"
+      # Set MONORITY_MCP_TOKEN in your .env or shell to allow Docker AI agents on /api/mcp
+      # (local UI on http://127.0.0.1:3300 stays accessible without sending a token)
+      MONORITY_MCP_TOKEN: "${MONORITY_MCP_TOKEN:-}"
+      # Alternative Docker secrets file:
+      # MONORITY_MCP_TOKEN_FILE: /run/secrets/monomory_mcp_token
     volumes:
       - monomory_data:/data
 

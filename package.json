@@ -1,6 +1,6 @@
 {
   "name": "monomory",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Local-first, offline, traceable project memory for your AI tools — zero-token Markdown scanning, compact MCP brief, and human-in-the-loop decisions.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
@@ -45,7 +45,7 @@
     "docker:build": "docker build -t monority/monomory:latest .",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
-    "clean": "rm -rf dist server.js",
+    "clean": "node -e \"import('node:fs').then((fs)=>{fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('server.js',{force:true});})\"",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

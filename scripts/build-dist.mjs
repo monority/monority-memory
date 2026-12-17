@@ -59,10 +59,21 @@ await Promise.all([
   }),
 ]);
 
-// Ensure executable permissions on the compiled CLI entry
-fs.chmodSync(path.join(outDir, 'monomory.mjs'), 0o755);
+// Ship the zero-dependency Docker stdio->HTTP bridge alongside the compiled CLI
+const bridgeSrc = path.join(rootDir, 'scripts', 'monomory-docker-mcp-bridge.mjs');
+const bridgeDest = path.join(outDir, 'monomory-docker-mcp-bridge.mjs');
+fs.copyFileSync(bridgeSrc, bridgeDest);
 
-const sizes = ['monomory.mjs', 'server.mjs', 'mcp.mjs'].map((file) => {
+// Ensure executable permissions on the compiled CLI entry and bridge script
+fs.chmodSync(path.join(outDir, 'monomory.mjs'), 0o755);
+fs.chmodSync(bridgeDest, 0o755);
+
+const sizes = [
+  'monomory.mjs',
+  'server.mjs',
+  'mcp.mjs',
+  'monomory-docker-mcp-bridge.mjs',
+].map((file) => {
   const bytes = fs.statSync(path.join(outDir, file)).size;
   return `${file} (${(bytes / 1024).toFixed(1)} kB)`;
 });

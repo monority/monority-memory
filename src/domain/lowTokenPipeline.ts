@@ -594,24 +594,29 @@ export function buildDockerMcpSnippets(project: Project | null, port = 3300) {
   const mcpUrl = `http://host.docker.internal:${safePort}/api/mcp`;
   const projectRef = project ? project.id : '<PROJECT_ID>';
 
-  const hostEnv = `# Sur votre PC Windows (fichier .env à la racine de monomory)
+  const hostEnv = `# Sur votre machine hôte (fichier .env ou variables d'environnement)
 MONORITY_MCP_TOKEN=remplacez-par-un-jeton-long-aleatoire
 MONOMORY_PORT=${safePort}
 
-# Démarrer l'app locale (écoute strictement sur 127.0.0.1:${safePort})
-npm run app`;
+# Démarrer l'app locale (UI accessible sur http://127.0.0.1:${safePort}, /api/mcp protégé par jeton)
+npx monomory --port ${safePort}`;
 
-  const dockerCompose = `# Extrait docker-compose.yml de votre conteneur IA / CLI
+  const dockerCompose = `# 1. Exporter le script pont autonome (0 dépendance, aucun dépôt à cloner) :
+#    npx monomory print-bridge > ./monomory-mcp-bridge.mjs
+#
+# 2. Extrait docker-compose.yml de votre conteneur IA / CLI :
 services:
   ai-cli:
-    image: node:22-slim # ou votre image Claude Code / Codex / DevContainer
+    image: node:22-slim # ou votre image Claude Code / Codex / OpenCode / Pi
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       - MONOMORY_MCP_URL=${mcpUrl}
       - MONOMORY_MCP_TOKEN=\${MONORITY_MCP_TOKEN}
+      # Alternative Docker secrets :
+      # - MONOMORY_MCP_TOKEN_FILE=/run/secrets/monomory_mcp_token
     volumes:
-      - /chemin/vers/monority-memory/scripts/monomory-docker-mcp-bridge.mjs:/usr/local/bin/monomory-mcp-bridge.mjs:ro`;
+      - ./monomory-mcp-bridge.mjs:/usr/local/bin/monomory-mcp-bridge.mjs:ro`;
 
   const stdioCliConfig = JSON.stringify(
     {
@@ -621,7 +626,7 @@ services:
           args: ['/usr/local/bin/monomory-mcp-bridge.mjs'],
           env: {
             MONOMORY_MCP_URL: mcpUrl,
-            MONOMORY_MCP_TOKEN: '${MONOMORY_MCP_TOKEN}',
+            MONOMORY_MCP_TOKEN_FILE: '/run/secrets/monomory_mcp_token',
           },
         },
       },

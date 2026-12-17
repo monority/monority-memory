@@ -32,10 +32,9 @@ export interface LocalStorageInfo {
   baseDir: string;
 }
 
-const DATA_BASE_DIR = path.resolve(process.cwd(), '.monority');
-const DEFAULT_SQLITE_FILE = path.join(DATA_BASE_DIR, 'memory.sqlite');
-const LEGACY_JSON_FILE = path.join(DATA_BASE_DIR, 'memory.json');
-const LEGACY_JSON_BACKUP_FILE = path.join(DATA_BASE_DIR, 'memory.json.bak');
+const DEFAULT_BASE_DIR = path.resolve(process.cwd(), '.monority');
+const DEFAULT_SQLITE_FILE = path.join(DEFAULT_BASE_DIR, 'memory.sqlite');
+const LEGACY_JSON_FILE = path.join(DEFAULT_BASE_DIR, 'memory.json');
 
 const require = createRequire(import.meta.url);
 let cachedSqliteMod: NodeSqliteModule | null | undefined;
@@ -58,37 +57,69 @@ function loadNodeSqlite(): NodeSqliteModule | null {
   return null;
 }
 
-export function getLocalDataBaseDir(): string {
-  return DATA_BASE_DIR;
+function getConfiguredDataFileFromEnv(): string | null {
+  const raw = (process.env.MONORITY_DATA_FILE || process.env.MONOMORY_DATA_FILE || '').trim();
+  if (!raw || raw.includes('\0')) return null;
+  return path.resolve(process.cwd(), raw);
 }
 
-function resolveSafeDataFile(customPath?: string): { target: string; useSqlite: boolean } {
+export function getLocalDataBaseDir(): string {
+  const configured = getConfiguredDataFileFromEnv();
+  return configured ? path.dirname(configured) : DEFAULT_BASE_DIR;
+}
+
+function resolveSafeDataFile(customPath?: string): { target: string; useSqlite: boolean; baseDir: string } {
   const sqliteAvailable = Boolean(loadNodeSqlite());
+  const configuredEnvFile = getConfiguredDataFileFromEnv();
+  const allowedBaseDir = configuredEnvFile ? path.dirname(configuredEnvFile) : DEFAULT_BASE_DIR;
+
   if (!customPath) {
+    if (configuredEnvFile) {
+      const explicitJson = configuredEnvFile.toLowerCase().endsWith('.json');
+      return {
+        target: configuredEnvFile,
+        useSqlite: sqliteAvailable && !explicitJson,
+        baseDir: allowedBaseDir,
+      };
+    }
     return sqliteAvailable
-      ? { target: DEFAULT_SQLITE_FILE, useSqlite: true }
-      : { target: LEGACY_JSON_FILE, useSqlite: false };
+      ? { target: DEFAULT_SQLITE_FILE, useSqlite: true, baseDir: DEFAULT_BASE_DIR }
+      : { target: LEGACY_JSON_FILE, useSqlite: false, baseDir: DEFAULT_BASE_DIR };
+  }
+
+  if (customPath.includes('\0')) {
+    throw new Error('Chemin de stockage local invalide.');
   }
 
   const resolved = path.resolve(process.cwd(), customPath);
-  if (!resolved.startsWith(DATA_BASE_DIR + path.sep) && resolved !== DEFAULT_SQLITE_FILE && resolved !== LEGACY_JSON_FILE) {
-    throw new Error('Chemin de stockage local non autorisé (hors dossier .monority/).');
+  const inDefaultDir =
+    resolved.startsWith(DEFAULT_BASE_DIR + path.sep) ||
+    resolved === DEFAULT_SQLITE_FILE ||
+    resolved === LEGACY_JSON_FILE;
+  const inConfiguredDir =
+    Boolean(configuredEnvFile) &&
+    (resolved === configuredEnvFile || resolved.startsWith(allowedBaseDir + path.sep));
+
+  if (!inDefaultDir && !inConfiguredDir) {
+    throw new Error(
+      'Chemin de stockage local non autorisé (hors dossier configuré ou .monority/).',
+    );
   }
 
-  const lower = resolved.toLowerCase();
-  const explicitJson = lower.endsWith('.json');
+  const explicitJson = resolved.toLowerCase().endsWith('.json');
   return {
     target: resolved,
     useSqlite: sqliteAvailable && !explicitJson,
+    baseDir: path.dirname(resolved),
   };
 }
 
 export function getLocalStorageInfo(customPath?: string): LocalStorageInfo {
-  const { target, useSqlite } = resolveSafeDataFile(customPath);
+  const { target, useSqlite, baseDir } = resolveSafeDataFile(customPath);
   return {
     engine: useSqlite ? 'sqlite-wal' : 'json',
     fileName: path.basename(target),
-    baseDir: DATA_BASE_DIR,
+    baseDir,
   };
 }
 
@@ -299,10 +330,12 @@ function writeMemoryDatabaseToSqlite(
 }
 
 function tryMigrateLegacyJson(target: string): MemoryDatabase | null {
-  if (target !== DEFAULT_SQLITE_FILE) return null;
-  if (!fs.existsSync(LEGACY_JSON_FILE)) return null;
+  const dir = path.dirname(target);
+  const legacyJson = path.join(dir, 'memory.json');
+  if (target === legacyJson) return null;
+  if (!fs.existsSync(legacyJson)) return null;
   try {
-    const raw = fs.readFileSync(LEGACY_JSON_FILE, 'utf8');
+    const raw = fs.readFileSync(legacyJson, 'utf8');
     const parsed = JSON.parse(raw) as unknown;
     if (!isValidMemoryDatabase(parsed)) return null;
     return parsed;
@@ -311,14 +344,17 @@ function tryMigrateLegacyJson(target: string): MemoryDatabase | null {
   }
 }
 
-function backupLegacyJsonAfterMigration(): void {
+function backupLegacyJsonAfterMigration(target: string): void {
   try {
-    if (!fs.existsSync(LEGACY_JSON_FILE)) return;
-    if (!fs.existsSync(LEGACY_JSON_BACKUP_FILE)) {
-      fs.renameSync(LEGACY_JSON_FILE, LEGACY_JSON_BACKUP_FILE);
+    const dir = path.dirname(target);
+    const legacyJson = path.join(dir, 'memory.json');
+    const legacyBackup = path.join(dir, 'memory.json.bak');
+    if (!fs.existsSync(legacyJson)) return;
+    if (!fs.existsSync(legacyBackup)) {
+      fs.renameSync(legacyJson, legacyBackup);
     } else {
-      const datedBackup = path.join(DATA_BASE_DIR, `memory.json.${Date.now()}.bak`);
-      fs.renameSync(LEGACY_JSON_FILE, datedBackup);
+      const datedBackup = path.join(dir, `memory.json.${Date.now()}.bak`);
+      fs.renameSync(legacyJson, datedBackup);
     }
   } catch {
     // Keep original JSON untouched if rename fails (e.g. file locked on Windows)
@@ -369,7 +405,7 @@ export function loadLocalMemoryStore(customPath?: string): MemoryDatabase {
         migrated_from_json: '1',
         migrated_at: new Date().toISOString(),
       });
-      backupLegacyJsonAfterMigration();
+      backupLegacyJsonAfterMigration(target);
       return migrated;
     }
 

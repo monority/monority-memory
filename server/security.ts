@@ -110,7 +110,11 @@ function isLoopbackHost(hostname: string): boolean {
 
 function isDockerBridgeHost(hostname: string): boolean {
   const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  return normalized === 'host.docker.internal' || normalized === 'gateway.docker.internal';
+  return (
+    normalized === 'host.docker.internal' ||
+    normalized === 'gateway.docker.internal' ||
+    normalized === 'monomory'
+  );
 }
 
 function parseHostHeader(rawHost: string | undefined): { host: string; hostname: string } | null {
