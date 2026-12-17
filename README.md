@@ -2,7 +2,7 @@
 
 Local-first, offline, traceable project memory and minimal MCP bridge for your AI coding tools.
 
-![Release](https://img.shields.io/badge/release-v0.1.0-09090b?style=flat-square)
+![Release](https://img.shields.io/badge/release-v0.1.1-09090b?style=flat-square)
 ![Node](https://img.shields.io/badge/node-22%2B-09090b?style=flat-square)
 ![npm](https://img.shields.io/badge/npm-monomory-09090b?style=flat-square)
 ![Docker](https://img.shields.io/badge/docker-ready-09090b?style=flat-square)
@@ -12,7 +12,7 @@ Local-first, offline, traceable project memory and minimal MCP bridge for your A
 
 **monomory** keeps the memory of your software projects in one local SQLite file (`.monority/memory.sqlite`) so you stop re-explaining architecture choices, constraints, and open questions every time you start a new AI session. Scan Markdown and ADR files locally for **0 tokens**, feed Claude Code, Cursor, Windsurf, or Dockerized CLIs a capped **~350-token brief**, and review every AI proposal before it becomes project truth.
 
-See [CHANGELOG.md](CHANGELOG.md) for the complete Release 0.1.0 notes.
+Try the interactive preview at **[momory.monority.dev](https://momory.monority.dev/)** · See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Features
 

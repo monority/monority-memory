@@ -1,10 +1,10 @@
 {
   "name": "monomory",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local-first, offline, traceable project memory for your AI tools — zero-token Markdown scanning, compact MCP brief, and human-in-the-loop decisions.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
-  "homepage": "https://monority.dev",
+  "homepage": "https://momory.monority.dev/",
   "keywords": [
     "mcp",
     "model-context-protocol",
