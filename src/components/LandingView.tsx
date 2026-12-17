@@ -283,9 +283,11 @@ Status: Modular monolith architecture validated. Sync invariants proven across 2
 function SitePreferences({
   locale,
   onChangeLocale,
+  compact = false,
 }: {
   locale: SiteLocale;
   onChangeLocale: (next: SiteLocale) => void;
+  compact?: boolean;
 }) {
   const { resolvedTheme, setTheme } = useTheme();
   const t = COPY[locale];
@@ -298,7 +300,7 @@ function SitePreferences({
   }, [resolvedTheme, setTheme]);
 
   return (
-    <Stack direction="horizontal" align="center" gap="sm" wrap>
+    <Stack direction="horizontal" align="center" gap={compact ? 'xs' : 'sm'} wrap={!compact}>
       <LocaleSwitch
         locales={LOCALE_OPTIONS}
         value={locale}
@@ -312,7 +314,7 @@ function SitePreferences({
         ariaLabel={t.localeAria}
       />
       <ThemeToggle
-        variant="segmented"
+        variant={compact ? 'icon' : 'segmented'}
         size="sm"
         lightTheme="light"
         darkTheme="dark"
@@ -452,10 +454,10 @@ export function LandingView({
     <>
       <SkipLink href="#top">{t.skipLink}</SkipLink>
 
-      {/* Ordered Topbar matching exact page flow, with compact mobile actions */}
-      <Topbar contained="xl" scrollBehavior="glass" variant="default" size="md">
+      {/* Clean modern Topbar: Brand + Nav on left, compact FR/EN + Theme icon + CTA grouped on right */}
+      <Topbar contained="xl" align="start" scrollBehavior="glass" variant="default" size="md">
         <Topbar.Brand href="#top">
-          <MonomoryMark size={24} tokenThemed />
+          <MonomoryMark size={22} tokenThemed />
           <span>monomory</span>
         </Topbar.Brand>
 
@@ -466,11 +468,10 @@ export function LandingView({
           <Topbar.Link href="#mcp">{t.navMcp}</Topbar.Link>
         </Topbar.Nav>
 
-        <Topbar.Meta>
-          <SitePreferences locale={locale} onChangeLocale={onChangeLocale} />
-        </Topbar.Meta>
-
         <Topbar.Actions>
+          <Topbar.Meta>
+            <SitePreferences locale={locale} onChangeLocale={onChangeLocale} compact />
+          </Topbar.Meta>
           <Button
             variant="primary"
             size="sm"
