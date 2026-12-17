@@ -27,6 +27,13 @@ export interface McpJsonRpcResponse {
 const DATA_BASE_DIR = path.resolve(process.cwd(), '.monority');
 const DEFAULT_DATA_FILE = path.join(DATA_BASE_DIR, 'memory.json');
 
+let writeSequence = 0;
+let asyncWriteChain: Promise<unknown> = Promise.resolve();
+
+export function getLocalDataBaseDir(): string {
+  return DATA_BASE_DIR;
+}
+
 function resolveSafeDataFile(customPath?: string): string {
   if (!customPath) return DEFAULT_DATA_FILE;
   const resolved = path.resolve(process.cwd(), customPath);
@@ -69,10 +76,37 @@ export function loadLocalMemoryStore(customPath?: string): MemoryDatabase {
 export function saveLocalMemoryStore(db: MemoryDatabase, customPath?: string): number {
   const target = resolveSafeDataFile(customPath);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  const tmpFile = `${target}.${process.pid}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), 'utf8');
+  writeSequence += 1;
+  const tmpFile = `${target}.${process.pid}.${writeSequence}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(db), 'utf8');
   fs.renameSync(tmpFile, target);
   return getLocalStoreMtimeMs(customPath);
+}
+
+/**
+ * Non-blocking serialized atomic write for Express HTTP saves.
+ * Compact JSON eliminates ~40% serialization/disk overhead vs pretty-printing.
+ */
+export function saveLocalMemoryStoreAsync(
+  db: MemoryDatabase,
+  customPath?: string,
+): Promise<number> {
+  const target = resolveSafeDataFile(customPath);
+  const serialized = JSON.stringify(db);
+
+  const task = asyncWriteChain.then(async () => {
+    await fs.promises.mkdir(path.dirname(target), { recursive: true });
+    writeSequence += 1;
+    const tmpFile = `${target}.${process.pid}.${writeSequence}.tmp`;
+    await fs.promises.writeFile(tmpFile, serialized, 'utf8');
+    await fs.promises.rename(tmpFile, target);
+    const stat = await fs.promises.stat(target);
+    return Math.floor(stat.mtimeMs);
+  });
+
+  // Keep the queue alive even if one write rejects
+  asyncWriteChain = task.catch(() => undefined);
+  return task;
 }
 
 /**

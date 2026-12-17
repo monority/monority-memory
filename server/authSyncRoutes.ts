@@ -1,12 +1,12 @@
 import crypto from 'node:crypto';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import { ensureNeonSchema, getNeonPool, isNeonConfigured, withNeonTransaction } from './neonDb';
+import { createRateLimiter } from './security';
+import { isValidUuid, validateWorkspaceState } from './validation';
 
 const SESSION_TTL_DAYS = 7;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_AUTH_ATTEMPTS = 25;
-
-const authAttempts = new Map<string, { count: number; resetAt: number }>();
 
 interface AuthenticatedUser {
   id: string;
@@ -45,34 +45,6 @@ function normalizeEmail(raw: unknown): string | null {
   if (email.length < 5 || email.length > 200) return null;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
   return email;
-}
-
-function isValidUuid(raw: unknown): raw is string {
-  return (
-    typeof raw === 'string' &&
-    /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(raw)
-  );
-}
-
-function checkRateLimit(req: Request, res: Response): boolean {
-  const key = req.ip || 'unknown';
-  const now = Date.now();
-  const entry = authAttempts.get(key);
-  if (!entry || entry.resetAt <= now) {
-    authAttempts.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return true;
-  }
-  entry.count += 1;
-  if (entry.count > MAX_AUTH_ATTEMPTS) {
-    res.status(429).json({
-      error: {
-        code: 'RATE_LIMITED',
-        message: 'Trop de tentatives. Patientez quelques minutes avant de réessayer.',
-      },
-    });
-    return false;
-  }
-  return true;
 }
 
 function handleDbError(res: Response, err: unknown, fallbackMessage: string) {
@@ -147,41 +119,14 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
   }
 }
 
-function validateWorkspaceState(raw: unknown): { ok: true; workspaceId: string; workspaceName: string } | { ok: false; message: string } {
-  if (!raw || typeof raw !== 'object') {
-    return { ok: false, message: 'État de workspace manquant.' };
-  }
-  const db = raw as Record<string, unknown>;
-  const ws = db.workspace as Record<string, unknown> | undefined;
-  if (!ws || !isValidUuid(ws.id) || typeof ws.name !== 'string' || !ws.name.trim()) {
-    return { ok: false, message: 'Métadonnées de workspace invalides.' };
-  }
-  const requiredArrays = [
-    'projects',
-    'sources',
-    'project_sources',
-    'source_chunks',
-    'documents',
-    'document_versions',
-    'decisions',
-    'decision_revisions',
-    'knowledge_items',
-    'open_questions',
-    'provenances',
-    'relations',
-    'events',
-    'snapshots',
-  ];
-  for (const key of requiredArrays) {
-    if (!Array.isArray(db[key])) {
-      return { ok: false, message: `Structure incomplète pour la synchronisation (${key}).` };
-    }
-  }
-  return { ok: true, workspaceId: ws.id, workspaceName: ws.name.trim().slice(0, 120) };
-}
-
 export function createCloudSyncRouter(): Router {
   const router = express.Router();
+  const authRateLimiter = createRateLimiter({
+    windowMs: RATE_WINDOW_MS,
+    maxRequests: MAX_AUTH_ATTEMPTS,
+    code: 'RATE_LIMITED',
+    message: 'Trop de tentatives. Patientez quelques minutes avant de réessayer.',
+  });
 
   // Status check (never leaks secrets or connection details)
   router.get('/cloud/status', (_req, res) => {
@@ -192,8 +137,7 @@ export function createCloudSyncRouter(): Router {
   });
 
   // Register account
-  router.post('/auth/register', async (req, res) => {
-    if (!checkRateLimit(req, res)) return;
+  router.post('/auth/register', authRateLimiter, async (req, res) => {
     const email = normalizeEmail(req.body?.email);
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const displayName =
@@ -269,8 +213,7 @@ export function createCloudSyncRouter(): Router {
   });
 
   // Login account
-  router.post('/auth/login', async (req, res) => {
-    if (!checkRateLimit(req, res)) return;
+  router.post('/auth/login', authRateLimiter, async (req, res) => {
     const email = normalizeEmail(req.body?.email);
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const deviceId =
