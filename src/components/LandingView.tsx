@@ -1,36 +1,55 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowRight, Check, Copy, Moon, Sun } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Button } from '@monority/ui/button';
+import { Card } from '@monority/ui/card';
+import { Code } from '@monority/ui/code';
+import { Container } from '@monority/ui/container';
+import { CopyButton } from '@monority/ui/copy-button';
+import { DataList, type DataListItem } from '@monority/ui/data-list';
+import { Divider } from '@monority/ui/divider';
+import { Grid } from '@monority/ui/grid';
+import { IconChevronRight } from '@monority/ui/icons';
+import { MetricGrid } from '@monority/ui/metric-grid';
+import { PreCode } from '@monority/ui/pre-code';
+import { Section } from '@monority/ui/section';
+import { SiteFooter, type SiteFooterColumn } from '@monority/ui/site-footer';
+import { SkipLink } from '@monority/ui/skip-link';
+import { Stack } from '@monority/ui/stack';
+import { StatCard } from '@monority/ui/stat-card';
+import { Table } from '@monority/ui/table';
+import { Tabs } from '@monority/ui/tabs';
+import { Terminal, type TerminalCommandItem } from '@monority/ui/terminal';
+import { Text } from '@monority/ui/text';
+import { ThemeToggle } from '@monority/ui/theme-toggle';
+import { Title } from '@monority/ui/title';
+import { Topbar } from '@monority/ui/topbar';
 import { buildCompactProjectBrief } from '../domain/lowTokenPipeline';
 import type { MemoryDatabase } from '../domain/types';
 import { MonomoryMark } from './MonomoryMark';
 
-export function LandingView({
-  db,
-  theme,
-  onToggleTheme,
-  onOpenPreview,
-}: {
-  db: MemoryDatabase;
-  theme: 'light' | 'dark';
-  onToggleTheme: (next: 'light' | 'dark') => void;
-  onOpenPreview: (targetSection?: 'project' | 'pipeline') => void;
-}) {
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+const LOCAL_CMD_COPY = `npm install
+npm run app   # App locale -> http://127.0.0.1:3300 (.monority/memory.sqlite)
+npm run site  # Site vitrine -> http://127.0.0.1:3301`;
 
-  const featuredProject = useMemo(
-    () => db.projects.find((p) => !p.deleted_at && p.status !== 'Archived') ?? db.projects[0] ?? null,
-    [db.projects],
-  );
+const LOCAL_TERMINAL_COMMANDS: TerminalCommandItem[] = [
+  {
+    prompt: '$',
+    command: 'npm install',
+  },
+  {
+    prompt: '$',
+    command: 'npm run app',
+    output: 'http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
+    status: 'success',
+  },
+  {
+    prompt: '$',
+    command: 'npm run site',
+    output: 'http://127.0.0.1:3301 · Site vitrine @monority/ui',
+    status: 'info',
+  },
+];
 
-  const liveBrief = useMemo(
-    () => (featuredProject ? buildCompactProjectBrief(db, featuredProject, 500) : null),
-    [db, featuredProject],
-  );
-
-  const localCmd = `npm install
-npm run app   # Vraie app locale → http://127.0.0.1:3300 (.monority/memory.sqlite)
-npm run site  # Site vitrine → http://127.0.0.1:3301`;
-  const mcpConfig = `{
+const MCP_STDIO_CONFIG = `{
   "mcpServers": {
     "monomory": {
       "command": "npm",
@@ -39,342 +58,424 @@ npm run site  # Site vitrine → http://127.0.0.1:3301`;
   }
 }`;
 
-  const handleCopy = async (id: string, value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedId(id);
-      window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1600);
-    } catch {
-      // Ignore clipboard restriction
+const MCP_DOCKER_CONFIG = `{
+  "mcpServers": {
+    "monomory": {
+      "command": "node",
+      "args": ["/opt/monomory/monomory-docker-mcp-bridge.mjs"],
+      "env": {
+        "MONOMORY_URL": "http://host.docker.internal:3300/api/mcp",
+        "MONOMORY_TOKEN": "<MONORITY_MCP_TOKEN>"
+      }
     }
-  };
+  }
+}`;
+
+const MCP_TOOLS_ITEMS: DataListItem[] = [
+  {
+    key: 'list_projects',
+    label: <Code size="xs">list_projects</Code>,
+    value: 'IDs, statuts et compteurs sans charger le contenu',
+  },
+  {
+    key: 'get_project_brief',
+    label: <Code size="xs">get_project_brief</Code>,
+    value: 'Contexte compact plafonné en tokens (~350 tok)',
+  },
+  {
+    key: 'record_decision',
+    label: <Code size="xs">record_decision</Code>,
+    value: 'Proposition idempotente soumise à validation humaine',
+  },
+  {
+    key: 'record_open_question',
+    label: <Code size="xs">record_open_question</Code>,
+    value: 'Point à trancher relié au projet actif',
+  },
+];
+
+const FOOTER_COLUMNS: readonly SiteFooterColumn[] = [
+  {
+    title: 'Produit',
+    links: [
+      { label: 'Aperçu du brief', href: '#brief' },
+      { label: 'Budget tokens', href: '#tokens' },
+      { label: 'MCP & Docker', href: '#mcp' },
+      { label: 'Preview interactive', href: '/app' },
+    ],
+  },
+  {
+    title: 'Écosystème Monority',
+    links: [
+      { label: 'monority.dev', href: 'https://monority.dev' },
+      { label: 'ui.monority.dev', href: 'https://ui.monority.dev' },
+      { label: 'design.monority.dev', href: 'https://design.monority.dev' },
+      { label: 'companion.monority.dev', href: 'https://companion.monority.dev' },
+      { label: 'GitHub', href: 'https://github.com/monority' },
+    ],
+  },
+];
+
+export function LandingView({
+  db,
+  onOpenPreview,
+}: {
+  db: MemoryDatabase;
+  onOpenPreview: (targetSection?: 'project' | 'pipeline') => void;
+}) {
+  const featuredProject = useMemo(
+    () =>
+      db.projects.find((p) => !p.deleted_at && p.status !== 'Archived') ??
+      db.projects[0] ??
+      null,
+    [db.projects],
+  );
+
+  const liveBrief = useMemo(
+    () => (featuredProject ? buildCompactProjectBrief(db, featuredProject, 500) : null),
+    [db, featuredProject],
+  );
+
+  const briefMarkdown =
+    liveBrief?.brief_markdown ??
+    '# Brief Projet\n- Décisions validées actives\n- Contraintes & questions ouvertes';
 
   return (
-    <div className="min-h-dvh bg-zinc-50 text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50">
-      {/* Minimal 3-Zone Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-zinc-50/90 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-950/90">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-8 px-4 sm:px-6">
-          <a
-            href="#top"
-            className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap font-display text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"
-          >
-            <MonomoryMark className="h-6 w-6 shrink-0" />
-            <span>monomory</span>
-          </a>
+    <>
+      <SkipLink href="#top">Aller au contenu</SkipLink>
 
-          <nav
-            className="hidden items-center gap-7 text-xs font-medium text-zinc-500 md:flex dark:text-zinc-400"
-            aria-label="Navigation"
-          >
-            <a
-              href="#tokens"
-              className="shrink-0 whitespace-nowrap transition-colors hover:text-zinc-950 dark:hover:text-zinc-50"
-            >
-              Tokens
-            </a>
-            <a
-              href="#mcp"
-              className="shrink-0 whitespace-nowrap transition-colors hover:text-zinc-950 dark:hover:text-zinc-50"
-            >
-              MCP
-            </a>
-            <a
-              href="#local"
-              className="shrink-0 whitespace-nowrap transition-colors hover:text-zinc-950 dark:hover:text-zinc-50"
-            >
-              Local & Rust
-            </a>
-          </nav>
+      {/* 3-Zone Topbar exclusively from @monority/ui */}
+      <Topbar contained="lg" scrollBehavior="glass" variant="default" size="md">
+        <Topbar.Brand href="#top">
+          <Topbar.BrandMark>
+            <MonomoryMark size={22} tokenThemed />
+          </Topbar.BrandMark>
+          <span>monomory</span>
+        </Topbar.Brand>
 
-          <button
-            type="button"
+        <Topbar.Nav aria-label="Navigation principale">
+          <Topbar.Link href="#brief">Brief MCP</Topbar.Link>
+          <Topbar.Link href="#tokens">Tokens</Topbar.Link>
+          <Topbar.Link href="#mcp">MCP & Docker</Topbar.Link>
+          <Topbar.Link href="#local">Local & Rust</Topbar.Link>
+        </Topbar.Nav>
+
+        <Topbar.Actions>
+          <Button
+            variant="primary"
+            size="sm"
+            iconTrailing={<IconChevronRight size={14} />}
             onClick={() => onOpenPreview('project')}
-            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-zinc-950 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
             Ouvrir la preview
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </header>
+          </Button>
+          <Topbar.MenuToggle openLabel="Ouvrir le menu" closeLabel="Fermer le menu" />
+        </Topbar.Actions>
 
-      <main id="top" className="mx-auto max-w-5xl px-4 sm:px-6">
-        {/* Hero — Straight to the point */}
-        <section className="py-14 sm:py-20">
-          <div className="flex items-center gap-3.5">
-            <MonomoryMark className="h-11 w-11 shrink-0 sm:h-12 sm:w-12" />
-            <h1 className="font-display text-[clamp(2.4rem,5vw,3.75rem)] font-semibold leading-none tracking-tight text-zinc-950 dark:text-zinc-50">
-              monomory
-            </h1>
-          </div>
+        <Topbar.MobileMenu
+          mode="sheet"
+          title="monomory"
+          description="Mémoire projet locale pour vos IA"
+          closeLabel="Fermer le menu"
+          footer={
+            <Stack direction="horizontal" align="center" justify="between" gap="sm" fullWidth>
+              <ThemeToggle
+                variant="segmented"
+                size="sm"
+                lightLabel="Clair"
+                darkLabel="Sombre"
+                ariaLabel="Changer le thème"
+              />
+              <Button
+                variant="primary"
+                size="sm"
+                iconTrailing={<IconChevronRight size={14} />}
+                onClick={() => onOpenPreview('project')}
+              >
+                Preview
+              </Button>
+            </Stack>
+          }
+        >
+          <Topbar.Link href="#brief">Brief MCP</Topbar.Link>
+          <Topbar.Link href="#tokens">Budget tokens</Topbar.Link>
+          <Topbar.Link href="#mcp">MCP & Docker</Topbar.Link>
+          <Topbar.Link href="#local">Local & Rust</Topbar.Link>
+        </Topbar.MobileMenu>
+      </Topbar>
 
-          <p className="mt-5 max-w-2xl text-lg leading-snug text-zinc-700 sm:text-xl dark:text-zinc-300">
-            Mémoire projet locale pour vos IA. Décisions tracées, scan Markdown à 0 token, pont MCP minimal.
-          </p>
+      <Container size="lg">
+        <main id="top">
+          {/* Hero — Proposition & Quantified Metrics */}
+          <Section spacing="xl">
+            <Stack gap="lg">
+              <Stack gap="md">
+                <Stack direction="horizontal" align="center" gap="md">
+                  <MonomoryMark size={44} tokenThemed />
+                  <Title as="h1" size="display">
+                    monomory
+                  </Title>
+                </Stack>
 
-          <div className="mt-7 flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={() => onOpenPreview('project')}
-              className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
-            >
-              Ouvrir la preview
-              <ArrowRight className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenPreview('pipeline')}
-              className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-md border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
-            >
-              Tester le MCP
-            </button>
-          </div>
+                <Text size="lg" tone="muted">
+                  Mémoire projet locale pour vos IA. Décisions tracées, scan Markdown à 0 token et
+                  pont MCP minimal.
+                </Text>
 
-          {/* Hard Metrics Strip */}
-          <div className="mt-12 grid grid-cols-3 gap-4 border-y border-zinc-200 py-5 dark:border-zinc-800">
-            <div>
-              <div className="font-mono text-2xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
-                0 tok
-              </div>
-              <div className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Scan docs & ADR
-              </div>
-            </div>
-            <div>
-              <div className="font-mono text-2xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
-                ~{liveBrief?.brief_tokens ?? 350} tok
-              </div>
-              <div className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Brief MCP complet
-              </div>
-            </div>
-            <div>
-              <div className="font-mono text-2xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
-                ~80 tok
-              </div>
-              <div className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Push décision IA
-              </div>
-            </div>
-          </div>
+                <Stack direction="horizontal" gap="sm" wrap>
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    iconTrailing={<IconChevronRight size={16} />}
+                    onClick={() => onOpenPreview('project')}
+                  >
+                    Ouvrir la preview
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => onOpenPreview('pipeline')}
+                  >
+                    Tester le MCP
+                  </Button>
+                </Stack>
+              </Stack>
+
+              <MetricGrid columns={3} variant="segmented" gap="none">
+                <StatCard
+                  label="Scan docs & ADR"
+                  value="0 tok"
+                  description="Extraction Markdown déterministe locale"
+                />
+                <StatCard
+                  label="Brief MCP complet"
+                  value={`~${liveBrief?.brief_tokens ?? 350} tok`}
+                  description={
+                    liveBrief
+                      ? `−${liveBrief.reduction_percent} % face aux docs bruts`
+                      : 'Contexte plafonné en début de session'
+                  }
+                />
+                <StatCard
+                  label="Push décision IA"
+                  value="~80 tok"
+                  description="Proposition idempotente à valider"
+                />
+              </MetricGrid>
+            </Stack>
+          </Section>
 
           {/* Live MCP Brief Output Specimen */}
-          <div className="mt-8 rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between gap-4 border-b border-zinc-200 px-4 py-2.5 font-mono text-xs dark:border-zinc-800">
-              <span className="text-zinc-900 dark:text-zinc-100">
-                mcp → get_project_brief
-              </span>
-              {liveBrief && (
-                <span className="tabular-nums text-emerald-700 dark:text-emerald-400">
-                  ~{liveBrief.brief_tokens} tok (−{liveBrief.reduction_percent} % vs docs bruts)
-                </span>
-              )}
-            </div>
-            <pre className="max-h-60 overflow-auto p-4 font-mono text-xs leading-relaxed text-zinc-700 whitespace-pre-wrap dark:text-zinc-300">
-              {liveBrief?.brief_markdown ??
-                '# Brief Projet\n- Décisions validées actives\n- Contraintes & questions ouvertes'}
-            </pre>
-          </div>
-        </section>
+          <Section id="brief" spacing="md">
+            <Card padding="none" variant="default">
+              <Card.Header
+                bordered
+                title={<Code tone="neutral">mcp → get_project_brief</Code>}
+                description={
+                  liveBrief
+                    ? `~${liveBrief.brief_tokens} tok · −${liveBrief.reduction_percent} % vs docs bruts`
+                    : 'Sortie compacte plafonnée générée en direct'
+                }
+                actions={
+                  <CopyButton
+                    value={briefMarkdown}
+                    label="Copier"
+                    copiedLabel="Copié"
+                    size="sm"
+                    variant="subtle"
+                  />
+                }
+              />
+              <Card.Content>
+                <PreCode language="markdown" size="sm" wrap copyable={false}>
+                  {briefMarkdown}
+                </PreCode>
+              </Card.Content>
+            </Card>
+          </Section>
 
-        {/* Direct Token Benchmark Table */}
-        <section id="tokens" className="border-t border-zinc-200 py-12 dark:border-zinc-800">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-              Budget tokens
-            </h2>
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">
-              Validation humaine obligatoire · zéro écrasement silencieux
-            </span>
-          </div>
+          {/* Direct Token Benchmark Table */}
+          <Section id="tokens" spacing="lg" variant="bordered">
+            <Section.Header layout="split">
+              <Section.Title as="h2">Budget tokens</Section.Title>
+              <Section.Description>
+                Validation humaine obligatoire · zéro écrasement silencieux
+              </Section.Description>
+            </Section.Header>
 
-          <div className="mt-5 overflow-x-auto rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                  <th className="px-4 py-3 font-medium">Action</th>
-                  <th className="px-4 py-3 font-medium">Sans monomory</th>
-                  <th className="px-4 py-3 font-medium text-indigo-700 dark:text-indigo-400">
-                    Avec monomory
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                <tr>
-                  <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">
-                    Contexte début de session
-                  </td>
-                  <td className="px-4 py-3 font-mono tabular-nums text-zinc-500">15 000+ tok</td>
-                  <td className="px-4 py-3 font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
-                    ~350 tok
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">
-                    Extraction depuis docs / ADR
-                  </td>
-                  <td className="px-4 py-3 text-zinc-500">Re-parsing LLM</td>
-                  <td className="px-4 py-3 font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
-                    0 tok (déterministe)
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">
-                    Enregistrer une décision
-                  </td>
-                  <td className="px-4 py-3 text-zinc-500">Copier-coller manuel</td>
-                  <td className="px-4 py-3 font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
-                    ~80 tok (MCP)
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
+            <Section.Content>
+              <Table bordered size="md" aria-label="Comparatif du budget tokens">
+                <Table.Header>
+                  <Table.Row>
+                    <Table.Head>Action</Table.Head>
+                    <Table.Head>Sans monomory</Table.Head>
+                    <Table.Head>Avec monomory</Table.Head>
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                  <Table.Row>
+                    <Table.Cell>
+                      <Text.Strong>Contexte début de session</Text.Strong>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Text tone="muted">15 000+ tok</Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Code tone="success">~350 tok</Code>
+                    </Table.Cell>
+                  </Table.Row>
+                  <Table.Row>
+                    <Table.Cell>
+                      <Text.Strong>Extraction depuis docs / ADR</Text.Strong>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Text tone="muted">Re-parsing LLM</Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Code tone="success">0 tok (déterministe)</Code>
+                    </Table.Cell>
+                  </Table.Row>
+                  <Table.Row>
+                    <Table.Cell>
+                      <Text.Strong>Enregistrer une décision</Text.Strong>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Text tone="muted">Copier-coller manuel</Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Code tone="success">~80 tok (MCP)</Code>
+                    </Table.Cell>
+                  </Table.Row>
+                  <Table.Row>
+                    <Table.Cell>
+                      <Text.Strong>CLI IA dans Docker</Text.Strong>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Text tone="muted">Montage complet du repo</Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Code tone="success">Pont HTTP + Bearer</Code>
+                    </Table.Cell>
+                  </Table.Row>
+                </Table.Body>
+              </Table>
+            </Section.Content>
+          </Section>
 
-        {/* MCP + Local Launch & Rust Target — Side-by-side */}
-        <section id="mcp" className="border-t border-zinc-200 py-12 dark:border-zinc-800">
-          <div id="local" className="grid gap-6 lg:grid-cols-2">
-            {/* Local Run + MCP Config */}
-            <div className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-                  Lancer en local (localhost:3300)
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => void handleCopy('cmd', localCmd)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
-                >
-                  {copiedId === 'cmd' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  Copier
-                </button>
-              </div>
-              <pre className="overflow-x-auto rounded-md bg-zinc-50 p-3 font-mono text-xs text-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
-                {localCmd}
-              </pre>
+          {/* Local Launch, MCP stdio / Docker + 4 MCP Tools & Rust/Tauri Target */}
+          <Section id="mcp" spacing="lg" variant="bordered">
+            <Grid columns={2} gap="lg">
+              <Card id="local" padding="lg" variant="default">
+                <Card.Header
+                  title="Lancer en local & brancher vos IA"
+                  description="Stockage SQLite WAL local (.monority/memory.sqlite) · MCP stdio ou conteneur Docker"
+                />
+                <Card.Content>
+                  <Tabs defaultValue="local" size="sm" aria-label="Configurations de lancement">
+                    <Tabs.List>
+                      <Tabs.Trigger value="local">Local (:3300)</Tabs.Trigger>
+                      <Tabs.Trigger value="stdio">MCP stdio</Tabs.Trigger>
+                      <Tabs.Trigger value="docker">Docker CLI</Tabs.Trigger>
+                    </Tabs.List>
 
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                  MCP stdio (Claude Code / Cursor / Windsurf)
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void handleCopy('mcp', mcpConfig)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
-                >
-                  {copiedId === 'mcp' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  Copier
-                </button>
-              </div>
-              <pre className="overflow-x-auto rounded-md bg-zinc-50 p-3 font-mono text-xs text-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
-                {mcpConfig}
-              </pre>
-            </div>
+                    <Tabs.Content value="local">
+                      <Terminal
+                        title="Terminal local"
+                        controls={false}
+                        copyable
+                        copyValue={LOCAL_CMD_COPY}
+                        commands={LOCAL_TERMINAL_COMMANDS}
+                      />
+                    </Tabs.Content>
 
-            {/* 4 MCP Tools + Rust/Tauri Target */}
-            <div className="flex flex-col justify-between rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="space-y-4">
-                <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-                  4 outils MCP · Cible native Rust / Tauri
-                </h2>
+                    <Tabs.Content value="stdio">
+                      <Stack gap="xs">
+                        <Text size="xs" tone="muted">
+                          Claude Code, Cursor ou Windsurf sur la machine hôte :
+                        </Text>
+                        <PreCode language="json" size="sm" copyable copyValue={MCP_STDIO_CONFIG}>
+                          {MCP_STDIO_CONFIG}
+                        </PreCode>
+                      </Stack>
+                    </Tabs.Content>
 
-                <ul className="space-y-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
-                  <li>
-                    <span className="font-semibold text-zinc-950 dark:text-zinc-50">list_projects</span> — IDs & compteurs
-                  </li>
-                  <li>
-                    <span className="font-semibold text-zinc-950 dark:text-zinc-50">get_project_brief</span> — contexte compact plafonné
-                  </li>
-                  <li>
-                    <span className="font-semibold text-zinc-950 dark:text-zinc-50">record_decision</span> — proposition idempotente
-                  </li>
-                  <li>
-                    <span className="font-semibold text-zinc-950 dark:text-zinc-50">record_open_question</span> — point à trancher
-                  </li>
-                </ul>
+                    <Tabs.Content value="docker">
+                      <Stack gap="xs">
+                        <Text size="xs" tone="muted">
+                          Pont universel sans dépendance (Node 18+) pour conteneurs Docker :
+                        </Text>
+                        <PreCode language="json" size="sm" copyable copyValue={MCP_DOCKER_CONFIG}>
+                          {MCP_DOCKER_CONFIG}
+                        </PreCode>
+                      </Stack>
+                    </Tabs.Content>
+                  </Tabs>
+                </Card.Content>
+              </Card>
 
-                <div className="border-t border-zinc-100 pt-3.5 text-xs leading-relaxed text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-                  Même contrat prêt pour un binaire natif <strong className="text-zinc-900 dark:text-zinc-100">Tauri v2 + Rust</strong> :{' '}
-                  <span className="font-mono">rusqlite (WAL)</span>,{' '}
-                  <span className="font-mono">notify + sha2</span> (watcher 0 token),{' '}
-                  <span className="font-mono">~15 Mo RAM</span>.
-                </div>
-              </div>
+              <Card padding="lg" variant="default">
+                <Card.Header
+                  title="4 outils MCP · Cible native Rust / Tauri"
+                  description="Contrat JSON-RPC 2.0 identique du moteur local Node 22 au binaire natif"
+                />
+                <Card.Content>
+                  <Stack gap="md">
+                    <DataList
+                      divided
+                      size="sm"
+                      orientation="horizontal"
+                      items={MCP_TOOLS_ITEMS}
+                    />
 
-              <div className="mt-5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => onOpenPreview('project')}
-                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
-                >
-                  Ouvrir la preview interactive
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
+                    <Divider />
 
-      {/* Quiet Footer */}
-      <footer className="border-t border-zinc-200 py-7 dark:border-zinc-800">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 text-xs text-zinc-500 sm:px-6 dark:text-zinc-400">
-          <div className="flex flex-wrap items-center gap-2">
-            <MonomoryMark className="h-4 w-4 shrink-0" />
-            <span className="font-display font-semibold text-zinc-900 dark:text-zinc-100">
-              monomory
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>Local-first · Hors ligne · JSON v1</span>
-          </div>
+                    <Text size="sm" tone="muted">
+                      Même contrat prêt pour un binaire natif{' '}
+                      <Text.Strong>Tauri v2 + Rust</Text.Strong> :{' '}
+                      <Code size="xs">rusqlite (WAL)</Code>,{' '}
+                      <Code size="xs">notify + sha2</Code> (watcher 0 token),{' '}
+                      <Code size="xs">~15 Mo RAM</Code>.
+                    </Text>
+                  </Stack>
+                </Card.Content>
+                <Card.Footer bordered>
+                  <Button
+                    variant="primary"
+                    fullWidth
+                    iconTrailing={<IconChevronRight size={15} />}
+                    onClick={() => onOpenPreview('project')}
+                  >
+                    Ouvrir la preview interactive
+                  </Button>
+                </Card.Footer>
+              </Card>
+            </Grid>
+          </Section>
+        </main>
+      </Container>
 
-          <div className="flex flex-wrap items-center gap-4">
-            <a
-              href="https://monority.dev"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-zinc-950 hover:underline underline-offset-4 dark:hover:text-zinc-100"
-            >
-              monority.dev
-            </a>
-            <a
-              href="https://design.monority.dev"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-zinc-950 hover:underline underline-offset-4 dark:hover:text-zinc-100"
-            >
-              design.monority.dev
-            </a>
-            <a
-              href="https://companion.monority.dev"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-zinc-950 hover:underline underline-offset-4 dark:hover:text-zinc-100"
-            >
-              companion.monority.dev
-            </a>
-            <a
-              href="https://github.com/monority"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-zinc-950 hover:underline underline-offset-4 dark:hover:text-zinc-100"
-            >
-              GitHub
-            </a>
-            <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">
-              |
-            </span>
-            <button
-              type="button"
-              onClick={() => onToggleTheme(theme === 'light' ? 'dark' : 'light')}
-              className="inline-flex min-h-[36px] items-center gap-1.5 text-xs text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100"
-            >
-              {theme === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
-              {theme === 'light' ? 'Sombre' : 'Clair'}
-            </button>
-          </div>
-        </div>
-      </footer>
-    </div>
+      {/* Structured Footer exclusively from @monority/ui */}
+      <SiteFooter
+        brand={
+          <Stack direction="horizontal" align="center" gap="xs">
+            <MonomoryMark size={18} tokenThemed />
+            <Text.Strong>monomory</Text.Strong>
+          </Stack>
+        }
+        description="Mémoire projet locale, hors ligne et traçable · SQLite WAL & JSON v1."
+        columns={FOOTER_COLUMNS}
+        legal="Local-first · Hors ligne · Construit avec @monority/ui"
+        meta={
+          <ThemeToggle
+            variant="segmented"
+            size="sm"
+            lightLabel="Clair"
+            darkLabel="Sombre"
+            ariaLabel="Changer le thème"
+          />
+        }
+        backToTop={{ label: 'Haut de page', href: '#top' }}
+      />
+    </>
   );
 }
