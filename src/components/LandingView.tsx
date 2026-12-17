@@ -128,7 +128,9 @@ const COPY = {
     toolRecordDecision: 'Proposition idempotente soumise à validation humaine',
     toolRecordQuestion: 'Point à trancher relié au projet actif',
     rustPrefix: 'Même contrat prêt pour un binaire natif ',
+    rustColon: ' : ',
     rustSuffixWatcher: ' (watcher 0 token), ',
+    rustRam: '~15 Mo RAM',
     footerDesc: 'Mémoire projet locale, hors ligne et traçable · SQLite WAL & JSON v1.',
     footerLegal: 'Local-first · Hors ligne · Construit avec @monority/ui',
     footerBackTop: 'Haut de page',
@@ -211,7 +213,19 @@ const COPY = {
     toolRecordDecision: 'Idempotent proposal queued for human validation',
     toolRecordQuestion: 'Open question linked to the active project',
     rustPrefix: 'Same contract ready for a native ',
+    rustColon: ': ',
     rustSuffixWatcher: ' (0-token watcher), ',
+    rustRam: '~15 MB RAM',
+    enBriefSample: `# Project Brief — monomory
+Status: Active · Phase: Production · Budget: <= 500 tok
+
+## Active Validated Decisions
+- [D-01] Local SQLite WAL store (.monority/memory.sqlite) with automatic lossless JSON v1 migration
+- [D-02] Deterministic Markdown/ADR scanner (0 LLM tokens) + human review required before commit
+- [D-03] MCP bridge over stdio (host) or Bearer-authenticated HTTP proxy (Docker containers)
+
+## Open Questions
+- [Q-01] Package native Tauri v2 + Rust desktop binary (~15 MB RAM) alongside the local web server`,
     footerDesc: 'Local-first, offline, traceable project memory · SQLite WAL & JSON v1.',
     footerLegal: 'Local-first · Offline · Built with @monority/ui',
     footerBackTop: 'Back to top',
@@ -295,7 +309,10 @@ export function LandingView({
     [db, featuredProject],
   );
 
-  const briefMarkdown = liveBrief?.brief_markdown ?? t.briefFallbackMd;
+  const briefMarkdown =
+    locale === 'en'
+      ? COPY.en.enBriefSample
+      : liveBrief?.brief_markdown ?? t.briefFallbackMd;
 
   const terminalCommands: TerminalCommandItem[] = useMemo(
     () => [
@@ -371,9 +388,7 @@ export function LandingView({
       {/* Aligned xl Topbar with single hairline bottom divider */}
       <Topbar contained="xl" scrollBehavior="glass" variant="default" size="md">
         <Topbar.Brand href="#top">
-          <Topbar.BrandMark>
-            <MonomoryMark size={22} tokenThemed />
-          </Topbar.BrandMark>
+          <MonomoryMark size={24} tokenThemed />
           <span>monomory</span>
         </Topbar.Brand>
 
@@ -645,11 +660,12 @@ export function LandingView({
 
                       <Text size="sm" tone="muted">
                         {t.rustPrefix}
-                        <Text.Strong>Tauri v2 + Rust</Text.Strong> :{' '}
+                        <Text.Strong>Tauri v2 + Rust</Text.Strong>
+                        {t.rustColon}
                         <Code size="xs">rusqlite (WAL)</Code>,{' '}
                         <Code size="xs">notify + sha2</Code>
                         {t.rustSuffixWatcher}
-                        <Code size="xs">~15 Mo RAM</Code>.
+                        <Code size="xs">{t.rustRam}</Code>.
                       </Text>
                     </Stack>
                   </Card.Content>
