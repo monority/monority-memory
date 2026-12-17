@@ -1,8 +1,28 @@
 {
-  "name": "react-example",
-  "private": true,
-  "version": "0.0.0",
+  "name": "monomory",
+  "version": "1.0.0",
+  "description": "Local-first, offline, traceable project memory for your AI tools — zero-token Markdown scanning, compact MCP brief, and human-in-the-loop decisions.",
   "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://monority.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/monority/monomory.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "project-memory",
+    "local-first",
+    "sqlite",
+    "adr",
+    "claude-code",
+    "cursor",
+    "monority"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=22.0.0"
   },
@@ -15,8 +35,13 @@
     "scripts",
     "server",
     "server.ts",
+    "src/domain",
     "index.html",
-    "app.html"
+    "app.html",
+    "docs/assets/monomory-showcase.jpg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "scripts": {
     "dev": "tsx server.ts",
@@ -27,6 +52,7 @@
     "start": "NODE_ENV=production tsx server.ts",
     "build": "vite build",
     "preview": "vite preview",
+    "prepublishOnly": "npm run lint && npm run build",
     "docker:build": "docker build -t monority/monomory:latest .",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
@@ -45,6 +71,7 @@
     "pg": "^8.23.1",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "tsx": "^4.21.0",
     "vite": "^8.3.0"
   },
   "devDependencies": {
@@ -54,7 +81,6 @@
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
     "tailwindcss": "^4.3.3",
-    "tsx": "^4.21.0",
     "typescript": "^7.0.2",
     "vite-plugin-pwa": "^2.0.0"
   }

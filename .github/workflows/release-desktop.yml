@@ -1,4 +1,4 @@
-name: Release Desktop & Docker
+name: Release (npm, Docker & Desktop)
 
 on:
   push:
@@ -9,8 +9,24 @@ on:
 permissions:
   contents: write
   packages: write
+  id-token: write
 
 jobs:
+  publish-npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: 'https://registry.npmjs.org'
+      - run: npm install
+      - run: npm run lint
+      - run: npm run build
+      - run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
   publish-tauri:
     strategy:
       fail-fast: false
@@ -46,7 +62,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: 'monomory v__VERSION__'
-          releaseBody: 'Installeurs natifs macOS (.dmg), Windows (.exe/.msi) et Linux (.AppImage/.deb).'
+          releaseBody: 'See CHANGELOG.md for release notes. Includes macOS (.dmg), Windows (.exe/.msi), and Linux (.AppImage/.deb) installers.'
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
