@@ -16,6 +16,7 @@ import {
 import {
   buildAgentSnippets,
   buildCompactProjectBrief,
+  computeStableFingerprint,
   estimateTokens,
   isDecisionAlreadyInProject,
   isQuestionAlreadyInProject,
@@ -201,20 +202,154 @@ export function PipelineView({
     );
   };
 
+  const runStaticPreviewMcpFallback = (
+    rpcId: number,
+    args: Record<string, unknown>,
+  ): { responseData: Record<string, unknown>; nextDb?: MemoryDatabase } => {
+    if (mcpTool === 'list_projects') {
+      const items = activeProjects.map((p) => ({
+        id: p.id,
+        name: p.name,
+        phase: p.phase ?? '',
+        decisions: db.decisions.filter(
+          (d) => d.project_id === p.id && !d.deleted_at && d.status === 'Validated',
+        ).length,
+        open_questions: db.open_questions.filter(
+          (q) => q.project_id === p.id && !q.deleted_at && q.status === 'Open',
+        ).length,
+      }));
+      const compactText =
+        items.length === 0
+          ? 'Aucun projet actif.'
+          : items
+              .map(
+                (i) =>
+                  `- ${i.name} (id: ${i.id}) | phase: ${i.phase || 'N/A'} | ${i.decisions} déc. validées, ${i.open_questions} quest.`,
+              )
+              .join('\n');
+      return {
+        responseData: {
+          jsonrpc: '2.0',
+          id: rpcId,
+          result: {
+            content: [{ type: 'text', text: compactText }],
+            _meta: {
+              estimated_tokens: estimateTokens(compactText),
+              project_count: items.length,
+              preview_mode: 'browser-sandbox',
+            },
+          },
+        },
+      };
+    }
+
+    if (mcpTool === 'get_project_brief') {
+      if (!selectedProject) {
+        return {
+          responseData: {
+            jsonrpc: '2.0',
+            id: rpcId,
+            result: {
+              isError: true,
+              content: [{ type: 'text', text: 'Aucun projet sélectionné.' }],
+            },
+          },
+        };
+      }
+      const computed = buildCompactProjectBrief(db, selectedProject, tokenBudget);
+      return {
+        responseData: {
+          jsonrpc: '2.0',
+          id: rpcId,
+          result: {
+            content: [{ type: 'text', text: computed.brief_markdown }],
+            _meta: {
+              project_id: computed.project_id,
+              brief_tokens: computed.brief_tokens,
+              raw_corpus_tokens: computed.raw_corpus_tokens,
+              tokens_saved: computed.tokens_saved,
+              reduction_percent: computed.reduction_percent,
+              preview_mode: 'browser-sandbox',
+            },
+          },
+        },
+      };
+    }
+
+    if (!selectedProject) {
+      return {
+        responseData: {
+          jsonrpc: '2.0',
+          id: rpcId,
+          result: {
+            isError: true,
+            content: [{ type: 'text', text: 'Aucun projet sélectionné.' }],
+          },
+        },
+      };
+    }
+    const q = String(args.question ?? '').trim();
+    const c = String(args.choice ?? '').trim();
+    const r = String(args.reasoning ?? '').trim();
+    const fp = computeStableFingerprint(`decision|${q}|${c}`);
+    const existing = db.decisions.find(
+      (d) =>
+        d.project_id === selectedProject.id &&
+        !d.deleted_at &&
+        computeStableFingerprint(`decision|${d.question}|${d.choice}`) === fp,
+    );
+    if (existing) {
+      const msg = `Déjà enregistrée (${existing.status}, id: ${existing.id}) — aucun doublon créé.`;
+      return {
+        responseData: {
+          jsonrpc: '2.0',
+          id: rpcId,
+          result: {
+            content: [{ type: 'text', text: msg }],
+            _meta: { deduplicated: true, decision_id: existing.id, preview_mode: 'browser-sandbox' },
+          },
+        },
+      };
+    }
+    const res = cmdCreateDecision(db, {
+      project_id: selectedProject.id,
+      question: q,
+      choice: c,
+      reasoning: r,
+      status: 'Proposed',
+      actor: 'mcp:agent',
+    });
+    if (!res.ok) {
+      return {
+        responseData: {
+          jsonrpc: '2.0',
+          id: rpcId,
+          result: { isError: true, content: [{ type: 'text', text: res.error.message }] },
+        },
+      };
+    }
+    const msg = `OK: décision proposée enregistrée dans "${selectedProject.name}" (id: ${res.data.decision.id}, en attente de validation humaine).`;
+    return {
+      nextDb: res.data.db,
+      responseData: {
+        jsonrpc: '2.0',
+        id: rpcId,
+        result: {
+          content: [{ type: 'text', text: msg }],
+          _meta: {
+            decision_id: res.data.decision.id,
+            status: res.data.decision.status,
+            estimated_tokens: estimateTokens(msg),
+            preview_mode: 'browser-sandbox',
+          },
+        },
+      },
+    };
+  };
+
   const handleRunLiveMcpTest = async () => {
     setMcpLoading(true);
     try {
-      // 1. Sync current browser memory to the local server store so MCP reads live data
-      const syncRes = await fetch('/api/local/state', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ state: db }),
-      });
-      if (!syncRes.ok) {
-        throw new Error('Impossible de synchroniser l’état local avec le pont MCP.');
-      }
-
-      // 2. Build minimal JSON-RPC 2.0 MCP call
       const args: Record<string, unknown> =
         mcpTool === 'list_projects'
           ? {}
@@ -227,39 +362,81 @@ export function PipelineView({
                 reasoning: mcpReasoning,
               };
 
+      const rpcId = Date.now();
       const rpcRequest = {
         jsonrpc: '2.0',
-        id: Date.now(),
+        id: rpcId,
         method: 'tools/call',
         params: {
           name: mcpTool,
           arguments: args,
         },
       };
-
       const requestJson = JSON.stringify(rpcRequest, null, 2);
-      const res = await fetch('/api/mcp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: requestJson,
-      });
-      const responseData = await res.json();
-      const responseJson = JSON.stringify(responseData, null, 2);
 
+      // 1. Sync current browser memory to the local server store when an Express backend is running
+      let useStaticFallback = false;
+      try {
+        const syncRes = await fetch('/api/local/state', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ state: db }),
+        });
+        if (syncRes.status === 404 || syncRes.status === 405) {
+          useStaticFallback = true;
+        } else if (!syncRes.ok) {
+          throw new Error('Impossible de synchroniser l’état local avec le pont MCP.');
+        }
+      } catch (err) {
+        if (err instanceof TypeError) {
+          useStaticFallback = true;
+        } else {
+          throw err;
+        }
+      }
+
+      let responseData: {
+        result?: { isError?: boolean; content?: Array<{ text?: string }> };
+      };
       let mutated = false;
-      if (mcpTool === 'record_decision' && !responseData?.result?.isError) {
-        const pullRes = await fetch('/api/local/state');
-        if (pullRes.ok) {
-          const pulled = (await pullRes.json()) as { state?: MemoryDatabase };
-          if (pulled.state) {
-            onDbChange(pulled.state);
+
+      if (useStaticFallback) {
+        const fallback = runStaticPreviewMcpFallback(rpcId, args);
+        responseData = fallback.responseData as typeof responseData;
+        if (fallback.nextDb) {
+          onDbChange(fallback.nextDb);
+          mutated = true;
+        }
+      } else {
+        const res = await fetch('/api/mcp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: requestJson,
+        });
+        if (res.status === 404 || res.status === 405) {
+          const fallback = runStaticPreviewMcpFallback(rpcId, args);
+          responseData = fallback.responseData as typeof responseData;
+          if (fallback.nextDb) {
+            onDbChange(fallback.nextDb);
             mutated = true;
+          }
+        } else {
+          responseData = (await res.json()) as typeof responseData;
+          if (mcpTool === 'record_decision' && !responseData?.result?.isError) {
+            const pullRes = await fetch('/api/local/state');
+            if (pullRes.ok) {
+              const pulled = (await pullRes.json()) as { state?: MemoryDatabase };
+              if (pulled.state) {
+                onDbChange(pulled.state);
+                mutated = true;
+              }
+            }
           }
         }
       }
 
-      const contentText =
-        responseData?.result?.content?.[0]?.text ?? responseJson;
+      const responseJson = JSON.stringify(responseData, null, 2);
+      const contentText = responseData?.result?.content?.[0]?.text ?? responseJson;
 
       setMcpLastCall({
         requestJson,

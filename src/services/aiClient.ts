@@ -79,6 +79,11 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
   } & T;
 
   if (!res.ok) {
+    if ((res.status === 404 || res.status === 405) && !data?.error?.message) {
+      throw new Error(
+        'L’assistance IA serveur est active uniquement dans l’application locale (npm run app). L’aperçu en ligne reste 100 % utilisable en mode local.',
+      );
+    }
     throw new Error(
       data?.error?.message || `Erreur serveur IA (${res.status}). Votre espace local reste entièrement utilisable.`,
     );
