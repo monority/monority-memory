@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Check,
+  Container,
   Copy,
   FileCode2,
   FileText,
@@ -23,6 +24,7 @@ import {
 } from '../domain/lowTokenPipeline';
 import { cmdCreateDecision, cmdCreateOpenQuestion } from '../domain/store';
 import type { MemoryDatabase } from '../domain/types';
+import { DockerMcpConfigSection } from './DockerMcpConfigSection';
 
 type PipelineTab = 'brief' | 'markdown' | 'mcp' | 'config';
 
@@ -48,6 +50,7 @@ export function PipelineView({
     initialProjectId ?? activeProjects[0]?.id ?? '',
   );
   const [activeTab, setActiveTab] = useState<PipelineTab>('brief');
+  const [configEnv, setConfigEnv] = useState<'local' | 'docker'>('docker');
   const [tokenBudget, setTokenBudget] = useState<number>(600);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -723,31 +726,72 @@ export function PipelineView({
         </section>
       )}
 
-      {/* TAB 4: Ready-to-paste Configs & Rust/Tauri Target */}
+      {/* TAB 4: Ready-to-paste Configs (Local Native + Docker Bridge) */}
       {activeTab === 'config' && (
         <div className="space-y-5">
-          {/* MCP JSON Config */}
-          <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Terminal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-                  1. Configuration serveur MCP local (Claude Code / Cursor / Windsurf)
-                </h2>
-              </div>
+          {/* Environment Mode Switcher */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+            <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              Environnement de vos CLI / agents IA :
+            </span>
+            <div className="inline-flex rounded-md border border-zinc-200 bg-zinc-50 p-0.5 dark:border-zinc-800 dark:bg-zinc-950">
               <button
                 type="button"
-                onClick={() => void handleCopy('mcpJson', snippets.mcpJson)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                onClick={() => setConfigEnv('docker')}
+                className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+                  configEnv === 'docker'
+                    ? 'bg-white text-zinc-950 shadow-2xs dark:bg-zinc-800 dark:text-zinc-50'
+                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                }`}
               >
-                {copiedKey === 'mcpJson' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                Copier
+                <Container className="h-3.5 w-3.5" />
+                Conteneur Docker (Option A)
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfigEnv('local')}
+                className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+                  configEnv === 'local'
+                    ? 'bg-white text-zinc-950 shadow-2xs dark:bg-zinc-800 dark:text-zinc-50'
+                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                }`}
+              >
+                <Terminal className="h-3.5 w-3.5" />
+                Poste local natif
               </button>
             </div>
-            <pre className="mt-3 overflow-x-auto rounded-md border border-zinc-200 bg-zinc-50 p-3.5 font-mono text-xs text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
-              {snippets.mcpJson}
-            </pre>
-          </section>
+          </div>
+
+          {configEnv === 'docker' ? (
+            <DockerMcpConfigSection
+              project={selectedProject}
+              copiedKey={copiedKey}
+              onCopy={(key, text) => void handleCopy(key, text)}
+            />
+          ) : (
+            /* MCP JSON Config (Native Local) */
+            <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Terminal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                  <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                    1. Configuration serveur MCP local (Claude Code / Cursor / Windsurf)
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy('mcpJson', snippets.mcpJson)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                >
+                  {copiedKey === 'mcpJson' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  Copier
+                </button>
+              </div>
+              <pre className="mt-3 overflow-x-auto rounded-md border border-zinc-200 bg-zinc-50 p-3.5 font-mono text-xs text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+                {snippets.mcpJson}
+              </pre>
+            </section>
+          )}
 
           {/* CLAUDE.md / .cursorrules */}
           <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">

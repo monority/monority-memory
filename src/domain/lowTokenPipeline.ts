@@ -571,3 +571,72 @@ Statut: Proposée
 
   return { claudeMd, mcpJson, markdownTemplate };
 }
+
+export function buildDockerMcpSnippets(project: Project | null, port = 3300) {
+  const safePort = Number.isInteger(port) && port > 0 && port < 65536 ? port : 3300;
+  const mcpUrl = `http://host.docker.internal:${safePort}/api/mcp`;
+  const projectRef = project ? project.id : '<PROJECT_ID>';
+
+  const hostEnv = `# Sur votre PC Windows (fichier .env à la racine de monomory)
+MONORITY_MCP_TOKEN=remplacez-par-un-jeton-long-aleatoire
+MONOMORY_PORT=${safePort}
+
+# Démarrer l'app locale (écoute strictement sur 127.0.0.1:${safePort})
+npm run app`;
+
+  const dockerCompose = `# Extrait docker-compose.yml de votre conteneur IA / CLI
+services:
+  ai-cli:
+    image: node:22-slim # ou votre image Claude Code / Codex / DevContainer
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - MONOMORY_MCP_URL=${mcpUrl}
+      - MONOMORY_MCP_TOKEN=\${MONORITY_MCP_TOKEN}
+    volumes:
+      - /chemin/vers/monority-memory/scripts/monomory-docker-mcp-bridge.mjs:/usr/local/bin/monomory-mcp-bridge.mjs:ro`;
+
+  const stdioCliConfig = JSON.stringify(
+    {
+      mcpServers: {
+        monomory: {
+          command: 'node',
+          args: ['/usr/local/bin/monomory-mcp-bridge.mjs'],
+          env: {
+            MONOMORY_MCP_URL: mcpUrl,
+            MONOMORY_MCP_TOKEN: '${MONOMORY_MCP_TOKEN}',
+          },
+        },
+      },
+    },
+    null,
+    2,
+  );
+
+  const checkCommand = `# Test rapide depuis l'intérieur du conteneur Docker
+node /usr/local/bin/monomory-mcp-bridge.mjs --check`;
+
+  const httpDirectCurl = `# Appel MCP HTTP direct depuis le conteneur (sans proxy stdio)
+curl -sS -X POST "${mcpUrl}" \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer \${MONOMORY_MCP_TOKEN}" \\
+  -d '${JSON.stringify({
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'tools/call',
+    params: {
+      name: 'get_project_brief',
+      arguments: { project_id: projectRef, max_tokens: 500 },
+    },
+  })}'`;
+
+  return {
+    mcpUrl,
+    hostEnv,
+    dockerCompose,
+    stdioCliConfig,
+    checkCommand,
+    httpDirectCurl,
+  };
+}
+

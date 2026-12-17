@@ -108,6 +108,11 @@ function isLoopbackHost(hostname: string): boolean {
   return normalized === 'localhost' || normalized === '127.0.0.1' || normalized === '::1';
 }
 
+function isDockerBridgeHost(hostname: string): boolean {
+  const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  return normalized === 'host.docker.internal' || normalized === 'gateway.docker.internal';
+}
+
 function parseHostHeader(rawHost: string | undefined): { host: string; hostname: string } | null {
   if (!rawHost || typeof rawHost !== 'string') return null;
   const trimmed = rawHost.trim().toLowerCase();
@@ -125,18 +130,24 @@ function parseHostHeader(rawHost: string | undefined): { host: string; hostname:
 export interface LocalOriginGuardOptions {
   isAiStudioSandbox: boolean;
   jsonRpc?: boolean;
+  /**
+   * Optional dynamic predicate enabling Docker host bridge access (host.docker.internal)
+   * strictly when server-side bearer authentication (MONORITY_MCP_TOKEN) is active.
+   */
+  allowDockerHost?: () => boolean;
 }
 
 /**
  * Protects local persistence (/api/local/*) and MCP (/api/mcp) endpoints against
  * cross-site browser requests and local DNS rebinding.
- * - Rejects invalid or non-loopback Host headers in local mode.
- * - Rejects cross-site Sec-Fetch-Site headers.
- * - When Origin is present, verifies it matches the target Host (or loopback in local mode).
- * - Allows non-browser local clients (CLI, MCP agents) that omit Origin when Host is valid.
+ * - Rejects invalid or non-loopback Host headers in local mode, except host.docker.internal
+ *   when explicitly enabled via allowDockerHost() (with mandatory Bearer token on /api/mcp).
+ * - Rejects cross-site Sec-Fetch-Site headers and browser Origins on Docker bridge requests.
+ * - When Origin is present on loopback, verifies it matches the target Host (same port).
+ * - Allows non-browser local/Docker CLI clients that omit Origin when Host is valid.
  */
 export function createLocalOriginGuard(options: LocalOriginGuardOptions): RequestHandler {
-  const { isAiStudioSandbox, jsonRpc = false } = options;
+  const { isAiStudioSandbox, jsonRpc = false, allowDockerHost } = options;
 
   const reject = (req: Request, res: Response, message: string) => {
     if (jsonRpc) {
@@ -170,9 +181,22 @@ export function createLocalOriginGuard(options: LocalOriginGuardOptions): Reques
       return;
     }
 
+    const dockerHost = isDockerBridgeHost(parsedHost.hostname);
+
     if (!isAiStudioSandbox && !isLoopbackHost(parsedHost.hostname)) {
-      reject(req, res, 'Accès restreint à localhost (127.0.0.1) uniquement.');
-      return;
+      if (dockerHost) {
+        if (!allowDockerHost?.()) {
+          reject(
+            req,
+            res,
+            'Accès Docker (host.docker.internal) refusé : configurez MONORITY_MCP_TOKEN sur le serveur hôte.',
+          );
+          return;
+        }
+      } else {
+        reject(req, res, 'Accès restreint à localhost (127.0.0.1) uniquement.');
+        return;
+      }
     }
 
     const secFetchSite = req.headers['sec-fetch-site'];
@@ -183,6 +207,12 @@ export function createLocalOriginGuard(options: LocalOriginGuardOptions): Reques
 
     const originHeader = req.headers.origin;
     if (typeof originHeader === 'string' && originHeader.trim() !== '') {
+      // Docker bridge host is strictly for non-browser CLI/MCP agents — never allow browser Origins
+      if (dockerHost) {
+        reject(req, res, 'Requêtes navigateur refusées sur le pont MCP Docker.');
+        return;
+      }
+
       let originUrl: URL;
       try {
         originUrl = new URL(originHeader);

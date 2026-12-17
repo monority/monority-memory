@@ -22,8 +22,13 @@ export function createLocalMcpRouter(options: LocalMcpRouterOptions): Router {
   const { isAiStudioSandbox, runtimeMode } = options;
   const router = express.Router();
 
+  const isMcpTokenConfigured = () => Boolean(process.env.MONORITY_MCP_TOKEN?.trim());
   const localOriginGuard = createLocalOriginGuard({ isAiStudioSandbox });
-  const mcpOriginGuard = createLocalOriginGuard({ isAiStudioSandbox, jsonRpc: true });
+  const mcpOriginGuard = createLocalOriginGuard({
+    isAiStudioSandbox,
+    jsonRpc: true,
+    allowDockerHost: isMcpTokenConfigured,
+  });
   const localEventHub = createLocalEventHub();
 
   // Health & service availability endpoint (never exposes secrets)
@@ -38,6 +43,7 @@ export function createLocalMcpRouter(options: LocalMcpRouterOptions): Router {
       ai_configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
       cloud_sync_configured: isNeonConfigured(),
       mcp_ready: true,
+      docker_mcp_ready: isMcpTokenConfigured(),
       sse_clients: localEventHub.getClientCount(),
       local_store_mtime: runtimeMode === 'local-app' ? getLocalStoreMtimeMs() : 0,
     });
