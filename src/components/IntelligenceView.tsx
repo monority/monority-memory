@@ -16,6 +16,14 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { Callout } from '@monority/ui/callout';
+import { Card } from '@monority/ui/card';
+import { IconButton } from '@monority/ui/icon-button';
+import { Select } from '@monority/ui/select';
+import { Skeleton } from '@monority/ui/skeleton';
+import { Text } from '@monority/ui/text';
+import { Title } from '@monority/ui/title';
 import type { LinkableEntityType } from '../domain/store';
 import {
   cmdCreateOpenQuestion,
@@ -293,58 +301,72 @@ export function IntelligenceView({
     const meta = entityLookup.get(id);
     const Icon = ENTITY_TYPE_ICONS[type];
     return (
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
+        tone="accent"
         onClick={() => onNavigateTab(tabForEntityType(type), id)}
-        className="inline-flex max-w-full items-center gap-1.5 text-left text-xs font-medium text-indigo-700 hover:underline dark:text-indigo-300"
+        iconLeading={<Icon className="h-3.5 w-3.5 shrink-0" />}
+        className="h-auto max-w-full justify-start px-1.5 py-0.5 text-left text-xs"
       >
-        <Icon className="h-3.5 w-3.5 shrink-0 opacity-75" />
         <span className="truncate">{meta?.label ?? id.slice(0, 8)}</span>
-      </button>
+      </Button>
     );
   };
+
+  const entitySelectOptions = [
+    { value: '', label: 'Choisir un élément…' },
+    ...entityOptions.map((opt) => ({
+      value: `${opt.type}::${opt.id}`,
+      label: `[${ENTITY_TYPE_LABELS[opt.type]}] ${opt.label}`,
+    })),
+  ];
 
   return (
     <div className="space-y-8">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+          <Title as="h1" size="lg">
             Analyse de cohérence & Relations
-          </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          </Title>
+          <Text as="p" size="sm" tone="muted" className="mt-1">
             Reliez vos décisions, repères, documents et questions ouvertes, et détectez à la demande les contradictions ou éléments devenus obsolètes.
-          </p>
+          </Text>
         </div>
 
         {!isArchived && (
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="primary"
             disabled={auditLoading || !aiEnabled || entityOptions.length < 2}
             onClick={() => void handleRunAudit()}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-indigo-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
+            iconLeading={
+              auditLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )
+            }
           >
-            {auditLoading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Sparkles className="h-3.5 w-3.5" />
-            )}
             {auditLoading ? 'Audit en cours…' : 'Lancer un audit de cohérence'}
-          </button>
+          </Button>
         )}
       </div>
 
       {/* Section 1: Coherence Audit (AI on-demand, strictly human-validated) */}
-      <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
+      <Card padding="none">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--mr-border-subtle)]">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+            <Sparkles className="h-4 w-4 text-[var(--mr-accent-text)]" />
+            <Title as="h2" size="sm">
               Audit de cohérence IA
-            </h2>
+            </Title>
           </div>
           {auditResult && (
-            <div className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+            <div className="font-mono text-xs tabular-nums text-[var(--mr-text-secondary)]">
               {auditResult.model} · {formatDateTime(auditResult.generated_at)} · {auditResult.latency_ms} ms
             </div>
           )}
@@ -352,99 +374,108 @@ export function IntelligenceView({
 
         <div className="p-5">
           {!aiEnabled && (
-            <div className="flex items-start gap-2.5 text-xs text-zinc-600 dark:text-zinc-400">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-              <span>
-                L’assistance IA est désactivée (mode hors ligne). Vous pouvez gérer toutes vos relations manuellement ci-dessous ou réactiver l’IA dans <strong>Paramètres</strong> pour lancer un audit automatique.
-              </span>
-            </div>
+            <Callout
+              tone="warning"
+              size="sm"
+              icon={<AlertCircle className="h-4 w-4" />}
+              description={
+                <>
+                  L’assistance IA est désactivée (mode hors ligne). Vous pouvez gérer toutes vos relations manuellement ci-dessous ou réactiver l’IA dans <strong>Paramètres</strong> pour lancer un audit automatique.
+                </>
+              }
+            />
           )}
 
           {aiEnabled && entityOptions.length < 2 && (
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <Text size="xs" tone="muted">
               Ajoutez au moins deux éléments (décisions, connaissances, questions ou documents) dans ce projet pour lancer un audit de cohérence.
-            </p>
+            </Text>
           )}
 
           {auditError && (
-            <div className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50/60 px-3.5 py-2.5 text-xs text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/30 dark:text-rose-300">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{auditError}</span>
-            </div>
+            <Callout
+              tone="danger"
+              size="sm"
+              icon={<AlertCircle className="h-4 w-4" />}
+              description={auditError}
+            />
           )}
 
           {auditLoading && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600" />
+              <div className="flex items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--mr-accent-text)]" />
                 Analyse croisée de {entityOptions.length} éléments du projet (contradictions, obsolescence et liens manquants)…
               </div>
               <div className="space-y-2">
-                {[1, 2, 3].map((n) => (
-                  <div key={n} className="h-12 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-800/70" />
-                ))}
+                <Skeleton height={48} />
+                <Skeleton height={48} />
+                <Skeleton height={48} />
               </div>
             </div>
           )}
 
           {aiEnabled && entityOptions.length >= 2 && !auditLoading && !auditResult && !auditError && (
-            <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-              L’audit croise les <span className="font-mono tabular-nums font-medium text-zinc-900 dark:text-zinc-100">{entityOptions.length}</span> éléments actifs de ce projet pour repérer d’éventuelles contradictions, signaler des repères potentiellement obsolètes et suggérer des liens manquants. <strong>Aucune modification n’est appliquée sans votre clic explicite.</strong>
-            </p>
+            <Text as="p" size="xs" tone="muted" className="leading-relaxed">
+              L’audit croise les <span className="font-mono font-medium tabular-nums text-[var(--mr-text-primary)]">{entityOptions.length}</span> éléments actifs de ce projet pour repérer d’éventuelles contradictions, signaler des repères potentiellement obsolètes et suggérer des liens manquants. <Text.Strong>Aucune modification n’est appliquée sans votre clic explicite.</Text.Strong>
+            </Text>
           )}
 
           {!auditLoading && auditResult && (
             <div className="space-y-6">
               {/* Summary Strip */}
-              <div className="grid grid-cols-3 gap-4 border-b border-zinc-100 pb-4 dark:border-zinc-800">
+              <div className="grid grid-cols-3 gap-4 pb-4 border-b border-[var(--mr-border-subtle)]">
                 <div>
-                  <div className="font-mono text-lg font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
+                  <div className="font-mono text-lg font-semibold tabular-nums text-[var(--mr-text-primary)]">
                     {visibleContradictions.length}
                   </div>
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Contradiction(s) à examiner</div>
+                  <Text size="xs" tone="muted">Contradiction(s) à examiner</Text>
                 </div>
                 <div>
-                  <div className="font-mono text-lg font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
+                  <div className="font-mono text-lg font-semibold tabular-nums text-[var(--mr-text-primary)]">
                     {visibleObsolescence.length}
                   </div>
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Alerte(s) d’obsolescence</div>
+                  <Text size="xs" tone="muted">Alerte(s) d’obsolescence</Text>
                 </div>
                 <div>
-                  <div className="font-mono text-lg font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
+                  <div className="font-mono text-lg font-semibold tabular-nums text-[var(--mr-text-primary)]">
                     {visibleSuggestedRels.length}
                   </div>
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400">Lien(s) suggéré(s)</div>
+                  <Text size="xs" tone="muted">Lien(s) suggéré(s)</Text>
                 </div>
               </div>
 
               {visibleContradictions.length === 0 &&
                 visibleObsolescence.length === 0 &&
                 visibleSuggestedRels.length === 0 && (
-                  <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
-                    <Check className="h-4 w-4 shrink-0" />
-                    <span>Aucun point en attente : la mémoire active de ce projet est cohérente.</span>
-                  </div>
+                  <Callout
+                    tone="success"
+                    size="sm"
+                    icon={<Check className="h-4 w-4" />}
+                    description="Aucun point en attente : la mémoire active de ce projet est cohérente."
+                  />
                 )}
 
               {/* 1. Contradictions */}
               {visibleContradictions.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-rose-700 dark:text-rose-400">
+                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--mr-danger-text)]">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     Contradictions ou tensions détectées ({visibleContradictions.length})
                   </h3>
                   <div className="space-y-3">
                     {visibleContradictions.map((c) => (
-                      <div
+                      <Card
                         key={c.id}
-                        className="space-y-3 rounded-lg border border-dashed border-amber-300 bg-amber-50/25 p-4 dark:border-amber-700/70 dark:bg-amber-950/15"
+                        padding="sm"
+                        className="space-y-3 border-dashed border-[var(--mr-warning-border)] bg-[var(--mr-warning-subtle)]"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mr-text-secondary)]">
                           <span
                             className={`font-medium ${
                               c.severity === 'high'
-                                ? 'text-rose-700 dark:text-rose-400'
-                                : 'text-amber-700 dark:text-amber-400'
+                                ? 'text-[var(--mr-danger-text)]'
+                                : 'text-[var(--mr-warning-text)]'
                             }`}
                           >
                             {c.severity === 'high' ? 'Tension élevée' : 'Point de vigilance'}
@@ -453,49 +484,50 @@ export function IntelligenceView({
                         </div>
 
                         <div className="grid gap-2 sm:grid-cols-2">
-                          <div className="rounded-md border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
-                            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          <Card padding="sm" variant="default">
+                            <div className="text-[11px] text-[var(--mr-text-secondary)]">
                               {ENTITY_TYPE_LABELS[c.entity_a_type]}
                             </div>
                             <div className="mt-0.5">{renderEntityButton(c.entity_a_type, c.entity_a_id)}</div>
-                          </div>
-                          <div className="rounded-md border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
-                            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          </Card>
+                          <Card padding="sm" variant="default">
+                            <div className="text-[11px] text-[var(--mr-text-secondary)]">
                               {ENTITY_TYPE_LABELS[c.entity_b_type]}
                             </div>
                             <div className="mt-0.5">{renderEntityButton(c.entity_b_type, c.entity_b_id)}</div>
-                          </div>
+                          </Card>
                         </div>
 
-                        <p className="text-xs leading-relaxed text-zinc-800 dark:text-zinc-200">
+                        <Text as="p" size="xs" className="leading-relaxed">
                           {c.explanation}
-                        </p>
-                        <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                          <span className="font-medium text-zinc-800 dark:text-zinc-200">Piste :</span>{' '}
-                          {c.recommended_action}
-                        </p>
+                        </Text>
+                        <Text as="p" size="xs" tone="muted">
+                          <Text.Strong>Piste :</Text.Strong> {c.recommended_action}
+                        </Text>
 
                         <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-                          <button
+                          <Button
                             type="button"
+                            size="sm"
+                            variant="ghost"
                             onClick={() => dismissItem(c.id)}
-                            className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                            iconLeading={<X className="h-3.5 w-3.5" />}
                           >
-                            <X className="h-3.5 w-3.5" />
                             Ignorer
-                          </button>
+                          </Button>
                           {!isArchived && (
-                            <button
+                            <Button
                               type="button"
+                              size="sm"
+                              variant="primary"
                               onClick={() => handleCreateArbitrationQuestion(c)}
-                              className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+                              iconLeading={<HelpCircle className="h-3.5 w-3.5" />}
                             >
-                              <HelpCircle className="h-3.5 w-3.5" />
                               Créer une question d’arbitrage
-                            </button>
+                            </Button>
                           )}
                         </div>
-                      </div>
+                      </Card>
                     ))}
                   </div>
                 </div>
@@ -504,56 +536,55 @@ export function IntelligenceView({
               {/* 2. Obsolescence Alerts */}
               {visibleObsolescence.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--mr-warning-text)]">
                     <Clock className="h-3.5 w-3.5" />
                     Éléments potentiellement obsolètes ({visibleObsolescence.length})
                   </h3>
                   <div className="space-y-2.5">
                     {visibleObsolescence.map((obs) => (
-                      <div
+                      <Card
                         key={obs.id}
-                        className="flex flex-col justify-between gap-3 rounded-lg border border-dashed border-amber-300 bg-amber-50/20 p-4 sm:flex-row sm:items-center dark:border-amber-700/70 dark:bg-amber-950/10"
+                        padding="sm"
+                        className="flex flex-col justify-between gap-3 border-dashed border-[var(--mr-warning-border)] bg-[var(--mr-warning-subtle)] sm:flex-row sm:items-center"
                       >
                         <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
                             <span>{ENTITY_TYPE_LABELS[obs.entity_type]}</span>
                             <span>·</span>
                             {renderEntityButton(obs.entity_type, obs.entity_id)}
                           </div>
-                          <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+                          <Text as="p" size="xs" tone="muted" className="leading-relaxed">
                             {obs.reason}
-                          </p>
+                          </Text>
                         </div>
 
                         <div className="flex shrink-0 flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => dismissItem(obs.id)}
-                            className="rounded-md px-2.5 py-1.5 text-xs text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                          >
+                          <Button type="button" size="sm" variant="ghost" onClick={() => dismissItem(obs.id)}>
                             Ignorer
-                          </button>
+                          </Button>
                           {!isArchived && obs.entity_type === 'knowledge_item' && (
-                            <button
+                            <Button
                               type="button"
+                              size="sm"
+                              variant="outline"
                               onClick={() => handleMarkObsolescenceHistorical(obs)}
-                              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                             >
                               Passer en Historique
-                            </button>
+                            </Button>
                           )}
                           {obs.entity_type === 'decision' && (
-                            <button
+                            <Button
                               type="button"
+                              size="sm"
+                              variant="outline"
                               onClick={() => onNavigateTab('decisions', obs.entity_id)}
-                              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                              iconTrailing={<ArrowRight className="h-3.5 w-3.5" />}
                             >
                               Ouvrir pour remplacer
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </button>
+                            </Button>
                           )}
                         </div>
-                      </div>
+                      </Card>
                     ))}
                   </div>
                 </div>
@@ -562,49 +593,48 @@ export function IntelligenceView({
               {/* 3. Suggested Missing Relations */}
               {visibleSuggestedRels.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--mr-accent-text)]">
                     <GitFork className="h-3.5 w-3.5" />
                     Relations suggérées ({visibleSuggestedRels.length})
                   </h3>
                   <div className="space-y-2.5">
                     {visibleSuggestedRels.map((rel) => (
-                      <div
+                      <Card
                         key={rel.id}
-                        className="flex flex-col justify-between gap-3 rounded-lg border border-dashed border-amber-300 bg-amber-50/20 p-4 sm:flex-row sm:items-center dark:border-amber-700/70 dark:bg-amber-950/10"
+                        padding="sm"
+                        className="flex flex-col justify-between gap-3 border-dashed border-[var(--mr-warning-border)] bg-[var(--mr-warning-subtle)] sm:flex-row sm:items-center"
                       >
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2 text-xs">
                             {renderEntityButton(rel.from_type, rel.from_id)}
-                            <span className="font-mono text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                            <span className="font-mono text-[11px] font-medium text-[var(--mr-text-secondary)]">
                               — {RELATION_TYPE_LABELS[rel.relation_type]} →
                             </span>
                             {renderEntityButton(rel.to_type, rel.to_id)}
                           </div>
-                          <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                          <Text as="p" size="xs" tone="muted" className="leading-relaxed">
                             {rel.rationale}
-                          </p>
+                          </Text>
                         </div>
 
                         <div className="flex shrink-0 items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => dismissItem(rel.id)}
-                            className="rounded-md px-2.5 py-1.5 text-xs text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                          >
+                          <Button type="button" size="sm" variant="ghost" onClick={() => dismissItem(rel.id)}>
                             Rejeter
-                          </button>
+                          </Button>
                           {!isArchived && (
-                            <button
+                            <Button
                               type="button"
+                              size="sm"
+                              variant="primary"
+                              tone="success"
                               onClick={() => handleAcceptSuggestedRelation(rel)}
-                              className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                              iconLeading={<Check className="h-3.5 w-3.5" />}
                             >
-                              <Check className="h-3.5 w-3.5" />
                               Créer le lien
-                            </button>
+                            </Button>
                           )}
                         </div>
-                      </div>
+                      </Card>
                     ))}
                   </div>
                 </div>
@@ -612,114 +642,95 @@ export function IntelligenceView({
             </div>
           )}
         </div>
-      </section>
+      </Card>
 
       {/* Section 2: Active Project Relations Registry (100% Local & Offline) */}
-      <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
+      <Card padding="none">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--mr-border-subtle)]">
           <div className="flex items-center gap-2">
-            <GitFork className="h-4 w-4 text-zinc-500" />
-            <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+            <GitFork className="h-4 w-4 text-[var(--mr-text-secondary)]" />
+            <Title as="h2" size="sm">
               Registre des relations ({projectRelations.length})
-            </h2>
+            </Title>
           </div>
 
           {!isArchived && entityOptions.length >= 2 && (
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="outline"
               onClick={() => setShowAddRelation((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              iconLeading={<Plus className="h-3.5 w-3.5" />}
             >
-              <Plus className="h-3.5 w-3.5" />
               Ajouter un lien manuel
-            </button>
+            </Button>
           )}
         </div>
 
         {showAddRelation && (
           <form
             onSubmit={handleManualRelationSubmit}
-            className="grid gap-3 border-b border-zinc-200 bg-zinc-50/70 p-5 sm:grid-cols-12 dark:border-zinc-800 dark:bg-zinc-950/40"
+            className="grid gap-3 bg-[var(--mr-bg-sunken)] p-5 sm:grid-cols-12 border-b border-[var(--mr-border-subtle)]"
           >
             <div className="sm:col-span-5">
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Élément source
-              </label>
-              <select
+              <Select
+                label="Élément source"
+                size="sm"
                 required
                 value={fromKey}
                 onChange={(e) => setFromKey(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2.5 py-2 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-              >
-                <option value="">Choisir un élément…</option>
-                {entityOptions.map((opt) => (
-                  <option key={`${opt.type}::${opt.id}`} value={`${opt.type}::${opt.id}`}>
-                    [{ENTITY_TYPE_LABELS[opt.type]}] {opt.label}
-                  </option>
-                ))}
-              </select>
+                options={entitySelectOptions}
+              />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Relation
-              </label>
-              <select
+              <Select
+                label="Relation"
+                size="sm"
                 value={relType}
                 onChange={(e) => setRelType(e.target.value as RelationType)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2.5 py-2 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-              >
-                {RELATION_TYPES_LIST.map((rt) => (
-                  <option key={rt} value={rt}>
-                    {RELATION_TYPE_LABELS[rt]}
-                  </option>
-                ))}
-              </select>
+                options={RELATION_TYPES_LIST.map((rt) => ({
+                  value: rt,
+                  label: RELATION_TYPE_LABELS[rt],
+                }))}
+              />
             </div>
 
             <div className="sm:col-span-5">
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Élément cible
-              </label>
-              <select
+              <Select
+                label="Élément cible"
+                size="sm"
                 required
                 value={toKey}
                 onChange={(e) => setToKey(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2.5 py-2 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-              >
-                <option value="">Choisir un élément…</option>
-                {entityOptions.map((opt) => (
-                  <option key={`${opt.type}::${opt.id}`} value={`${opt.type}::${opt.id}`}>
-                    [{ENTITY_TYPE_LABELS[opt.type]}] {opt.label}
-                  </option>
-                ))}
-              </select>
+                options={entitySelectOptions}
+              />
             </div>
 
             <div className="flex justify-end gap-2 sm:col-span-12">
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="ghost"
                 onClick={() => setShowAddRelation(false)}
-                className="rounded-md px-3 py-1.5 text-xs text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
               >
                 Annuler
-              </button>
-              <button
-                type="submit"
-                className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
-              >
+              </Button>
+              <Button type="submit" size="sm" variant="primary">
                 Enregistrer la relation
-              </button>
+              </Button>
             </div>
           </form>
         )}
 
         {projectRelations.length === 0 ? (
-          <div className="px-5 py-8 text-center text-xs text-zinc-500 dark:text-zinc-400">
-            Aucune relation enregistrée dans ce projet pour l’instant. Ajoutez un lien manuel ou lancez l’audit de cohérence pour découvrir les liens structurants.
+          <div className="px-5 py-8 text-center">
+            <Text size="xs" tone="muted">
+              Aucune relation enregistrée dans ce projet pour l’instant. Ajoutez un lien manuel ou lancez l’audit de cohérence pour découvrir les liens structurants.
+            </Text>
           </div>
         ) : (
-          <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          <ul className="divide-y divide-[var(--mr-border-subtle)]">
             {projectRelations.map((rel) => {
               const fromType = rel.from_type as LinkableEntityType;
               const toType = rel.to_type as LinkableEntityType;
@@ -734,34 +745,33 @@ export function IntelligenceView({
                     {validFrom ? (
                       renderEntityButton(fromType, rel.from_id)
                     ) : (
-                      <span className="text-zinc-500">{rel.from_id.slice(0, 8)}</span>
+                      <span className="text-[var(--mr-text-secondary)]">{rel.from_id.slice(0, 8)}</span>
                     )}
-                    <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                    <span className="font-mono text-[11px] text-[var(--mr-text-secondary)]">
                       — {RELATION_TYPE_LABELS[rel.type]} →
                     </span>
                     {validTo ? (
                       renderEntityButton(toType, rel.to_id)
                     ) : (
-                      <span className="text-zinc-500">{rel.to_id.slice(0, 8)}</span>
+                      <span className="text-[var(--mr-text-secondary)]">{rel.to_id.slice(0, 8)}</span>
                     )}
                   </div>
                   {!isArchived && (
-                    <button
-                      type="button"
+                    <IconButton
+                      label="Retirer cette relation"
+                      size="sm"
+                      tone="danger"
                       onClick={() => handleRemoveRelation(rel.id)}
-                      className="rounded-md p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-rose-600 dark:hover:bg-zinc-800 dark:hover:text-rose-400"
-                      title="Retirer cette relation"
-                      aria-label="Retirer cette relation"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    </IconButton>
                   )}
                 </li>
               );
             })}
           </ul>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

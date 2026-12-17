@@ -1,9 +1,46 @@
+import React, { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
+import { ThemeProvider } from '@monority/ui';
+import { useTheme } from '@monority/ui/hooks';
 import App from './App.tsx';
 import './index.css';
 
-// Register PWA service worker for offline shell caching and automatic updates
-registerSW({ immediate: true });
+// Register PWA service worker only in production; in dev, clear any stale SW
+// so cached pre-bundled chunks can never cause duplicate React instances.
+if (import.meta.env.PROD) {
+  registerSW({ immediate: true });
+} else if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((regs) => {
+    regs.forEach((reg) => void reg.unregister());
+  });
+}
 
-createRoot(document.getElementById('root')!).render(<App />);
+function ThemeBridge({ children }: { children: React.ReactNode }) {
+  const { resolvedTheme, setTheme } = useTheme();
+
+  useEffect(() => {
+    if (resolvedTheme !== 'light' && resolvedTheme !== 'dark') {
+      setTheme(resolvedTheme === 'sand' ? 'light' : 'dark');
+      return;
+    }
+    document.documentElement.classList.toggle('dark', resolvedTheme === 'dark');
+    document.documentElement.style.colorScheme = resolvedTheme;
+  }, [resolvedTheme, setTheme]);
+
+  return <>{children}</>;
+}
+
+createRoot(document.getElementById('root')!).render(
+  <ThemeProvider
+    defaultFont="jakarta"
+    defaultDepth="flat"
+    defaultBorder="subtle"
+    defaultRadius="compact"
+    defaultDensity="default"
+  >
+    <ThemeBridge>
+      <App />
+    </ThemeBridge>
+  </ThemeProvider>,
+);

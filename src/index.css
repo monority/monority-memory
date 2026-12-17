@@ -1,35 +1,20 @@
-@import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
+@layer theme, base, mr, components, utilities;
 
-@theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-}
+@import "tailwindcss";
+@import "@monority/ui/styles.css" layer(mr);
+@import "@monority/ui/fonts/jakarta.css";
+@import "@monority/ui/fonts/mono.css";
 
 @layer base {
   html {
-    font-family: var(--font-sans);
+    font-family: var(--mr-font-family-sans);
     scroll-behavior: smooth;
   }
 
-  h1, h2, h3, h4 {
-    font-family: var(--font-display);
-    text-wrap: balance;
+  body {
+    background-color: var(--mr-bg-canvas);
+    color: var(--mr-text-primary);
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
-  }
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
 }
 
 .no-scrollbar {
@@ -44,4 +29,3 @@
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-

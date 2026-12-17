@@ -10,6 +10,11 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { IconButton } from '@monority/ui/icon-button';
+import { Kbd } from '@monority/ui/kbd';
+import { Stack } from '@monority/ui/stack';
+import { Text } from '@monority/ui/text';
 import type { Project } from '../domain/types';
 import { MonomoryMark } from './MonomoryMark';
 
@@ -56,243 +61,244 @@ export const AppSidebar: React.FC<AppSidebarProps> = React.memo(
     onReturnToLanding,
   }) => {
     return (
-      <div className="flex h-full flex-col">
+      <div className="flex h-full flex-col bg-[var(--mr-bg-surface)] text-[var(--mr-text-primary)]">
         {/* Brand Header */}
-        <div className="flex h-13 items-center justify-between border-b border-zinc-200 px-4 dark:border-zinc-800">
+        <div className="flex h-13 items-center justify-between px-4 border-b border-[var(--mr-border-subtle)]">
           {runtimeMode === 'local-app' ? (
-            <div className="flex items-center gap-2.5 text-left">
-              <MonomoryMark className="h-6 w-6 shrink-0" />
+            <Stack direction="horizontal" align="center" gap="sm">
+              <MonomoryMark size={24} tokenThemed />
               <div className="leading-none">
-                <div className="font-display text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+                <Text.Strong size="sm" as="div">
                   monomory
-                </div>
-                <div className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                  App locale
-                </div>
+                </Text.Strong>
+                <Text size="xs" tone="muted" as="div">
+                  Application locale
+                </Text>
               </div>
-            </div>
+            </Stack>
           ) : (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => {
                 onCloseMobile();
                 onReturnToLanding();
               }}
-              className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-80"
               title="Retour à la page de présentation"
+              className="h-auto px-1 py-1 text-left"
             >
-              <MonomoryMark className="h-6 w-6 shrink-0" />
-              <div className="leading-none">
-                <div className="font-display text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-                  monomory
+              <Stack direction="horizontal" align="center" gap="sm">
+                <MonomoryMark size={24} tokenThemed />
+                <div className="leading-none">
+                  <Text.Strong size="sm" as="div">
+                    monomory
+                  </Text.Strong>
+                  <Text size="xs" tone="muted" as="div">
+                    Retour au site
+                  </Text>
                 </div>
-                <div className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                  Retour au site
-                </div>
-              </div>
-            </button>
+              </Stack>
+            </Button>
           )}
-          <button
-            type="button"
+          <IconButton
+            label="Fermer le menu"
+            size="sm"
+            tone="neutral"
             onClick={onCloseMobile}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 lg:hidden dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-            aria-label="Fermer le menu"
+            className="lg:hidden"
           >
-            <X className="h-5 w-5" />
-          </button>
+            <X className="h-4 w-4" />
+          </IconButton>
         </div>
 
         {/* Workspace Navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Navigation principale">
-          <div className="space-y-0.5">
-            <button
+          <Stack gap="xs">
+            <Button
               type="button"
+              fullWidth
+              size="sm"
+              variant={section === 'inbox' ? 'subtle' : 'ghost'}
+              tone={section === 'inbox' ? 'accent' : 'neutral'}
               onClick={() => {
                 onSelectSection('inbox');
                 onCloseMobile();
               }}
-              className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
-                section === 'inbox'
-                  ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                  : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800/70'
-              }`}
+              iconLeading={<Inbox className="h-4 w-4 shrink-0" />}
+              className="justify-between"
             >
-              <span className="flex items-center gap-2.5">
-                <Inbox className="h-4 w-4 shrink-0" />
-                <span>Inbox</span>
-              </span>
+              <span className="flex-1 text-left">Boîte de réception</span>
               {inboxCount > 0 && (
-                <span className="font-mono text-xs tabular-nums text-amber-700 dark:text-amber-400">
+                <Text as="span" size="xs" tone="warning" className="font-mono tabular-nums">
                   {inboxCount}
-                </span>
+                </Text>
               )}
-            </button>
+            </Button>
 
             {showProposalsNav && (
-              <button
+              <Button
                 type="button"
+                fullWidth
+                size="sm"
+                variant={section === 'proposals' ? 'subtle' : 'ghost'}
+                tone={section === 'proposals' ? 'accent' : 'neutral'}
                 onClick={() => {
                   onSelectSection('proposals');
                   onCloseMobile();
                 }}
-                className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
-                  section === 'proposals'
-                    ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                    : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800/70'
-                }`}
+                iconLeading={<Sparkles className="h-4 w-4 shrink-0" />}
+                className="justify-between"
               >
-                <span className="flex items-center gap-2.5">
-                  <Sparkles className="h-4 w-4 shrink-0" />
-                  <span>Propositions IA</span>
-                </span>
+                <span className="flex-1 text-left">Propositions IA</span>
                 {pendingProposalsCount > 0 && (
-                  <span className="font-mono text-xs tabular-nums text-amber-700 dark:text-amber-400">
+                  <Text as="span" size="xs" tone="warning" className="font-mono tabular-nums">
                     {pendingProposalsCount}
-                  </span>
+                  </Text>
                 )}
-              </button>
+              </Button>
             )}
 
-            <button
+            <Button
               type="button"
+              fullWidth
+              size="sm"
+              variant={section === 'search' ? 'subtle' : 'ghost'}
+              tone={section === 'search' ? 'accent' : 'neutral'}
               onClick={() => {
                 onSelectSection('search');
                 onCloseMobile();
               }}
-              className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
-                section === 'search'
-                  ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                  : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800/70'
-              }`}
+              iconLeading={<Search className="h-4 w-4 shrink-0" />}
+              className="justify-between"
             >
-              <span className="flex items-center gap-2.5">
-                <Search className="h-4 w-4 shrink-0" />
-                <span>Recherche</span>
-              </span>
-              <kbd className="font-mono text-[11px] text-zinc-400">/</kbd>
-            </button>
+              <span className="flex-1 text-left">Recherche</span>
+              <Kbd size="sm">/</Kbd>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              fullWidth
+              size="sm"
+              variant={section === 'pipeline' ? 'subtle' : 'ghost'}
+              tone={section === 'pipeline' ? 'accent' : 'neutral'}
               onClick={() => {
                 onSelectSection('pipeline');
                 onCloseMobile();
               }}
-              className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
-                section === 'pipeline'
-                  ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                  : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800/70'
-              }`}
+              iconLeading={<Plug className="h-4 w-4 shrink-0" />}
+              className="justify-start"
             >
-              <Plug className="h-4 w-4 shrink-0" />
-              <span>Pipeline MCP</span>
-            </button>
+              Pipeline MCP
+            </Button>
 
-            <button
+            <Button
               type="button"
+              fullWidth
+              size="sm"
+              variant={section === 'settings' ? 'subtle' : 'ghost'}
+              tone={section === 'settings' ? 'accent' : 'neutral'}
               onClick={() => {
                 onSelectSection('settings');
                 onCloseMobile();
               }}
-              className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
-                section === 'settings'
-                  ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                  : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800/70'
-              }`}
+              iconLeading={<Settings className="h-4 w-4 shrink-0" />}
+              className="justify-start"
             >
-              <Settings className="h-4 w-4 shrink-0" />
-              <span>Paramètres</span>
-            </button>
-          </div>
+              Paramètres
+            </Button>
+          </Stack>
 
           {/* Projects List */}
-          <div className="mt-7">
-            <div className="flex items-center justify-between px-2.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+          <div className="mt-6">
+            <Stack direction="horizontal" align="center" justify="between" className="px-2">
+              <Text size="xs" tone="muted" as="span">
                 Projets
-              </span>
-              <button
-                type="button"
+              </Text>
+              <IconButton
+                label="Nouveau projet"
+                size="sm"
+                tone="neutral"
                 onClick={() => {
                   onCloseMobile();
                   onOpenNewProject();
                 }}
-                className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-sm text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                title="Nouveau projet"
-                aria-label="Nouveau projet"
               >
                 <Plus className="h-4 w-4" />
-              </button>
-            </div>
+              </IconButton>
+            </Stack>
 
-            <div className="mt-2 space-y-0.5">
+            <Stack gap="xs" className="mt-2">
               {activeProjects.length === 0 ? (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
+                  fullWidth
+                  iconLeading={<Plus className="h-3.5 w-3.5" />}
                   onClick={() => {
                     onCloseMobile();
                     onOpenNewProject();
                   }}
-                  className="w-full rounded-md border border-dashed border-zinc-300 px-3 py-2.5 text-left text-xs text-zinc-500 hover:border-indigo-400 hover:text-indigo-700 dark:border-zinc-700 dark:text-zinc-400"
                 >
-                  + Créer votre premier projet
-                </button>
+                  Créer votre premier projet
+                </Button>
               ) : (
                 activeProjects.map((proj) => {
                   const selected = section === 'project' && currentProjectId === proj.id;
                   return (
-                    <button
+                    <Button
                       key={proj.id}
                       type="button"
+                      fullWidth
+                      size="sm"
+                      variant={selected ? 'subtle' : 'ghost'}
+                      tone={selected ? 'accent' : 'neutral'}
                       onClick={() => onOpenProject(proj.id)}
-                      className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors ${
-                        selected
-                          ? 'bg-indigo-50 font-medium text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                          : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800/70'
-                      }`}
+                      iconLeading={<Folder className="h-4 w-4 shrink-0" />}
+                      className="justify-start"
                     >
-                      <Folder className="h-4 w-4 shrink-0 opacity-75" />
                       <span className="truncate">{proj.name}</span>
-                    </button>
+                    </Button>
                   );
                 })
               )}
-            </div>
+            </Stack>
 
             {archivedProjects.length > 0 && (
-              <div className="mt-5">
-                <button
+              <div className="mt-4">
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
+                  fullWidth
                   onClick={onToggleArchived}
-                  className="flex w-full items-center justify-between px-2.5 text-xs text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+                  iconLeading={<Archive className="h-3.5 w-3.5" />}
+                  className="justify-between"
                 >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Archive className="h-3.5 w-3.5" />
-                    Archivés ({archivedProjects.length})
-                  </span>
+                  <span className="flex-1 text-left">Archivés ({archivedProjects.length})</span>
                   <span>{showArchivedProjects ? '−' : '+'}</span>
-                </button>
+                </Button>
                 {showArchivedProjects && (
-                  <div className="mt-1.5 space-y-0.5">
+                  <Stack gap="xs" className="mt-1">
                     {archivedProjects.map((proj) => {
                       const selected = section === 'project' && currentProjectId === proj.id;
                       return (
-                        <button
+                        <Button
                           key={proj.id}
                           type="button"
+                          fullWidth
+                          size="sm"
+                          variant={selected ? 'muted' : 'ghost'}
                           onClick={() => onOpenProject(proj.id)}
-                          className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${
-                            selected
-                              ? 'bg-zinc-200 font-medium text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'
-                              : 'text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800/50'
-                          }`}
+                          iconLeading={<Archive className="h-3.5 w-3.5 shrink-0" />}
+                          className="justify-start"
                         >
-                          <Archive className="h-3.5 w-3.5 shrink-0" />
                           <span className="truncate">{proj.name}</span>
-                        </button>
+                        </Button>
                       );
                     })}
-                  </div>
+                  </Stack>
                 )}
               </div>
             )}
@@ -300,22 +306,29 @@ export const AppSidebar: React.FC<AppSidebarProps> = React.memo(
         </nav>
 
         {/* Footer link to Sync / Storage */}
-        <button
-          type="button"
-          onClick={() => {
-            onSelectSection('settings');
-            onCloseMobile();
-          }}
-          className="w-full border-t border-zinc-200 px-4 py-3 text-left text-[11px] text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800/50 dark:hover:text-zinc-200"
-        >
-          {!isOnline
-            ? 'Hors ligne · Mémoire locale active'
-            : cloudUserEmail
-              ? `Cloud · ${cloudUserEmail}`
-              : runtimeMode === 'local-app'
-                ? 'Disque local · Temps réel MCP (SSE)'
-                : 'Preview navigateur · 100 % local'}
-        </button>
+        <div className="px-3 py-2 border-t border-[var(--mr-border-subtle)]">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            fullWidth
+            onClick={() => {
+              onSelectSection('settings');
+              onCloseMobile();
+            }}
+            className="justify-start text-left"
+          >
+            <Text size="xs" tone="muted" as="span" className="truncate">
+              {!isOnline
+                ? 'Hors ligne · Mémoire locale active'
+                : cloudUserEmail
+                  ? `Cloud · ${cloudUserEmail}`
+                  : runtimeMode === 'local-app'
+                    ? 'Disque local · Temps réel MCP (SSE)'
+                    : 'Aperçu navigateur · 100 % local'}
+            </Text>
+          </Button>
+        </div>
       </div>
     );
   },

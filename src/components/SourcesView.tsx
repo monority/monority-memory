@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -11,6 +11,18 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { Callout } from '@monority/ui/callout';
+import { Card } from '@monority/ui/card';
+import { Checkbox } from '@monority/ui/checkbox';
+import { EmptyState } from '@monority/ui/empty-state';
+import { IconButton } from '@monority/ui/icon-button';
+import { Input } from '@monority/ui/input';
+import { Modal } from '@monority/ui/modal';
+import { Select } from '@monority/ui/select';
+import { Text } from '@monority/ui/text';
+import { Textarea } from '@monority/ui/textarea';
+import { Title } from '@monority/ui/title';
 import {
   cmdImportSource,
   cmdPurgeSource,
@@ -45,6 +57,7 @@ export function SourcesView({
   const [kind, setKind] = useState<SourceKind>('text');
   const [content, setContent] = useState('');
   const [fileName, setFileName] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [purgeTarget, setPurgeTarget] = useState<Source | null>(null);
   const [purgeReason, setPurgeReason] = useState<'user_request' | 'secret_cleanup' | 'gdpr'>('user_request');
@@ -128,97 +141,106 @@ export function SourcesView({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="text-xs text-zinc-500 dark:text-zinc-400">
+        <Text size="xs" tone="muted">
           {linkedSources.length} source{linkedSources.length > 1 ? 's' : ''} rattachée
           {linkedSources.length > 1 ? 's' : ''} à ce projet · contenu original conservé sans modification
-        </div>
+        </Text>
         {!isArchived && (
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="primary"
             onClick={() => setShowImport((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+            iconLeading={<Plus className="h-3.5 w-3.5" />}
           >
-            <Plus className="h-3.5 w-3.5" />
             Importer une source
-          </button>
+          </Button>
         )}
       </div>
 
       {showImport && !isArchived && (
-        <form
-          onSubmit={handleImport}
-          className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-              Importer un texte ou un fichier dans « {project.name} »
-            </h2>
-            <div className="flex items-center gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-                <Upload className="h-3.5 w-3.5" />
-                Choisir un fichier (.md, .txt, .json)
+        <Card padding="md">
+          <form onSubmit={handleImport} className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Title as="h2" size="sm">
+                Importer un texte ou un fichier dans « {project.name} »
+              </Title>
+              <div className="flex items-center gap-2">
                 <input
+                  ref={fileInputRef}
                   type="file"
                   accept=".md,.txt,.json,text/plain,text/markdown,application/json"
                   onChange={handleFileChange}
                   className="hidden"
                 />
-              </label>
-              <button type="button" onClick={() => setShowImport(false)} className="text-zinc-400">
-                <X className="h-4 w-4" />
-              </button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  iconLeading={<Upload className="h-3.5 w-3.5" />}
+                >
+                  Choisir un fichier (.md, .txt, .json)
+                </Button>
+                <IconButton label="Fermer le formulaire" size="sm" onClick={() => setShowImport(false)}>
+                  <X className="h-4 w-4" />
+                </IconButton>
+              </div>
             </div>
-          </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Titre de la source"
-              className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm sm:col-span-2 dark:border-zinc-700 dark:bg-zinc-950"
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <Input
+                  size="sm"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Titre de la source"
+                />
+              </div>
+              <Select
+                size="sm"
+                value={kind}
+                onChange={(e) => setKind(e.target.value as SourceKind)}
+                options={Object.entries(SOURCE_KIND_LABELS).map(([k, label]) => ({
+                  value: k,
+                  label,
+                }))}
+              />
+            </div>
+
+            <Textarea
+              size="sm"
+              rows={5}
+              required
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Collez le contenu brut (max 5 Mo, UTF-8)…"
+              className="font-mono text-xs"
             />
-            <select
-              value={kind}
-              onChange={(e) => setKind(e.target.value as SourceKind)}
-              className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-            >
-              {Object.entries(SOURCE_KIND_LABELS).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
 
-          <textarea
-            rows={5}
-            required
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Collez le contenu brut (max 5 Mo, UTF-8)…"
-            className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 font-mono text-xs leading-6 dark:border-zinc-700 dark:bg-zinc-950"
-          />
-
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-zinc-500">
-              {fileName ? `Fichier prêt : ${fileName}` : 'Validation UTF-8 & anti-binaire appliquée à l’import.'}
-            </span>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
-            >
-              <Check className="h-3.5 w-3.5" />
-              Importer et indexer
-            </button>
-          </div>
-        </form>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Text size="xs" tone="muted">
+                {fileName ? `Fichier prêt : ${fileName}` : 'Validation UTF-8 et anti-binaire appliquée à l’import.'}
+              </Text>
+              <Button
+                type="submit"
+                size="sm"
+                variant="primary"
+                iconLeading={<Check className="h-3.5 w-3.5" />}
+              >
+                Importer et indexer
+              </Button>
+            </div>
+          </form>
+        </Card>
       )}
 
       {linkedSources.length === 0 ? (
-        <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
-          Aucune source rattachée à ce projet. Importez un fichier ou rattachez une source depuis l’Inbox.
-        </div>
+        <EmptyState
+          variant="card"
+          title="Aucune source rattachée à ce projet"
+          description="Importez un fichier ou rattachez une source depuis la boîte de réception."
+        />
       ) : (
         <div className="space-y-3">
           {linkedSources.map((src) => {
@@ -233,13 +255,10 @@ export function SourcesView({
             );
 
             return (
-              <article
-                key={src.id}
-                className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
-              >
+              <Card key={src.id} padding="md">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
                       <span>{SOURCE_KIND_LABELS[src.kind]}</span>
                       <span>·</span>
                       <span className="font-mono tabular-nums">{formatBytes(src.byte_size)}</span>
@@ -250,142 +269,140 @@ export function SourcesView({
                       <span>·</span>
                       <span>{formatDateTime(src.captured_at)}</span>
                     </div>
-                    <h3 className="mt-1 font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                    <h3 className="mt-1 text-base font-semibold text-[var(--mr-text-primary)]">
                       {src.title}
                     </h3>
-                    <p className="mt-1.5 line-clamp-2 whitespace-pre-line text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                    <Text
+                      as="p"
+                      size="xs"
+                      tone="muted"
+                      className="mt-1.5 line-clamp-2 whitespace-pre-line leading-relaxed"
+                    >
                       {src.original_content}
-                    </p>
+                    </Text>
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
+                      variant="outline"
                       onClick={() => onInspectSource({ sourceId: src.id })}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                      iconLeading={<Eye className="h-3.5 w-3.5" />}
                     >
-                      <Eye className="h-3.5 w-3.5" />
                       Consulter
-                    </button>
+                    </Button>
                     {!isArchived && aiEnabled && (
-                      <button
+                      <Button
                         type="button"
+                        size="sm"
+                        variant="primary"
                         disabled={analyzingSourceId !== null}
                         onClick={() => void onAnalyzeSource(src, project.id)}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        iconLeading={
+                          analyzingSourceId === src.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3.5 w-3.5" />
+                          )
+                        }
                       >
-                        {analyzingSourceId === src.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Sparkles className="h-3.5 w-3.5" />
-                        )}
                         {analyzingSourceId === src.id ? 'Analyse…' : 'Analyser avec l’IA'}
-                      </button>
+                      </Button>
                     )}
                     {!isArchived && (
-                      <button
+                      <Button
                         type="button"
+                        size="sm"
+                        variant="outline"
+                        tone="danger"
                         onClick={() => setPurgeTarget(src)}
-                        className="inline-flex items-center gap-1 rounded-md border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/30"
-                        title="Purger définitivement cette source"
+                        iconLeading={<Trash2 className="h-3.5 w-3.5" />}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
                         Purger
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
 
                 {/* Multi-project assignment bar */}
                 {activeProjects.length > 1 && !isArchived && (
-                  <div className="mt-3.5 flex flex-wrap items-center gap-3 border-t border-zinc-100 pt-3 text-xs dark:border-zinc-800">
-                    <span className="inline-flex items-center gap-1 text-zinc-500 dark:text-zinc-400">
+                  <div className="mt-3.5 flex flex-wrap items-center gap-4 pt-3 text-xs border-t border-[var(--mr-border-subtle)]">
+                    <span className="inline-flex items-center gap-1 text-[var(--mr-text-secondary)]">
                       <FolderGit2 className="h-3.5 w-3.5" />
                       Projets liés :
                     </span>
                     {activeProjects.map((p) => {
                       const checked = linkedIds.has(p.id);
                       return (
-                        <label
+                        <Checkbox
                           key={p.id}
-                          className="inline-flex cursor-pointer items-center gap-1.5 text-zinc-700 dark:text-zinc-300"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => handleToggleProject(src.id, p.id, checked)}
-                            className="h-3.5 w-3.5 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500"
-                          />
-                          <span>{p.name}</span>
-                        </label>
+                          size="sm"
+                          label={p.name}
+                          checked={checked}
+                          onChange={() => handleToggleProject(src.id, p.id, checked)}
+                        />
                       );
                     })}
                   </div>
                 )}
-              </article>
+              </Card>
             );
           })}
         </div>
       )}
 
-      {/* Physical Purge Confirmation Dialog (Zero window.confirm) */}
-      {purgeTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-4 backdrop-blur-[1px]"
-          onClick={() => setPurgeTarget(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md space-y-4 rounded-lg border border-rose-200 bg-white p-6 shadow-xl dark:border-rose-900/60 dark:bg-zinc-900"
-          >
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
-              <div>
-                <h3 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
-                  Purger définitivement cette source ?
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+      {/* Physical Purge Confirmation Dialog */}
+      <Modal
+        open={Boolean(purgeTarget)}
+        onOpenChange={(open) => {
+          if (!open) setPurgeTarget(null);
+        }}
+        title="Purger définitivement cette source ?"
+        footer={
+          <>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setPurgeTarget(null)}>
+              Annuler
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="danger"
+              onClick={handleConfirmPurge}
+            >
+              Purger définitivement
+            </Button>
+          </>
+        }
+      >
+        {purgeTarget && (
+          <div className="space-y-4">
+            <Callout
+              tone="danger"
+              size="sm"
+              icon={<AlertTriangle className="h-4 w-4" />}
+              description={
+                <>
                   Le texte complet de <strong>« {purgeTarget.title} »</strong> et ses extraits cités seront effacés définitivement de l’espace local (action irréversible). Vos décisions validées resteront conservées avec la mention « Source purgée ».
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Motif de purge
-              </label>
-              <select
-                value={purgeReason}
-                onChange={(e) =>
-                  setPurgeReason(e.target.value as 'user_request' | 'secret_cleanup' | 'gdpr')
-                }
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              >
-                <option value="user_request">Demande utilisateur</option>
-                <option value="secret_cleanup">Nettoyage d’un secret / mot de passe</option>
-                <option value="gdpr">Confidentialité / RGPD</option>
-              </select>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setPurgeTarget(null)}
-                className="rounded-md px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmPurge}
-                className="rounded-md bg-rose-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-rose-700"
-              >
-                Purger définitivement
-              </button>
-            </div>
+                </>
+              }
+            />
+            <Select
+              label="Motif de purge"
+              size="sm"
+              value={purgeReason}
+              onChange={(e) =>
+                setPurgeReason(e.target.value as 'user_request' | 'secret_cleanup' | 'gdpr')
+              }
+              options={[
+                { value: 'user_request', label: 'Demande utilisateur' },
+                { value: 'secret_cleanup', label: 'Nettoyage d’un secret / mot de passe' },
+                { value: 'gdpr', label: 'Confidentialité / RGPD' },
+              ]}
+            />
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

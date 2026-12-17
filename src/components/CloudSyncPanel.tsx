@@ -12,6 +12,14 @@ import {
   RefreshCw,
   WifiOff,
 } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { Callout } from '@monority/ui/callout';
+import { Card } from '@monority/ui/card';
+import { Code } from '@monority/ui/code';
+import { Input } from '@monority/ui/input';
+import { SegmentedControl } from '@monority/ui/segmented-control';
+import { Text } from '@monority/ui/text';
+import { Title } from '@monority/ui/title';
 import type { MemoryDatabase } from '../domain/types';
 import type {
   CloudDevice,
@@ -252,158 +260,135 @@ export function CloudSyncPanel({
   };
 
   return (
-    <section className="space-y-5 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+    <Card padding="md" className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             {configured ? (
-              <Cloud className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <Cloud className="h-4 w-4 text-[var(--mr-accent-text)]" />
             ) : (
-              <CloudOff className="h-4 w-4 text-zinc-400" />
+              <CloudOff className="h-4 w-4 text-[var(--mr-text-tertiary)]" />
             )}
-            <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+            <Title as="h2" size="sm">
               Synchronisation Cloud (PostgreSQL Neon)
-            </h2>
+            </Title>
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-            Optionnelle et local-first : retrouvez vos projets sur plusieurs appareils tout en conservant une copie complète hors ligne.
-          </p>
+          <Text as="p" size="xs" tone="muted" className="mt-1 leading-relaxed">
+            Optionnelle et locale d’abord : retrouvez vos projets sur plusieurs appareils tout en conservant une copie complète hors ligne.
+          </Text>
         </div>
 
         {session && (
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="outline"
             disabled={busy}
             onClick={() => void handleLogout()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            iconLeading={<LogOut className="h-3.5 w-3.5" />}
           >
-            <LogOut className="h-3.5 w-3.5" />
             Déconnexion
-          </button>
+          </Button>
         )}
       </div>
 
       {!isOnline && (
-        <div className="flex items-start gap-2.5 rounded-md border border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-          <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
-          <span>
-            Vous êtes actuellement hors ligne. Toutes vos modifications sont enregistrées localement
-            {session && hasPendingCloudSync
+        <Callout
+          tone="warning"
+          size="sm"
+          icon={<WifiOff className="h-4 w-4" />}
+          description={`Vous êtes actuellement hors ligne. Toutes vos modifications sont enregistrées localement${
+            session && hasPendingCloudSync
               ? ' et seront envoyées automatiquement vers Neon dès le retour du réseau.'
-              : '.'}
-          </span>
-        </div>
+              : '.'
+          }`}
+        />
       )}
 
       {configured === null ? (
-        <div className="flex items-center gap-2 text-xs text-zinc-500">
+        <div className="flex items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           <span>Vérification de la configuration Cloud…</span>
         </div>
       ) : !configured ? (
-        <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50/70 p-4 text-xs leading-relaxed text-zinc-700 dark:border-zinc-700 dark:bg-zinc-950/60 dark:text-zinc-300">
-          <div className="font-semibold text-zinc-900 dark:text-zinc-100">
+        <Card padding="sm" variant="sunken" className="border-dashed text-xs leading-relaxed">
+          <Text as="div" size="xs" className="font-semibold">
             Base PostgreSQL Neon prête à être branchée
-          </div>
-          <p className="mt-1 text-zinc-600 dark:text-zinc-400">
+          </Text>
+          <Text as="p" size="xs" tone="muted" className="mt-1">
             Votre espace fonctionne déjà à 100 % en local. Pour activer la sauvegarde et la synchronisation multi-appareils gratuite sur Neon :
-          </p>
-          <ol className="mt-2 list-decimal space-y-1 pl-4 text-zinc-600 dark:text-zinc-400">
-            <li>Créez une base PostgreSQL gratuite sur <strong>neon.tech</strong> (1 Go gratuit, réveil automatique).</li>
-            <li>Copiez la chaîne de connexion PostgreSQL dans <strong>Settings &gt; Secrets</strong> sous le nom <code className="font-mono text-zinc-900 dark:text-zinc-100">NEON_DATABASE_URL</code>.</li>
-            <li>Les tables comptes, sessions, workspaces, appareils et journal de synchronisation seront créées automatiquement au premier login.</li>
+          </Text>
+          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[var(--mr-text-secondary)]">
+            <li>Créez une base PostgreSQL gratuite sur <Text.Strong>neon.tech</Text.Strong> (1 Go gratuit, réveil automatique).</li>
+            <li>Copiez la chaîne de connexion PostgreSQL dans <Text.Strong>Paramètres &gt; Secrets</Text.Strong> sous le nom <Code>NEON_DATABASE_URL</Code>.</li>
+            <li>Les tables comptes, sessions, espaces, appareils et journal de synchronisation seront créées automatiquement à la première connexion.</li>
           </ol>
-        </div>
+        </Card>
       ) : !session ? (
-        <form onSubmit={(e) => void handleAuthSubmit(e)} className="space-y-4 border-t border-zinc-100 pt-4 dark:border-zinc-800">
-          <div className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-800 dark:bg-zinc-950">
-            <button
-              type="button"
-              onClick={() => setAuthMode('login')}
-              className={`rounded-sm px-3 py-1 text-xs font-medium ${
-                authMode === 'login'
-                  ? 'bg-white text-zinc-950 shadow-xs dark:bg-zinc-800 dark:text-zinc-50'
-                  : 'text-zinc-600 dark:text-zinc-400'
-              }`}
-            >
-              Se connecter
-            </button>
-            <button
-              type="button"
-              onClick={() => setAuthMode('register')}
-              className={`rounded-sm px-3 py-1 text-xs font-medium ${
-                authMode === 'register'
-                  ? 'bg-white text-zinc-950 shadow-xs dark:bg-zinc-800 dark:text-zinc-50'
-                  : 'text-zinc-600 dark:text-zinc-400'
-              }`}
-            >
-              Créer un compte
-            </button>
-          </div>
+        <form onSubmit={(e) => void handleAuthSubmit(e)} className="space-y-4 pt-4 border-t border-[var(--mr-border-subtle)]">
+          <SegmentedControl
+            size="sm"
+            value={authMode}
+            onChange={(v) => setAuthMode(v as 'login' | 'register')}
+            options={[
+              { value: 'login', label: 'Se connecter' },
+              { value: 'register', label: 'Créer un compte' },
+            ]}
+          />
 
           <div className="grid gap-3 sm:grid-cols-2">
             {authMode === 'register' && (
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  Nom d’affichage (optionnel)
-                </label>
-                <input
-                  type="text"
+                <Input
+                  label="Nom d’affichage (optionnel)"
+                  size="sm"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Ex. Alain"
-                  className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
                 />
               </div>
             )}
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Adresse e-mail
-              </label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="vous@exemple.fr"
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Mot de passe (8 caractères min.)
-              </label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              />
-            </div>
+            <Input
+              label="Adresse e-mail"
+              size="sm"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="vous@exemple.fr"
+            />
+            <Input
+              label="Mot de passe (8 caractères min.)"
+              size="sm"
+              type="password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
           </div>
 
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-zinc-500">
-              Appareil : <span className="font-medium text-zinc-700 dark:text-zinc-300">{deviceMeta.device_label}</span>
-            </span>
-            <button
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Text size="xs" tone="muted">
+              Appareil : <Text.Strong>{deviceMeta.device_label}</Text.Strong>
+            </Text>
+            <Button
               type="submit"
+              size="sm"
+              variant="primary"
               disabled={busy || !isOnline}
-              className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              iconLeading={busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : undefined}
             >
-              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {authMode === 'register' ? 'Créer mon compte Cloud' : 'Se connecter'}
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
-        <div className="space-y-4 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+        <div className="space-y-4 pt-4 border-t border-[var(--mr-border-subtle)]">
           {/* Account & Revision Summary */}
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex flex-wrap items-center gap-2 text-zinc-600 dark:text-zinc-400">
-              <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
+            <div className="flex flex-wrap items-center gap-2 text-[var(--mr-text-secondary)]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--mr-success-text)]">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {session.user.email}
               </span>
@@ -418,100 +403,108 @@ export function CloudSyncPanel({
               {remoteUpdatedAt && (
                 <>
                   <span>·</span>
-                  <span>Dernière sync : {formatDateTime(remoteUpdatedAt)}</span>
+                  <span>Dernière synchronisation : {formatDateTime(remoteUpdatedAt)}</span>
                 </>
               )}
             </div>
 
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="ghost"
               disabled={busy || !isOnline}
               onClick={() => void refreshCloudMeta(session.token)}
-              className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-900 disabled:opacity-50 dark:hover:text-zinc-200"
+              iconLeading={<RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />}
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
               Actualiser
-            </button>
+            </Button>
           </div>
 
           {/* Sync Actions */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="primary"
               disabled={busy || !isOnline}
               onClick={() => void handlePush(false)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              iconLeading={
+                busy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <CloudUpload className="h-3.5 w-3.5" />
+                )
+              }
             >
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CloudUpload className="h-3.5 w-3.5" />}
-              {remoteRevision === 0 ? 'Initialiser mon espace dans le Cloud' : 'Envoyer vers le Cloud (Push)'}
-            </button>
-            <button
+              {remoteRevision === 0 ? 'Initialiser mon espace dans le Cloud' : 'Envoyer vers le Cloud'}
+            </Button>
+            <Button
               type="button"
+              size="sm"
+              variant="outline"
               disabled={busy || !isOnline || remoteRevision === 0}
               onClick={() => void handlePull()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+              iconLeading={<CloudDownload className="h-3.5 w-3.5" />}
             >
-              <CloudDownload className="h-3.5 w-3.5" />
-              Récupérer depuis le Cloud (Pull)
-            </button>
+              Récupérer depuis le Cloud
+            </Button>
             {hasPendingCloudSync && (
-              <span className="text-xs text-amber-700 dark:text-amber-400">
+              <Text size="xs" tone="warning">
                 Modifications locales en attente d’envoi
-              </span>
+              </Text>
             )}
           </div>
 
-          {/* Explicit Conflict Resolution Banner (Zero silent overwrite) */}
+          {/* Explicit Conflict Resolution Banner */}
           {conflict && (
-            <div className="space-y-3 rounded-md border border-dashed border-amber-400 bg-amber-50/50 p-4 dark:border-amber-700 dark:bg-amber-950/20">
-              <div className="flex items-start gap-2.5 text-xs">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                <div>
-                  <div className="font-semibold text-zinc-950 dark:text-zinc-50">
-                    Conflit de synchronisation détecté (Cloud rév. {conflict.remote_revision})
-                  </div>
-                  <p className="mt-1 text-zinc-600 dark:text-zinc-300">
-                    {conflict.message} Dernière mise à jour distante : {formatDateTime(conflict.remote_updated_at)}.
-                  </p>
+            <Callout
+              tone="warning"
+              size="sm"
+              icon={<AlertTriangle className="h-4 w-4" />}
+              title={`Conflit de synchronisation détecté (Cloud rév. ${conflict.remote_revision})`}
+              description={`${conflict.message} Dernière mise à jour distante : ${formatDateTime(conflict.remote_updated_at)}.`}
+              action={
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    tone="success"
+                    onClick={handleResolveUseCloud}
+                  >
+                    Récupérer la version Cloud (rév. {conflict.remote_revision})
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void handlePush(true)}
+                  >
+                    Remplacer le Cloud par ma version locale
+                  </Button>
                 </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleResolveUseCloud}
-                  className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
-                >
-                  Récupérer la version Cloud (rév. {conflict.remote_revision})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handlePush(true)}
-                  className="rounded-md border border-amber-400 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-50 dark:border-amber-700 dark:bg-zinc-900 dark:text-amber-300"
-                >
-                  Remplacer le Cloud par ma version locale
-                </button>
-              </div>
-            </div>
+              }
+            />
           )}
 
           {/* Connected Devices & Recent Sync Log */}
           {(devices.length > 0 || recentSyncs.length > 0) && (
-            <div className="grid gap-4 border-t border-zinc-100 pt-4 text-xs sm:grid-cols-2 dark:border-zinc-800">
+            <div className="grid gap-4 pt-4 text-xs sm:grid-cols-2 border-t border-[var(--mr-border-subtle)]">
               <div>
-                <div className="font-medium text-zinc-600 dark:text-zinc-400">
+                <Text as="div" size="xs" tone="muted" className="font-medium">
                   Appareils synchronisés ({devices.length})
-                </div>
+                </Text>
                 <ul className="mt-2 space-y-1.5">
                   {devices.map((d) => (
-                    <li key={d.id} className="flex items-center justify-between gap-2 text-zinc-700 dark:text-zinc-300">
+                    <li key={d.id} className="flex items-center justify-between gap-2 text-[var(--mr-text-primary)]">
                       <span className="inline-flex items-center gap-1.5 truncate">
-                        <Laptop className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                        <Laptop className="h-3.5 w-3.5 shrink-0 text-[var(--mr-text-tertiary)]" />
                         <span className="truncate">
                           {d.label}
                           {d.id === deviceMeta.device_id ? ' (cet appareil)' : ''}
                         </span>
                       </span>
-                      <span className="shrink-0 font-mono tabular-nums text-zinc-500">
+                      <span className="shrink-0 font-mono tabular-nums text-[var(--mr-text-secondary)]">
                         rév. {d.last_sync_revision}
                       </span>
                     </li>
@@ -520,16 +513,16 @@ export function CloudSyncPanel({
               </div>
 
               <div>
-                <div className="font-medium text-zinc-600 dark:text-zinc-400">
+                <Text as="div" size="xs" tone="muted" className="font-medium">
                   Journal de synchronisation
-                </div>
+                </Text>
                 <ul className="mt-2 space-y-1.5">
                   {recentSyncs.slice(0, 5).map((op) => (
-                    <li key={op.seq} className="flex items-baseline justify-between gap-2 text-zinc-700 dark:text-zinc-300">
+                    <li key={op.seq} className="flex items-baseline justify-between gap-2 text-[var(--mr-text-primary)]">
                       <span className="truncate">
-                        <span className="font-mono text-zinc-500">#{op.seq}</span> · {op.summary}
+                        <span className="font-mono text-[var(--mr-text-secondary)]">#{op.seq}</span> · {op.summary}
                       </span>
-                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-zinc-400">
+                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--mr-text-tertiary)]">
                         {formatDateTime(op.created_at)}
                       </span>
                     </li>
@@ -540,6 +533,6 @@ export function CloudSyncPanel({
           )}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

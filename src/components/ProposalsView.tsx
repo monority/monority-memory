@@ -11,6 +11,16 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { Card } from '@monority/ui/card';
+import { EmptyState } from '@monority/ui/empty-state';
+import { IconButton } from '@monority/ui/icon-button';
+import { Input } from '@monority/ui/input';
+import { SegmentedControl } from '@monority/ui/segmented-control';
+import { Select } from '@monority/ui/select';
+import { Text } from '@monority/ui/text';
+import { Textarea } from '@monority/ui/textarea';
+import { Title } from '@monority/ui/title';
 import { cmdAcceptAIProposal, cmdReviewAIProposalStatus } from '../domain/store';
 import type {
   AIProposal,
@@ -159,52 +169,39 @@ export function ProposalsView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+          <Title as="h1" size="lg">
             Propositions IA à valider
-          </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          </Title>
+          <Text as="p" size="sm" tone="muted" className="mt-1">
             Rien n’entre dans votre mémoire validée sans votre accord explicite. Chaque proposition pointe vers son extrait exact dans la source.
-          </p>
+          </Text>
         </div>
 
-        <div className="flex items-center gap-1 rounded-md border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900">
-          {(
-            [
-              ['pending', `À valider (${pendingCount})`],
-              ['deferred', `Différées (${deferredCount})`],
-              ['history', 'Historique'],
-            ] as Array<[ProposalFilter, string]>
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFilter(key)}
-              className={`rounded-sm px-3 py-1 text-xs font-medium transition-colors ${
-                filter === key
-                  ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
-                  : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          size="sm"
+          value={filter}
+          onChange={(v) => setFilter(v as ProposalFilter)}
+          options={[
+            { value: 'pending', label: `À valider (${pendingCount})` },
+            { value: 'deferred', label: `Différées (${deferredCount})` },
+            { value: 'history', label: 'Historique' },
+          ]}
+        />
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-zinc-300 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
-          <Sparkles className="mx-auto h-7 w-7 text-zinc-400" />
-          <p className="mt-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-            {filter === 'pending'
+        <EmptyState
+          variant="card"
+          icon={<Sparkles className="h-6 w-6" />}
+          title={
+            filter === 'pending'
               ? 'Aucune proposition IA en attente'
               : filter === 'deferred'
                 ? 'Aucune proposition différée'
-                : 'Aucune proposition traitée pour le moment'}
-          </p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            Lancez « Analyser avec l’IA » depuis l’Inbox ou depuis l’onglet Sources d’un projet pour extraire des candidats sourcés.
-          </p>
-        </div>
+                : 'Aucune proposition traitée pour le moment'
+          }
+          description="Lancez « Analyser avec l’IA » depuis la boîte de réception ou depuis l’onglet Sources d’un projet pour extraire des candidats sourcés."
+        />
       ) : (
         <div className="space-y-4">
           {filtered.map((p) => {
@@ -216,22 +213,21 @@ export function ProposalsView({
             const content = p.content_json;
 
             return (
-              <article
+              <Card
                 key={p.id}
-                className={`rounded-lg border p-5 ${
+                padding="md"
+                className={
                   isPending
-                    ? 'border-dashed border-amber-300 bg-amber-50/25 dark:border-amber-700/70 dark:bg-amber-950/10'
-                    : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
-                }`}
+                    ? 'border-dashed border-[var(--mr-warning-border)] bg-[var(--mr-warning-subtle)]'
+                    : undefined
+                }
               >
-                {/* Metadata Header (Zero-pill inline typographic run) */}
+                {/* Metadata Header */}
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
                     <StatusText status={p.status} />
                     <span>·</span>
-                    <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                      {TASK_LABELS[p.task_type]}
-                    </span>
+                    <Text.Strong>{TASK_LABELS[p.task_type]}</Text.Strong>
                     <span>·</span>
                     <span className="font-mono text-[11px]">{p.model}</span>
                     <span>·</span>
@@ -240,246 +236,214 @@ export function ProposalsView({
 
                   {isReviewable && !isEditing && (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <button
+                      <Button
                         type="button"
+                        size="sm"
+                        variant="primary"
+                        tone="success"
                         onClick={() => handleAccept(p, false)}
-                        className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                        iconLeading={<Check className="h-3.5 w-3.5" />}
                       >
-                        <Check className="h-3.5 w-3.5" />
                         Accepter & valider
-                      </button>
+                      </Button>
                       {content.kind !== 'classification' && (
-                        <button
+                        <Button
                           type="button"
+                          size="sm"
+                          variant="outline"
                           onClick={() => startEditing(p)}
-                          className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                          iconLeading={<Edit3 className="h-3.5 w-3.5" />}
                         >
-                          <Edit3 className="h-3.5 w-3.5" />
                           Modifier
-                        </button>
+                        </Button>
                       )}
                       {p.status === 'Proposed' ? (
-                        <button
+                        <Button
                           type="button"
+                          size="sm"
+                          variant="outline"
                           onClick={() => handleReviewStatus(p.id, 'Deferred')}
-                          className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300"
+                          iconLeading={<Clock className="h-3.5 w-3.5" />}
                         >
-                          <Clock className="h-3.5 w-3.5" />
                           Différer
-                        </button>
+                        </Button>
                       ) : (
-                        <button
+                        <Button
                           type="button"
+                          size="sm"
+                          variant="outline"
                           onClick={() => handleReviewStatus(p.id, 'Proposed')}
-                          className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300"
+                          iconLeading={<RotateCcw className="h-3.5 w-3.5" />}
                         >
-                          <RotateCcw className="h-3.5 w-3.5" />
                           Remettre en attente
-                        </button>
+                        </Button>
                       )}
-                      <button
-                        type="button"
+                      <IconButton
+                        label="Rejeter la proposition"
+                        size="sm"
+                        tone="danger"
                         onClick={() => handleReviewStatus(p.id, 'Rejected')}
-                        className="inline-flex items-center gap-1 rounded-md border border-rose-200 px-2 py-1.5 text-xs text-rose-700 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400"
-                        title="Rejeter la proposition"
                       >
                         <XCircle className="h-3.5 w-3.5" />
-                      </button>
+                      </IconButton>
                     </div>
                   )}
                 </div>
 
                 {/* Proposal Content OR Inline Edit Form */}
                 {isEditing ? (
-                  <div className="mt-4 space-y-3 rounded-md border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
+                  <Card padding="sm" variant="sunken" className="mt-4 space-y-3">
                     {content.kind === 'decision' && (
                       <>
-                        <div>
-                          <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                            Question tranchée
-                          </label>
-                          <input
-                            type="text"
-                            value={editQuestion}
-                            onChange={(e) => setEditQuestion(e.target.value)}
-                            className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                            Choix retenu
-                          </label>
-                          <input
-                            type="text"
-                            value={editChoice}
-                            onChange={(e) => setEditChoice(e.target.value)}
-                            className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                            Raisonnement
-                          </label>
-                          <textarea
-                            rows={2}
-                            value={editReasoning}
-                            onChange={(e) => setEditReasoning(e.target.value)}
-                            className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-                          />
-                        </div>
+                        <Input
+                          label="Question tranchée"
+                          size="sm"
+                          value={editQuestion}
+                          onChange={(e) => setEditQuestion(e.target.value)}
+                        />
+                        <Input
+                          label="Choix retenu"
+                          size="sm"
+                          value={editChoice}
+                          onChange={(e) => setEditChoice(e.target.value)}
+                        />
+                        <Textarea
+                          label="Raisonnement"
+                          size="sm"
+                          rows={2}
+                          value={editReasoning}
+                          onChange={(e) => setEditReasoning(e.target.value)}
+                        />
                       </>
                     )}
 
                     {content.kind === 'knowledge_item' && (
                       <>
-                        <div>
-                          <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                            Catégorie
-                          </label>
-                          <select
-                            value={editCategory}
-                            onChange={(e) => setEditCategory(e.target.value as KnowledgeCategory)}
-                            className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-                          >
-                            {Object.entries(KNOWLEDGE_CATEGORY_LABELS).map(([k, lbl]) => (
-                              <option key={k} value={k}>
-                                {lbl}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                            Titre
-                          </label>
-                          <input
-                            type="text"
-                            value={editTitle}
-                            onChange={(e) => setEditTitle(e.target.value)}
-                            className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                            Contenu
-                          </label>
-                          <textarea
-                            rows={2}
-                            value={editBody}
-                            onChange={(e) => setEditBody(e.target.value)}
-                            className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-                          />
-                        </div>
+                        <Select
+                          label="Catégorie"
+                          size="sm"
+                          value={editCategory}
+                          onChange={(e) => setEditCategory(e.target.value as KnowledgeCategory)}
+                          options={Object.entries(KNOWLEDGE_CATEGORY_LABELS).map(([k, lbl]) => ({
+                            value: k,
+                            label: lbl,
+                          }))}
+                        />
+                        <Input
+                          label="Titre"
+                          size="sm"
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                        />
+                        <Textarea
+                          label="Contenu"
+                          size="sm"
+                          rows={2}
+                          value={editBody}
+                          onChange={(e) => setEditBody(e.target.value)}
+                        />
                       </>
                     )}
 
                     {content.kind === 'open_question' && (
                       <>
-                        <div>
-                          <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                            Question
-                          </label>
-                          <input
-                            type="text"
-                            value={editQuestion}
-                            onChange={(e) => setEditQuestion(e.target.value)}
-                            className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                            Contexte
-                          </label>
-                          <textarea
-                            rows={2}
-                            value={editContext}
-                            onChange={(e) => setEditContext(e.target.value)}
-                            className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-                          />
-                        </div>
+                        <Input
+                          label="Question"
+                          size="sm"
+                          value={editQuestion}
+                          onChange={(e) => setEditQuestion(e.target.value)}
+                        />
+                        <Textarea
+                          label="Contexte"
+                          size="sm"
+                          rows={2}
+                          value={editContext}
+                          onChange={(e) => setEditContext(e.target.value)}
+                        />
                       </>
                     )}
 
                     <div className="flex justify-end gap-2 pt-1">
-                      <button
+                      <Button
                         type="button"
+                        size="sm"
+                        variant="ghost"
                         onClick={() => setEditingId(null)}
-                        className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                        iconLeading={<X className="h-3.5 w-3.5" />}
                       >
-                        <X className="h-3.5 w-3.5" />
                         Annuler
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        size="sm"
+                        variant="primary"
+                        tone="success"
                         onClick={() => handleAccept(p, true)}
-                        className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                        iconLeading={<Check className="h-3.5 w-3.5" />}
                       >
-                        <Check className="h-3.5 w-3.5" />
                         Valider avec ces modifications
-                      </button>
+                      </Button>
                     </div>
-                  </div>
+                  </Card>
                 ) : (
                   <div className="mt-3">
                     {content.kind === 'decision' && (
                       <>
-                        <h3 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                        <h3 className="text-base font-semibold text-[var(--mr-text-primary)]">
                           {content.question}
                         </h3>
-                        <p className="mt-1 text-sm text-zinc-800 dark:text-zinc-200">
-                          <span className="font-medium">Choix proposé : </span>
+                        <Text as="p" size="sm" className="mt-1">
+                          <Text.Strong>Choix proposé : </Text.Strong>
                           {content.choice}
-                        </p>
+                        </Text>
                         {content.reasoning && (
-                          <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                          <Text as="p" size="xs" tone="muted" className="mt-1 leading-relaxed">
                             {content.reasoning}
-                          </p>
+                          </Text>
                         )}
                       </>
                     )}
 
                     {content.kind === 'knowledge_item' && (
                       <>
-                        <div className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                        <Text as="div" size="xs" tone="muted" className="font-medium">
                           Catégorie : {KNOWLEDGE_CATEGORY_LABELS[content.category]}
-                        </div>
-                        <h3 className="mt-0.5 font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                        </Text>
+                        <h3 className="mt-0.5 text-base font-semibold text-[var(--mr-text-primary)]">
                           {content.title}
                         </h3>
-                        <p className="mt-1 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                        <Text as="p" size="sm" tone="muted" className="mt-1 leading-relaxed">
                           {content.body}
-                        </p>
+                        </Text>
                       </>
                     )}
 
                     {content.kind === 'open_question' && (
                       <>
-                        <h3 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                        <h3 className="text-base font-semibold text-[var(--mr-text-primary)]">
                           {content.question}
                         </h3>
                         {content.context && (
-                          <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                          <Text as="p" size="xs" tone="muted" className="mt-1 leading-relaxed">
                             {content.context}
-                          </p>
+                          </Text>
                         )}
                       </>
                     )}
 
                     {content.kind === 'classification' && (
                       <div className="space-y-1.5">
-                        <div className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                        <div className="text-sm font-semibold text-[var(--mr-text-primary)]">
                           Rattacher « {src?.title ?? 'Source'} » aux projets suivants :
                         </div>
-                        <ul className="space-y-1 text-xs text-zinc-700 dark:text-zinc-300">
+                        <ul className="space-y-1 text-xs text-[var(--mr-text-secondary)]">
                           {content.suggested_projects.map((sp) => (
                             <li key={sp.project_id} className="flex flex-wrap items-baseline gap-2">
-                              <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                                {sp.project_name}
-                              </span>
-                              <span className="font-mono tabular-nums text-zinc-500">
+                              <Text.Strong>{sp.project_name}</Text.Strong>
+                              <span className="font-mono tabular-nums">
                                 ({Math.round(sp.confidence * 100)} %)
                               </span>
-                              <span className="text-zinc-500">— {sp.rationale}</span>
+                              <span>— {sp.rationale}</span>
                             </li>
                           ))}
                         </ul>
@@ -488,38 +452,36 @@ export function ProposalsView({
                   </div>
                 )}
 
-                {/* Target Project Selector when accepting from Inbox or changing destination */}
+                {/* Target Project Selector */}
                 {isReviewable && content.kind !== 'classification' && activeProjects.length > 0 && (
-                  <div className="mt-3.5 flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    <FolderGit2 className="h-3.5 w-3.5 text-zinc-400" />
+                  <div className="mt-3.5 flex flex-wrap items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
+                    <FolderGit2 className="h-3.5 w-3.5 text-[var(--mr-text-tertiary)]" />
                     <span>Projet de destination :</span>
-                    <select
-                      value={getTargetProjectId(p)}
-                      onChange={(e) =>
-                        setProjectOverrides((prev) => ({ ...prev, [p.id]: e.target.value }))
-                      }
-                      className="rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
-                    >
-                      {activeProjects.map((proj) => (
-                        <option key={proj.id} value={proj.id}>
-                          {proj.name}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="w-56">
+                      <Select
+                        aria-label="Projet de destination"
+                        size="sm"
+                        value={getTargetProjectId(p)}
+                        onChange={(e) =>
+                          setProjectOverrides((prev) => ({ ...prev, [p.id]: e.target.value }))
+                        }
+                        options={activeProjects.map((proj) => ({ value: proj.id, label: proj.name }))}
+                      />
+                    </div>
                   </div>
                 )}
 
                 {/* Deterministically Anchored Citations */}
                 {refs.length > 0 && (
-                  <div className="mt-3.5 flex flex-col gap-1.5 border-t border-amber-200/70 pt-3 dark:border-amber-900/50">
+                  <div className="mt-3.5 flex flex-col gap-1.5 border-t border-[var(--mr-warning-border)] pt-3">
                     {refs.map((ref) => {
                       if (ref.source_purged || !ref.source_id) {
                         return (
                           <div
                             key={ref.id}
-                            className="flex items-center gap-1.5 text-xs text-zinc-500"
+                            className="flex items-center gap-1.5 text-xs text-[var(--mr-text-secondary)]"
                           >
-                            <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
+                            <ShieldAlert className="h-3.5 w-3.5 text-[var(--mr-warning-text)]" />
                             <span>Extrait purgé avec sa source d’origine</span>
                           </div>
                         );
@@ -538,20 +500,20 @@ export function ProposalsView({
                               charEnd: ref.char_end,
                             })
                           }
-                          className="group flex items-start gap-2 text-left text-xs text-zinc-600 transition-colors hover:text-indigo-700 dark:text-zinc-400 dark:hover:text-indigo-300"
+                          className="group flex items-start gap-2 text-left text-xs text-[var(--mr-text-secondary)] transition-colors hover:text-[var(--mr-accent-text)]"
                         >
-                          <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400 group-hover:text-indigo-600" />
+                          <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-70 group-hover:text-[var(--mr-accent-text)]" />
                           <span className="leading-relaxed">
-                            <span className="font-medium text-zinc-800 group-hover:text-indigo-700 dark:text-zinc-200 dark:group-hover:text-indigo-300">
+                            <span className="font-medium text-[var(--mr-text-primary)] group-hover:text-[var(--mr-accent-text)]">
                               {refSrc?.title ?? 'Source'}
                             </span>
                             {ref.quote && (
-                              <span className="ml-1.5 italic text-zinc-500 dark:text-zinc-400">
+                              <span className="ml-1.5 italic text-[var(--mr-text-secondary)]">
                                 « {ref.quote} »
                               </span>
                             )}
                             {ref.char_start !== null && ref.char_end !== null && (
-                              <span className="ml-1.5 font-mono text-[11px] tabular-nums text-emerald-700 dark:text-emerald-400">
+                              <span className="ml-1.5 font-mono text-[11px] tabular-nums text-[var(--mr-success-text)]">
                                 · ancré ({ref.char_start}–{ref.char_end})
                               </span>
                             )}
@@ -561,7 +523,7 @@ export function ProposalsView({
                     })}
                   </div>
                 )}
-              </article>
+              </Card>
             );
           })}
         </div>

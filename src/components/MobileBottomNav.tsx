@@ -1,5 +1,7 @@
 import React from 'react';
 import { Folder, Inbox, Search, Settings, Sparkles } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { Text } from '@monority/ui/text';
 import type { WorkspaceSection } from './AppSidebar';
 
 interface MobileBottomNavProps {
@@ -22,11 +24,14 @@ export const MobileBottomNav = React.memo(function MobileBottomNav({
   return (
     <nav
       aria-label="Navigation mobile"
-      className="fixed right-0 bottom-0 left-0 z-30 border-t border-zinc-200 bg-white/95 backdrop-blur-md lg:hidden pb-safe dark:border-zinc-800 dark:bg-zinc-900/95"
+      className="fixed right-0 bottom-0 left-0 z-30 backdrop-blur-md lg:hidden pb-safe bg-[var(--mr-bg-surface)] text-[var(--mr-text-primary)] border-t border-[var(--mr-border-subtle)]"
     >
       <div className={`grid h-14 items-center ${showProposalsNav ? 'grid-cols-5' : 'grid-cols-4'}`}>
-        <button
+        <Button
           type="button"
+          variant={section === 'project' ? 'subtle' : 'ghost'}
+          tone={section === 'project' ? 'accent' : 'neutral'}
+          size="sm"
           onClick={() => {
             if (section === 'project') {
               onOpenMobileMenu();
@@ -34,83 +39,85 @@ export const MobileBottomNav = React.memo(function MobileBottomNav({
               onSelectSection('project');
             }
           }}
-          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
-            section === 'project'
-              ? 'text-indigo-600 dark:text-indigo-400'
-              : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
-          }`}
+          className="h-full flex-col gap-0.5 rounded-none px-1"
         >
-          <Folder className="h-5 w-5 shrink-0" />
-          <span className="max-w-full truncate text-[10px] font-medium leading-none">Projets</span>
-        </button>
+          <Folder className="h-4 w-4 shrink-0" />
+          <span className="max-w-full truncate text-[10px] leading-none">Projets</span>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant={section === 'inbox' ? 'subtle' : 'ghost'}
+          tone={section === 'inbox' ? 'accent' : 'neutral'}
+          size="sm"
           onClick={() => onSelectSection('inbox')}
-          className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
-            section === 'inbox'
-              ? 'text-indigo-600 dark:text-indigo-400'
-              : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
-          }`}
+          className="relative h-full flex-col gap-0.5 rounded-none px-1"
         >
           <span className="relative">
-            <Inbox className="h-5 w-5 shrink-0" />
+            <Inbox className="h-4 w-4 shrink-0" />
             {inboxCount > 0 && (
-              <span className="absolute -top-1.5 -right-2.5 font-mono text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+              <Text
+                as="span"
+                size="xs"
+                tone="warning"
+                className="absolute -top-1.5 -right-2.5 font-mono text-[10px] tabular-nums"
+              >
                 {inboxCount}
-              </span>
+              </Text>
             )}
           </span>
-          <span className="max-w-full truncate text-[10px] font-medium leading-none">Inbox</span>
-        </button>
+          <span className="max-w-full truncate text-[10px] leading-none">Réception</span>
+        </Button>
 
         {showProposalsNav && (
-          <button
+          <Button
             type="button"
+            variant={section === 'proposals' ? 'subtle' : 'ghost'}
+            tone={section === 'proposals' ? 'accent' : 'neutral'}
+            size="sm"
             onClick={() => onSelectSection('proposals')}
-            className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
-              section === 'proposals'
-                ? 'text-indigo-600 dark:text-indigo-400'
-                : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
-            }`}
+            className="relative h-full flex-col gap-0.5 rounded-none px-1"
           >
             <span className="relative">
-              <Sparkles className="h-5 w-5 shrink-0" />
+              <Sparkles className="h-4 w-4 shrink-0" />
               {pendingProposalsCount > 0 && (
-                <span className="absolute -top-1.5 -right-2.5 font-mono text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+                <Text
+                  as="span"
+                  size="xs"
+                  tone="warning"
+                  className="absolute -top-1.5 -right-2.5 font-mono text-[10px] tabular-nums"
+                >
                   {pendingProposalsCount}
-                </span>
+                </Text>
               )}
             </span>
-            <span className="max-w-full truncate text-[10px] font-medium leading-none">IA</span>
-          </button>
+            <span className="max-w-full truncate text-[10px] leading-none">IA</span>
+          </Button>
         )}
 
-        <button
+        <Button
           type="button"
+          variant={section === 'search' ? 'subtle' : 'ghost'}
+          tone={section === 'search' ? 'accent' : 'neutral'}
+          size="sm"
           onClick={() => onSelectSection('search')}
-          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
-            section === 'search'
-              ? 'text-indigo-600 dark:text-indigo-400'
-              : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
-          }`}
+          className="h-full flex-col gap-0.5 rounded-none px-1"
         >
-          <Search className="h-5 w-5 shrink-0" />
-          <span className="max-w-full truncate text-[10px] font-medium leading-none">Recherche</span>
-        </button>
+          <Search className="h-4 w-4 shrink-0" />
+          <span className="max-w-full truncate text-[10px] leading-none">Recherche</span>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant={section === 'settings' ? 'subtle' : 'ghost'}
+          tone={section === 'settings' ? 'accent' : 'neutral'}
+          size="sm"
           onClick={() => onSelectSection('settings')}
-          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
-            section === 'settings'
-              ? 'text-indigo-600 dark:text-indigo-400'
-              : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
-          }`}
+          className="h-full flex-col gap-0.5 rounded-none px-1"
         >
-          <Settings className="h-5 w-5 shrink-0" />
-          <span className="max-w-full truncate text-[10px] font-medium leading-none">Réglages</span>
-        </button>
+          <Settings className="h-4 w-4 shrink-0" />
+          <span className="max-w-full truncate text-[10px] leading-none">Réglages</span>
+        </Button>
       </div>
     </nav>
   );

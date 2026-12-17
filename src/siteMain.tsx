@@ -7,6 +7,12 @@ import '@monority/ui/fonts/mono.css';
 import { LandingView, type SiteLocale } from './components/LandingView';
 import { createSeedDatabase } from './domain/seed';
 
+if (import.meta.env.DEV && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((regs) => {
+    regs.forEach((reg) => void reg.unregister());
+  });
+}
+
 const SITE_LOCALE_KEY = 'monomory_site_locale';
 
 function readInitialLocale(): SiteLocale {
@@ -25,6 +31,13 @@ function SiteVitrineApp() {
 
   useEffect(() => {
     document.documentElement.lang = locale;
+    document.title = 'monomory';
+    const desc =
+      locale === 'en'
+        ? 'Local project memory for your AI tools: traceable decisions, zero-token Markdown scanning, and a minimal MCP bridge.'
+        : 'Mémoire projet locale pour vos IA : décisions tracées, scan Markdown à 0 token et pont MCP minimal.';
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute('content', desc);
     try {
       window.localStorage.setItem(SITE_LOCALE_KEY, locale);
     } catch {

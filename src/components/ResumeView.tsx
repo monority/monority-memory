@@ -15,6 +15,17 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { Callout } from '@monority/ui/callout';
+import { Card } from '@monority/ui/card';
+import { Divider } from '@monority/ui/divider';
+import { IconButton } from '@monority/ui/icon-button';
+import { Input } from '@monority/ui/input';
+import { Modal } from '@monority/ui/modal';
+import { Select } from '@monority/ui/select';
+import { Text } from '@monority/ui/text';
+import { Textarea } from '@monority/ui/textarea';
+import { Title } from '@monority/ui/title';
 import { cmdCreateSnapshot, cmdUpdateProject } from '../domain/store';
 import type { MemoryDatabase, Project, ProjectStatus, Snapshot } from '../domain/types';
 import { KNOWLEDGE_CATEGORY_LABELS } from '../domain/types';
@@ -187,107 +198,90 @@ export function ResumeView({
     onDbChange(res.data.db);
     setSnapshotLabel('');
     setShowSnapshotForm(false);
-    onNotify('Snapshot immuable enregistré.');
+    onNotify('Instantané immuable enregistré.');
   };
 
   return (
     <div className="space-y-8">
       {/* Archived read-only banner */}
       {isArchived && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-300 bg-zinc-100/80 px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900">
-          <div className="flex items-center gap-2.5 text-sm text-zinc-700 dark:text-zinc-300">
-            <Archive className="h-4 w-4 text-zinc-500" />
-            <span>Ce projet est archivé en lecture seule. Vous pouvez le consulter ou le réactiver à tout moment.</span>
-          </div>
-          <button
-            type="button"
-            onClick={handleToggleArchive}
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Désarchiver le projet
-          </button>
-        </div>
+        <Callout
+          tone="neutral"
+          variant="sunken"
+          icon={<Archive className="h-4 w-4" />}
+          description="Ce projet est archivé en lecture seule. Vous pouvez le consulter ou le réactiver à tout moment."
+          action={
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleToggleArchive}
+              iconLeading={<RotateCcw className="h-3.5 w-3.5" />}
+            >
+              Désarchiver le projet
+            </Button>
+          }
+        />
       )}
 
       {/* Header & Objective Card */}
-      <section className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
+      <Card padding="lg">
         {editingMeta ? (
           <form onSubmit={handleSaveMeta} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  Phase actuelle
-                </label>
-                <input
-                  type="text"
-                  value={phaseInput}
-                  onChange={(e) => setPhaseInput(e.target.value)}
-                  placeholder="Ex. Cadrage, Construction, Chiffrage…"
-                  className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  Statut du projet
-                </label>
-                <select
-                  value={statusInput}
-                  onChange={(e) => setStatusInput(e.target.value as ProjectStatus)}
-                  className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
-                >
-                  <option value="Active">Actif</option>
-                  <option value="Paused">En pause</option>
-                  <option value="Archived">Archivé</option>
-                </select>
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Objectif du projet
-              </label>
-              <input
-                type="text"
-                value={objectiveInput}
-                onChange={(e) => setObjectiveInput(e.target.value)}
-                placeholder="Quel résultat concret ce projet doit-il atteindre ?"
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
+              <Input
+                label="Phase actuelle"
+                size="sm"
+                value={phaseInput}
+                onChange={(e) => setPhaseInput(e.target.value)}
+                placeholder="Ex. Cadrage, Construction, Chiffrage…"
+              />
+              <Select
+                label="Statut du projet"
+                size="sm"
+                value={statusInput}
+                onChange={(e) => setStatusInput(e.target.value as ProjectStatus)}
+                options={[
+                  { value: 'Active', label: 'Actif' },
+                  { value: 'Paused', label: 'En pause' },
+                  { value: 'Archived', label: 'Archivé' },
+                ]}
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                État de reprise (où en est-on aujourd’hui ?)
-              </label>
-              <textarea
-                rows={3}
-                value={summaryInput}
-                onChange={(e) => setSummaryInput(e.target.value)}
-                placeholder="Résumé clair pour reprendre ce projet en 2 minutes après une coupure…"
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
-              />
-            </div>
+            <Input
+              label="Objectif du projet"
+              size="sm"
+              value={objectiveInput}
+              onChange={(e) => setObjectiveInput(e.target.value)}
+              placeholder="Quel résultat concret ce projet doit-il atteindre ?"
+            />
+            <Textarea
+              label="État de reprise (où en est-on aujourd’hui ?)"
+              size="sm"
+              rows={3}
+              value={summaryInput}
+              onChange={(e) => setSummaryInput(e.target.value)}
+              placeholder="Résumé clair pour reprendre ce projet en 2 minutes après une coupure…"
+            />
             <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingMeta(false)}
-                className="rounded-md px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-              >
+              <Button type="button" size="sm" variant="ghost" onClick={() => setEditingMeta(false)}>
                 Annuler
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+                size="sm"
+                variant="primary"
+                iconLeading={<Check className="h-3.5 w-3.5" />}
               >
-                <Check className="h-3.5 w-3.5" />
                 Enregistrer
-              </button>
+              </Button>
             </div>
           </form>
         ) : (
           <div>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
                   <StatusText status={project.status} />
                   <span>·</span>
                   <span>Phase : {project.phase || 'Non définie'}</span>
@@ -296,130 +290,154 @@ export function ResumeView({
                     Mis à jour le {formatShortDate(project.updated_at)}
                   </span>
                 </div>
-                <h1 className="font-display text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+                <Title as="h1" size="lg">
                   {project.name}
-                </h1>
+                </Title>
               </div>
 
               {!isArchived && (
                 <div className="flex flex-wrap items-center gap-2">
                   {aiEnabled && (
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
+                      variant="subtle"
+                      tone="accent"
                       disabled={loadingSynthesis}
                       onClick={() => void handleGenerateSynthesis()}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-medium text-indigo-700 transition-colors hover:bg-indigo-100/70 disabled:opacity-50 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
+                      iconLeading={
+                        loadingSynthesis ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="h-3.5 w-3.5" />
+                        )
+                      }
                     >
-                      {loadingSynthesis ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Sparkles className="h-3.5 w-3.5" />
-                      )}
                       {loadingSynthesis ? 'Synthèse…' : 'Synthèse assistée'}
-                    </button>
+                    </Button>
                   )}
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="outline"
                     onClick={startEditing}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    iconLeading={<Edit3 className="h-3.5 w-3.5" />}
                   >
-                    <Edit3 className="h-3.5 w-3.5" />
                     Modifier le cadrage
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="primary"
                     onClick={() => setShowSnapshotForm((v) => !v)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-700"
+                    iconLeading={<Camera className="h-3.5 w-3.5" />}
                   >
-                    <Camera className="h-3.5 w-3.5" />
-                    Figer un snapshot
-                  </button>
+                    Figer un instantané
+                  </Button>
                 </div>
               )}
             </div>
 
             {project.objective ? (
-              <div className="mt-4 border-t border-zinc-100 pt-4 dark:border-zinc-800">
-                <div className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <div className="mt-4 pt-4 border-t border-[var(--mr-border-subtle)]">
+                <Text as="div" size="xs" tone="muted" className="font-medium uppercase tracking-wider">
                   Objectif
-                </div>
-                <p className="mt-1 text-sm leading-relaxed text-zinc-900 dark:text-zinc-100">
+                </Text>
+                <Text as="p" size="sm" className="mt-1 leading-relaxed">
                   {project.objective}
-                </p>
+                </Text>
               </div>
             ) : (
-              <div className="mt-4 flex items-center justify-between gap-3 rounded-md border border-dashed border-amber-300 bg-amber-50/40 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/20 dark:text-amber-300">
-                <span>Aucun objectif défini pour ce projet. Préciser l’objectif facilite la reprise après coupure.</span>
-                {!isArchived && (
-                  <button
-                    type="button"
-                    onClick={startEditing}
-                    className="shrink-0 font-medium underline underline-offset-2"
-                  >
-                    Définir l’objectif
-                  </button>
-                )}
+              <div className="mt-4">
+                <Callout
+                  tone="warning"
+                  size="sm"
+                  description="Aucun objectif défini pour ce projet. Préciser l’objectif facilite la reprise après coupure."
+                  action={
+                    !isArchived ? (
+                      <Button type="button" size="sm" variant="ghost" onClick={startEditing}>
+                        Définir l’objectif
+                      </Button>
+                    ) : undefined
+                  }
+                />
               </div>
             )}
 
             {project.summary && (
-              <div className="mt-4 border-t border-zinc-100 pt-4 dark:border-zinc-800">
-                <div className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <div className="mt-4 pt-4 border-t border-[var(--mr-border-subtle)]">
+                <Text as="div" size="xs" tone="muted" className="font-medium uppercase tracking-wider">
                   Où en est le projet
-                </div>
-                <p className="mt-1 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                </Text>
+                <Text as="p" size="sm" tone="muted" className="mt-1 leading-relaxed">
                   {project.summary}
-                </p>
+                </Text>
               </div>
             )}
 
-            {/* Key Counters Strip (Zero-pill clean tabular metrics) */}
-            <div className="mt-5 grid grid-cols-2 gap-4 border-t border-zinc-100 pt-4 sm:grid-cols-4 dark:border-zinc-800">
-              <button
+            {/* Key Counters Strip */}
+            <div className="mt-5 grid grid-cols-2 gap-3 pt-4 sm:grid-cols-4 border-t border-[var(--mr-border-subtle)]">
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => onNavigateTab('decisions')}
-                className="text-left transition-colors hover:text-indigo-600 dark:hover:text-indigo-400"
+                className="h-auto w-full justify-start px-2 py-1.5 text-left"
               >
-                <div className="font-mono text-xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
-                  {validatedDecisions.length}
+                <div className="flex flex-col items-start">
+                  <span className="font-mono text-xl font-semibold tabular-nums text-[var(--mr-text-primary)]">
+                    {validatedDecisions.length}
+                  </span>
+                  <span className="text-xs font-normal text-[var(--mr-text-secondary)]">
+                    Décisions validées
+                    {proposedDecisions.length > 0 && ` · ${proposedDecisions.length} en attente`}
+                  </span>
                 </div>
-                <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Décisions validées
-                  {proposedDecisions.length > 0 && ` · ${proposedDecisions.length} en attente`}
-                </div>
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => onNavigateTab('knowledge')}
-                className="text-left transition-colors hover:text-indigo-600 dark:hover:text-indigo-400"
+                className="h-auto w-full justify-start px-2 py-1.5 text-left"
               >
-                <div className="font-mono text-xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
-                  {confirmedKnowledge.length + hypothesesAndRisks.length}
+                <div className="flex flex-col items-start">
+                  <span className="font-mono text-xl font-semibold tabular-nums text-[var(--mr-text-primary)]">
+                    {confirmedKnowledge.length + hypothesesAndRisks.length}
+                  </span>
+                  <span className="text-xs font-normal text-[var(--mr-text-secondary)]">
+                    Connaissances confirmées
+                  </span>
                 </div>
-                <div className="text-xs text-zinc-500 dark:text-zinc-400">Connaissances confirmées</div>
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => onNavigateTab('questions')}
-                className="text-left transition-colors hover:text-indigo-600 dark:hover:text-indigo-400"
+                className="h-auto w-full justify-start px-2 py-1.5 text-left"
               >
-                <div className="font-mono text-xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
-                  {openQuestions.length}
+                <div className="flex flex-col items-start">
+                  <span className="font-mono text-xl font-semibold tabular-nums text-[var(--mr-text-primary)]">
+                    {openQuestions.length}
+                  </span>
+                  <span className="text-xs font-normal text-[var(--mr-text-secondary)]">
+                    Questions ouvertes
+                  </span>
                 </div>
-                <div className="text-xs text-zinc-500 dark:text-zinc-400">Questions ouvertes</div>
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => onNavigateTab('sources')}
-                className="text-left transition-colors hover:text-indigo-600 dark:hover:text-indigo-400"
+                className="h-auto w-full justify-start px-2 py-1.5 text-left"
               >
-                <div className="font-mono text-xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
-                  {linkedSources.length}
+                <div className="flex flex-col items-start">
+                  <span className="font-mono text-xl font-semibold tabular-nums text-[var(--mr-text-primary)]">
+                    {linkedSources.length}
+                  </span>
+                  <span className="text-xs font-normal text-[var(--mr-text-secondary)]">
+                    Sources liées · {activeDocs.length} document{activeDocs.length > 1 ? 's' : ''}
+                  </span>
                 </div>
-                <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Sources liées · {activeDocs.length} doc{activeDocs.length > 1 ? 's' : ''}
-                </div>
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -427,102 +445,113 @@ export function ResumeView({
         {showSnapshotForm && (
           <form
             onSubmit={handleCreateSnapshot}
-            className="mt-5 flex flex-wrap items-end gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800"
+            className="mt-5 flex flex-wrap items-end gap-3 pt-4 border-t border-[var(--mr-border-subtle)]"
           >
             <div className="min-w-[240px] flex-1">
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Nom du snapshot immuable (optionnel)
-              </label>
-              <input
-                type="text"
+              <Input
+                label="Nom de l’instantané immuable (optionnel)"
+                size="sm"
                 value={snapshotLabel}
                 onChange={(e) => setSnapshotLabel(e.target.value)}
                 placeholder="Ex. Avant arbitrage devis, Fin de cadrage…"
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-950 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
               />
             </div>
-            <button
-              type="submit"
-              className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
-            >
-              Enregistrer le snapshot
-            </button>
-            <button
+            <Button type="submit" size="sm" variant="primary">
+              Enregistrer l’instantané
+            </Button>
+            <Button
               type="button"
+              size="sm"
+              variant="ghost"
               onClick={() => setShowSnapshotForm(false)}
-              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
             >
               Annuler
-            </button>
+            </Button>
           </form>
         )}
-      </section>
+      </Card>
 
       {/* Pending AI Proposals Banner */}
       {pendingAIProposalsCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-amber-300 bg-amber-50/35 px-4 py-3 text-xs dark:border-amber-700/70 dark:bg-amber-950/15">
-          <div className="flex items-center gap-2 text-zinc-800 dark:text-zinc-200">
-            <CircleDashed className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span>
+        <Callout
+          tone="warning"
+          size="sm"
+          icon={<CircleDashed className="h-4 w-4" />}
+          description={
+            <>
               <strong>{pendingAIProposalsCount} proposition(s) IA</strong> attendent votre validation avant d’intégrer la mémoire établie.
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenProposals}
-            className="inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline dark:text-indigo-400"
-          >
-            Examiner les propositions <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
+            </>
+          }
+          action={
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={onOpenProposals}
+              iconTrailing={<ArrowRight className="h-3.5 w-3.5" />}
+            >
+              Examiner les propositions
+            </Button>
+          }
+        />
       )}
 
       {/* Proposed Assisted Resume Synthesis (Dashed border, explicit validation required) */}
       {proposedSynthesis && (
-        <section className="space-y-4 rounded-lg border border-dashed border-amber-300 bg-amber-50/25 p-5 dark:border-amber-700/70 dark:bg-amber-950/10">
+        <Card
+          padding="md"
+          className="space-y-4 border-dashed border-[var(--mr-warning-border)] bg-[var(--mr-warning-subtle)]"
+        >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
                 <StatusText status="Proposed" />
                 <span>·</span>
                 <span>Synthèse assistée de reprise</span>
                 <span>·</span>
                 <span className="font-mono text-[11px]">{proposedSynthesis.model}</span>
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-900 dark:text-zinc-100">
+              <Text as="p" size="sm" className="mt-2 leading-relaxed">
                 {proposedSynthesis.summary}
-              </p>
+              </Text>
             </div>
-            <button
-              type="button"
+            <IconButton
+              label="Fermer la proposition de synthèse"
+              size="sm"
               onClick={() => setProposedSynthesis(null)}
-              className="rounded-md p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
-              aria-label="Fermer la proposition de synthèse"
             >
               <X className="h-4 w-4" />
-            </button>
+            </IconButton>
           </div>
 
-          <div className="grid gap-4 border-t border-dashed border-amber-200 pt-3.5 text-xs sm:grid-cols-3 dark:border-amber-900/50">
+          <Divider />
+
+          <div className="grid gap-4 text-xs sm:grid-cols-3">
             <div>
-              <div className="font-semibold text-emerald-700 dark:text-emerald-400">Faits établis clés</div>
-              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-zinc-700 dark:text-zinc-300">
+              <Text as="div" size="xs" tone="success" className="font-semibold">
+                Faits établis clés
+              </Text>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[var(--mr-text-secondary)]">
                 {proposedSynthesis.established_highlights.map((h, i) => (
                   <li key={i}>{h}</li>
                 ))}
               </ul>
             </div>
             <div>
-              <div className="font-semibold text-amber-700 dark:text-amber-400">Points de vigilance</div>
-              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-zinc-700 dark:text-zinc-300">
+              <Text as="div" size="xs" tone="warning" className="font-semibold">
+                Points de vigilance
+              </Text>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[var(--mr-text-secondary)]">
                 {proposedSynthesis.attention_points.map((a, i) => (
                   <li key={i}>{a}</li>
                 ))}
               </ul>
             </div>
             <div>
-              <div className="font-semibold text-indigo-700 dark:text-indigo-400">Prochaines étapes</div>
-              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-zinc-700 dark:text-zinc-300">
+              <Text as="div" size="xs" tone="accent" className="font-semibold">
+                Prochaines étapes
+              </Text>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[var(--mr-text-secondary)]">
                 {proposedSynthesis.recommended_next_steps.map((s, i) => (
                   <li key={i}>{s}</li>
                 ))}
@@ -530,24 +559,27 @@ export function ResumeView({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-dashed border-amber-200 pt-3 dark:border-amber-900/50">
-            <button
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[var(--mr-border-subtle)]">
+            <Button
               type="button"
+              size="sm"
+              variant="ghost"
               onClick={() => setProposedSynthesis(null)}
-              className="rounded-md px-3 py-1.5 text-xs text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
             >
               Ignorer
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              size="sm"
+              variant="primary"
+              tone="success"
               onClick={handleApplySynthesisSummary}
-              className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+              iconLeading={<Check className="h-3.5 w-3.5" />}
             >
-              <Check className="h-3.5 w-3.5" />
               Appliquer comme état de reprise
-            </button>
+            </Button>
           </div>
-        </section>
+        </Card>
       )}
 
       {/* Main Two-Column Resume Synthesis */}
@@ -555,31 +587,33 @@ export function ResumeView({
         {/* Left Column: Faits établis (Validated Decisions + Confirmed Knowledge + Active Docs) */}
         <div className="space-y-6 lg:col-span-7">
           {/* Validated Decisions */}
-          <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
+          <Card padding="none">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--mr-border-subtle)]">
               <div className="flex items-center gap-2">
-                <BookmarkCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                <BookmarkCheck className="h-4 w-4 text-[var(--mr-success-text)]" />
+                <Title as="h2" size="sm">
                   Décisions validées
-                </h2>
+                </Title>
               </div>
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="ghost"
                 onClick={() => onNavigateTab('decisions')}
-                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                iconTrailing={<ArrowRight className="h-3.5 w-3.5" />}
               >
-                Tout voir <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+                Tout voir
+              </Button>
             </div>
             {validatedDecisions.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-zinc-500 dark:text-zinc-400">
+              <Text as="p" size="sm" tone="muted" className="px-5 py-6">
                 Aucune décision validée pour l’instant.
-              </p>
+              </Text>
             ) : (
-              <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              <ul className="divide-y divide-[var(--mr-border-subtle)]">
                 {validatedDecisions.map((d) => (
                   <li key={d.id} className="px-5 py-4">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
                       <StatusText status={d.status} />
                       <span>·</span>
                       <span className="font-mono tabular-nums">rév. {d.entity_revision}</span>
@@ -593,17 +627,17 @@ export function ResumeView({
                     <button
                       type="button"
                       onClick={() => onNavigateTab('decisions', d.id)}
-                      className="mt-1 block text-left text-sm font-semibold text-zinc-950 transition-colors hover:text-indigo-700 dark:text-zinc-50 dark:hover:text-indigo-300"
+                      className="mt-1 block text-left text-sm font-semibold text-[var(--mr-text-primary)] transition-colors hover:text-[var(--mr-accent-text)]"
                     >
                       {d.question}
                     </button>
-                    <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">
-                      <span className="font-medium text-zinc-900 dark:text-zinc-100">Choix :</span> {d.choice}
-                    </p>
+                    <Text as="p" size="sm" tone="muted" className="mt-1">
+                      <Text.Strong>Choix :</Text.Strong> {d.choice}
+                    </Text>
                     {d.reasoning && (
-                      <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                      <Text as="p" size="xs" tone="muted" className="mt-1 leading-relaxed">
                         {d.reasoning}
-                      </p>
+                      </Text>
                     )}
                     <ProvenanceList
                       db={db}
@@ -615,43 +649,43 @@ export function ResumeView({
                 ))}
               </ul>
             )}
-          </section>
+          </Card>
 
           {/* Confirmed Facts / Constraints / Rules */}
-          <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
-              <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+          <Card padding="none">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--mr-border-subtle)]">
+              <Title as="h2" size="sm">
                 Repères & contraintes confirmés
-              </h2>
-              <button
+              </Title>
+              <Button
                 type="button"
+                size="sm"
+                variant="ghost"
                 onClick={() => onNavigateTab('knowledge')}
-                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                iconTrailing={<ArrowRight className="h-3.5 w-3.5" />}
               >
-                Connaissances <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+                Connaissances
+              </Button>
             </div>
             {confirmedKnowledge.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-zinc-500 dark:text-zinc-400">
+              <Text as="p" size="sm" tone="muted" className="px-5 py-6">
                 Aucune connaissance confirmée pour le moment.
-              </p>
+              </Text>
             ) : (
-              <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              <ul className="divide-y divide-[var(--mr-border-subtle)]">
                 {confirmedKnowledge.map((k) => (
                   <li key={k.id} className="px-5 py-4">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
                       <StatusText status={k.status} />
                       <span>·</span>
-                      <span className="font-medium text-zinc-700 dark:text-zinc-300">
-                        {KNOWLEDGE_CATEGORY_LABELS[k.category]}
-                      </span>
+                      <Text.Strong>{KNOWLEDGE_CATEGORY_LABELS[k.category]}</Text.Strong>
                     </div>
-                    <h3 className="mt-1 text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                    <h3 className="mt-1 text-sm font-semibold text-[var(--mr-text-primary)]">
                       {k.title}
                     </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+                    <Text as="p" size="sm" tone="muted" className="mt-1 leading-relaxed">
                       {k.body}
-                    </p>
+                    </Text>
                     <ProvenanceList
                       db={db}
                       targetType="knowledge_item"
@@ -662,42 +696,44 @@ export function ResumeView({
                 ))}
               </ul>
             )}
-          </section>
+          </Card>
 
           {/* Active Reference Documents */}
-          <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
+          <Card padding="none">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--mr-border-subtle)]">
               <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-zinc-500" />
-                <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                <FileText className="h-4 w-4 text-[var(--mr-text-secondary)]" />
+                <Title as="h2" size="sm">
                   Documents de référence actifs
-                </h2>
+                </Title>
               </div>
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="ghost"
                 onClick={() => onNavigateTab('documents')}
-                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                iconTrailing={<ArrowRight className="h-3.5 w-3.5" />}
               >
-                Ouvrir <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+                Ouvrir
+              </Button>
             </div>
             {activeDocs.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-zinc-500 dark:text-zinc-400">
+              <Text as="p" size="sm" tone="muted" className="px-5 py-6">
                 Aucun document publié.
-              </p>
+              </Text>
             ) : (
-              <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              <ul className="divide-y divide-[var(--mr-border-subtle)]">
                 {activeDocs.map(({ doc, version }) => (
                   <li key={doc.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
                     <div className="min-w-0">
                       <button
                         type="button"
                         onClick={() => onNavigateTab('documents', doc.id)}
-                        className="truncate text-left text-sm font-medium text-zinc-950 hover:text-indigo-700 dark:text-zinc-50 dark:hover:text-indigo-300"
+                        className="truncate text-left text-sm font-medium text-[var(--mr-text-primary)] transition-colors hover:text-[var(--mr-accent-text)]"
                       >
                         {doc.title}
                       </button>
-                      <div className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                      <div className="mt-0.5 text-xs text-[var(--mr-text-secondary)]">
                         <span className="font-mono tabular-nums">
                           Version {version?.version_number ?? 1}
                         </span>
@@ -709,43 +745,44 @@ export function ResumeView({
                 ))}
               </ul>
             )}
-          </section>
+          </Card>
         </div>
 
-        {/* Right Column: En attente / Hypothèses / Questions ouvertes / Snapshots / Sources */}
+        {/* Right Column: En attente / Hypothèses / Questions ouvertes / Instantanés / Activité */}
         <div className="space-y-6 lg:col-span-5">
           {/* Open Questions */}
-          <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
+          <Card padding="none">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--mr-border-subtle)]">
               <div className="flex items-center gap-2">
-                <HelpCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                <HelpCircle className="h-4 w-4 text-[var(--mr-warning-text)]" />
+                <Title as="h2" size="sm">
                   Questions ouvertes à trancher
-                </h2>
+                </Title>
               </div>
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="ghost"
                 onClick={() => onNavigateTab('questions')}
-                className="text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
               >
                 Gérer
-              </button>
+              </Button>
             </div>
             {openQuestions.length === 0 ? (
-              <p className="px-5 py-5 text-sm text-zinc-500 dark:text-zinc-400">
+              <Text as="p" size="sm" tone="muted" className="px-5 py-5">
                 Aucune question ouverte en attente.
-              </p>
+              </Text>
             ) : (
-              <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              <ul className="divide-y divide-[var(--mr-border-subtle)]">
                 {openQuestions.map((q) => (
                   <li key={q.id} className="px-5 py-3.5">
-                    <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                    <div className="text-sm font-medium text-[var(--mr-text-primary)]">
                       {q.question}
                     </div>
                     {q.context && (
-                      <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                      <Text as="p" size="xs" tone="muted" className="mt-1 leading-relaxed">
                         {q.context}
-                      </p>
+                      </Text>
                     )}
                     <ProvenanceList
                       db={db}
@@ -757,223 +794,223 @@ export function ResumeView({
                 ))}
               </ul>
             )}
-          </section>
+          </Card>
 
-          {/* Hypotheses & Risks — Visually distinct from established facts */}
+          {/* Hypotheses & Risks */}
           {hypothesesAndRisks.length > 0 && (
-            <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="flex items-center gap-2 border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
-                <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+            <Card padding="none">
+              <div className="flex items-center gap-2 px-5 py-3.5 border-b border-[var(--mr-border-subtle)]">
+                <AlertTriangle className="h-4 w-4 text-[var(--mr-warning-text)]" />
+                <Title as="h2" size="sm">
                   Hypothèses & points de vigilance
-                </h2>
+                </Title>
               </div>
-              <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              <ul className="divide-y divide-[var(--mr-border-subtle)]">
                 {hypothesesAndRisks.map((item) => (
                   <li key={item.id} className="px-5 py-3.5">
-                    <div className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                    <Text as="div" size="xs" tone="warning" className="font-medium">
                       {KNOWLEDGE_CATEGORY_LABELS[item.category]}
-                    </div>
-                    <div className="mt-0.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                    </Text>
+                    <div className="mt-0.5 text-sm font-medium text-[var(--mr-text-primary)]">
                       {item.title}
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                    <Text as="p" size="xs" tone="muted" className="mt-1 leading-relaxed">
                       {item.body}
-                    </p>
+                    </Text>
                   </li>
                 ))}
               </ul>
-            </section>
+            </Card>
           )}
 
-          {/* Proposed Items (Pending Human Validation — Dashed Border to guarantee visual distinction) */}
+          {/* Proposed Items (Pending Human Validation — Dashed Border) */}
           {(proposedDecisions.length > 0 || proposedKnowledge.length > 0) && (
-            <section className="rounded-lg border border-dashed border-amber-300 bg-amber-50/30 dark:border-amber-700/60 dark:bg-amber-950/10">
-              <div className="flex items-center justify-between border-b border-dashed border-amber-200 px-5 py-3.5 dark:border-amber-800/50">
-                <div className="flex items-center gap-2">
-                  <CircleDashed className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                  <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-                    Propositions non encore validées
-                  </h2>
-                </div>
+            <Card
+              padding="none"
+              className="border-dashed border-[var(--mr-warning-border)] bg-[var(--mr-warning-subtle)]"
+            >
+              <div className="flex items-center gap-2 border-b border-dashed border-[var(--mr-warning-border)] px-5 py-3.5">
+                <CircleDashed className="h-4 w-4 text-[var(--mr-warning-text)]" />
+                <Title as="h2" size="sm">
+                  Propositions non encore validées
+                </Title>
               </div>
-              <ul className="divide-y divide-amber-200/60 dark:divide-amber-900/40">
+              <ul className="divide-y divide-[var(--mr-warning-border)]">
                 {proposedDecisions.map((d) => (
                   <li key={d.id} className="px-5 py-3.5">
                     <div className="flex items-center gap-2 text-xs">
                       <StatusText status="Proposed" />
-                      <span className="text-zinc-400">·</span>
-                      <span className="text-zinc-600 dark:text-zinc-400">Décision</span>
+                      <span className="text-[var(--mr-text-tertiary)]">·</span>
+                      <span className="text-[var(--mr-text-secondary)]">Décision</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => onNavigateTab('decisions', d.id)}
-                      className="mt-1 block text-left text-sm font-medium text-zinc-900 hover:text-indigo-700 dark:text-zinc-100 dark:hover:text-indigo-300"
+                      className="mt-1 block text-left text-sm font-medium text-[var(--mr-text-primary)] hover:text-[var(--mr-accent-text)]"
                     >
                       {d.question}
                     </button>
-                    <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
+                    <Text as="p" size="xs" tone="muted" className="mt-0.5">
                       Option envisagée : {d.choice}
-                    </p>
+                    </Text>
                   </li>
                 ))}
                 {proposedKnowledge.map((k) => (
                   <li key={k.id} className="px-5 py-3.5">
                     <div className="flex items-center gap-2 text-xs">
                       <StatusText status="Proposed" />
-                      <span className="text-zinc-400">·</span>
-                      <span className="text-zinc-600 dark:text-zinc-400">
+                      <span className="text-[var(--mr-text-tertiary)]">·</span>
+                      <span className="text-[var(--mr-text-secondary)]">
                         {KNOWLEDGE_CATEGORY_LABELS[k.category]}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => onNavigateTab('knowledge')}
-                      className="mt-1 block text-left text-sm font-medium text-zinc-900 hover:text-indigo-700 dark:text-zinc-100 dark:hover:text-indigo-300"
+                      className="mt-1 block text-left text-sm font-medium text-[var(--mr-text-primary)] hover:text-[var(--mr-accent-text)]"
                     >
                       {k.title}
                     </button>
                   </li>
                 ))}
               </ul>
-            </section>
+            </Card>
           )}
 
           {/* Snapshots History */}
-          <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
-              <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-                Snapshots figés ({projectSnapshots.length})
-              </h2>
+          <Card padding="none">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--mr-border-subtle)]">
+              <Title as="h2" size="sm">
+                Instantanés figés ({projectSnapshots.length})
+              </Title>
             </div>
             {projectSnapshots.length === 0 ? (
-              <p className="px-5 py-5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                Aucun snapshot enregistré. Utilisez « Figer un snapshot » pour conserver une photographie datée de l’état du projet.
-              </p>
+              <Text as="p" size="xs" tone="muted" className="px-5 py-5 leading-relaxed">
+                Aucun instantané enregistré. Utilisez « Figer un instantané » pour conserver une photographie datée de l’état du projet.
+              </Text>
             ) : (
-              <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              <ul className="divide-y divide-[var(--mr-border-subtle)]">
                 {projectSnapshots.map((snap) => (
                   <li key={snap.id} className="flex items-center justify-between gap-3 px-5 py-3">
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                      <div className="truncate text-sm font-medium text-[var(--mr-text-primary)]">
                         {snap.label}
                       </div>
-                      <div className="mt-0.5 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                      <div className="mt-0.5 font-mono text-xs tabular-nums text-[var(--mr-text-secondary)]">
                         {formatDateTime(snap.created_at)} · {snap.content_json.validated_decisions.length} déc. ·{' '}
                         {snap.content_json.open_questions.length} quest.
                       </div>
                     </div>
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
+                      variant="ghost"
                       onClick={() => setActiveSnapshot(snap)}
-                      className="shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
                     >
                       Consulter
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
             )}
-          </section>
+          </Card>
 
           {/* Recent Activity */}
-          <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
-              <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+          <Card padding="none">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--mr-border-subtle)]">
+              <Title as="h2" size="sm">
                 Activité récente
-              </h2>
-              <button
+              </Title>
+              <Button
                 type="button"
+                size="sm"
+                variant="ghost"
                 onClick={() => onNavigateTab('history')}
-                className="text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
               >
                 Historique
-              </button>
+              </Button>
             </div>
             {recentEvents.length === 0 ? (
-              <p className="px-5 py-5 text-xs text-zinc-500 dark:text-zinc-400">
+              <Text as="p" size="xs" tone="muted" className="px-5 py-5">
                 Aucun événement récent.
-              </p>
+              </Text>
             ) : (
-              <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              <ul className="divide-y divide-[var(--mr-border-subtle)]">
                 {recentEvents.map((ev) => (
                   <li key={ev.id} className="flex items-baseline justify-between gap-3 px-5 py-2.5 text-xs">
-                    <span className="truncate text-zinc-700 dark:text-zinc-300">
+                    <span className="truncate text-[var(--mr-text-primary)]">
                       {formatEventSummary(ev.type, ev.payload_json)}
                     </span>
-                    <span className="shrink-0 font-mono tabular-nums text-zinc-400">
+                    <span className="shrink-0 font-mono tabular-nums text-[var(--mr-text-tertiary)]">
                       {formatShortDate(ev.occurred_at)}
                     </span>
                   </li>
                 ))}
               </ul>
             )}
-          </section>
+          </Card>
         </div>
       </div>
 
       {/* Immutable Snapshot Modal */}
-      {activeSnapshot && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4 backdrop-blur-[1px]"
-          onClick={() => setActiveSnapshot(null)}
-        >
-          <div
-            className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
-              <div>
-                <div className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
-                  Snapshot immuable · {formatDateTime(activeSnapshot.created_at)}
-                </div>
-                <h3 className="mt-1 font-display text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-                  {activeSnapshot.label}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveSnapshot(null)}
-                className="rounded-md p-1 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              >
-                <X className="h-4 w-4" />
-              </button>
+      <Modal
+        open={Boolean(activeSnapshot)}
+        onOpenChange={(open) => {
+          if (!open) setActiveSnapshot(null);
+        }}
+        title={activeSnapshot?.label ?? 'Instantané'}
+        description={
+          activeSnapshot
+            ? `Instantané immuable · ${formatDateTime(activeSnapshot.created_at)}`
+            : undefined
+        }
+        footer={
+          <Button type="button" size="sm" variant="outline" onClick={() => setActiveSnapshot(null)}>
+            Fermer
+          </Button>
+        }
+      >
+        {activeSnapshot && (
+          <div className="space-y-5 text-sm">
+            <div>
+              <Text as="div" size="xs" tone="muted" className="font-medium uppercase tracking-wider">
+                Objectif & Phase
+              </Text>
+              <Text as="p" size="sm" className="mt-1">
+                {activeSnapshot.content_json.objective || 'Non défini'} — Phase :{' '}
+                {activeSnapshot.content_json.phase || 'Non définie'}
+              </Text>
             </div>
-            <div className="mt-4 space-y-5 text-sm">
-              <div>
-                <div className="text-xs font-medium uppercase tracking-wider text-zinc-500">Objectif & Phase</div>
-                <p className="mt-1 text-zinc-800 dark:text-zinc-200">
-                  {activeSnapshot.content_json.objective || 'Non défini'} — Phase :{' '}
-                  {activeSnapshot.content_json.phase || 'Non définie'}
-                </p>
-              </div>
-              <div>
-                <div className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-                  Décisions validées ({activeSnapshot.content_json.validated_decisions.length})
-                </div>
-                <ul className="mt-2 space-y-2">
-                  {activeSnapshot.content_json.validated_decisions.map((d) => (
-                    <li key={d.id} className="rounded-md border border-zinc-200 px-3 py-2 dark:border-zinc-800">
-                      <div className="font-medium text-zinc-900 dark:text-zinc-100">{d.question}</div>
-                      <div className="text-xs text-zinc-600 dark:text-zinc-400">{d.choice}</div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <div className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-                  Questions ouvertes ({activeSnapshot.content_json.open_questions.length})
-                </div>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-zinc-700 dark:text-zinc-300">
-                  {activeSnapshot.content_json.open_questions.map((q) => (
-                    <li key={q.id}>{q.question}</li>
-                  ))}
-                </ul>
-              </div>
+            <div>
+              <Text as="div" size="xs" tone="muted" className="font-medium uppercase tracking-wider">
+                Décisions validées ({activeSnapshot.content_json.validated_decisions.length})
+              </Text>
+              <ul className="mt-2 space-y-2">
+                {activeSnapshot.content_json.validated_decisions.map((d) => (
+                  <li key={d.id}>
+                    <Card padding="sm" variant="sunken">
+                      <div className="font-medium text-[var(--mr-text-primary)]">{d.question}</div>
+                      <Text as="div" size="xs" tone="muted" className="mt-0.5">
+                        {d.choice}
+                      </Text>
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <Text as="div" size="xs" tone="muted" className="font-medium uppercase tracking-wider">
+                Questions ouvertes ({activeSnapshot.content_json.open_questions.length})
+              </Text>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-[var(--mr-text-secondary)]">
+                {activeSnapshot.content_json.open_questions.map((q) => (
+                  <li key={q.id}>{q.question}</li>
+                ))}
+              </ul>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }
@@ -1015,7 +1052,7 @@ export function formatEventSummary(type: string, payload: Record<string, unknown
     case 'DocumentVersionPublished':
       return `Document publié : ${String(payload.title ?? '')} (v${String(payload.version_number ?? '')})`;
     case 'SnapshotCreated':
-      return `Snapshot figé : ${String(payload.label ?? '')}`;
+      return `Instantané figé : ${String(payload.label ?? '')}`;
     case 'AIProposalCreated':
       return `Proposition IA générée depuis « ${String(payload.source_title ?? '')} »`;
     case 'AIProposalAccepted':

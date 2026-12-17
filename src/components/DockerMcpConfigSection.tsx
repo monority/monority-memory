@@ -10,6 +10,16 @@ import {
   ShieldCheck,
   Terminal,
 } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { Callout } from '@monority/ui/callout';
+import { Card } from '@monority/ui/card';
+import { Code } from '@monority/ui/code';
+import { Divider } from '@monority/ui/divider';
+import { Input } from '@monority/ui/input';
+import { PreCode } from '@monority/ui/pre-code';
+import { SegmentedControl } from '@monority/ui/segmented-control';
+import { Text } from '@monority/ui/text';
+import { Title } from '@monority/ui/title';
 import { buildDockerMcpSnippets } from '../domain/lowTokenPipeline';
 import type { Project } from '../domain/types';
 
@@ -64,232 +74,257 @@ export const DockerMcpConfigSection = React.memo(function DockerMcpConfigSection
   return (
     <div className="space-y-5">
       {/* Status & Client Mode Selector */}
-      <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+      <Card padding="md" className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Container className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-              <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+              <Container className="h-4 w-4 text-[var(--mr-accent-text)]" />
+              <Title as="h2" size="sm">
                 Pont Docker sécurisé (hôte Windows → conteneurs IA / CLI)
-              </h2>
+              </Title>
             </div>
-            <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Un seul propriétaire SQLite WAL sur votre PC (<code className="font-mono">127.0.0.1</code>) : vos conteneurs appellent{' '}
-              <code className="font-mono text-zinc-900 dark:text-zinc-100">{dockerSnippets.mcpUrl}</code> avec jeton Bearer, sans jamais partager le fichier SQLite par volume.
-            </p>
+            <Text as="p" size="xs" tone="muted" className="leading-relaxed">
+              Un seul propriétaire SQLite WAL sur votre PC (<Code>127.0.0.1</Code>) : vos conteneurs appellent{' '}
+              <Code>{dockerSnippets.mcpUrl}</Code> avec jeton Bearer, sans jamais partager le fichier SQLite par volume.
+            </Text>
           </div>
 
-          <div className="flex items-center gap-2">
-            <label className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400" htmlFor="docker-port-input">
-              Port hôte
-            </label>
-            <input
+          <div className="w-28">
+            <Input
               id="docker-port-input"
+              label="Port hôte"
+              size="sm"
               type="number"
               min={1}
               max={65535}
               value={portInput}
               onChange={(e) => setPortInput(e.target.value)}
-              className="w-22 rounded-md border border-zinc-300 bg-zinc-50 px-2.5 py-1 font-mono text-xs tabular-nums text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+              inputClassName="font-mono tabular-nums"
             />
           </div>
         </div>
 
-        {/* Real Server Bridge Status (from /api/health, boolean only — never exposes secret) */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="flex items-center gap-2">
-            {bridgeStatus === 'ready' && (
+        {/* Real Server Bridge Status */}
+        <Callout
+          tone={
+            bridgeStatus === 'ready'
+              ? 'success'
+              : bridgeStatus === 'needs-token'
+                ? 'warning'
+                : 'neutral'
+          }
+          size="sm"
+          variant="sunken"
+          icon={
+            bridgeStatus === 'ready' ? (
+              <CheckCircle2 className="h-4 w-4" />
+            ) : bridgeStatus === 'needs-token' ? (
+              <AlertTriangle className="h-4 w-4" />
+            ) : undefined
+          }
+          description={
+            bridgeStatus === 'ready' ? (
               <>
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-zinc-800 dark:text-zinc-200">
-                  <strong>Pont Docker actif</strong> — <code className="font-mono">MONORITY_MCP_TOKEN</code> configuré côté serveur, <code className="font-mono">host.docker.internal</code> autorisé sur <code className="font-mono">/api/mcp</code>.
-                </span>
+                <strong>Pont Docker actif</strong> — <Code>MONORITY_MCP_TOKEN</Code> configuré côté serveur, <Code>host.docker.internal</Code> autorisé sur <Code>/api/mcp</Code>.
               </>
-            )}
-            {bridgeStatus === 'needs-token' && (
+            ) : bridgeStatus === 'needs-token' ? (
               <>
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                <span className="text-zinc-800 dark:text-zinc-200">
-                  <strong>Jeton requis sur l’hôte</strong> — définissez <code className="font-mono">MONORITY_MCP_TOKEN</code> dans <code className="font-mono">.env</code> puis relancez <code className="font-mono">npm run app</code> pour débloquer <code className="font-mono">host.docker.internal</code>.
-                </span>
+                <strong>Jeton requis sur l’hôte</strong> — définissez <Code>MONORITY_MCP_TOKEN</Code> dans <Code>.env</Code> puis relancez <Code>npm run app</Code> pour débloquer <Code>host.docker.internal</Code>.
               </>
-            )}
-            {bridgeStatus === 'loading' && (
-              <span className="text-zinc-500">Vérification de l’état du pont serveur…</span>
-            )}
-            {bridgeStatus === 'offline' && (
-              <span className="text-zinc-500">
-                Serveur local non joignable (mode hors ligne ou aperçu statique).
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => void checkHealth()}
-            className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${bridgeStatus === 'loading' ? 'animate-spin' : ''}`} />
-            Vérifier
-          </button>
-        </div>
+            ) : bridgeStatus === 'loading' ? (
+              'Vérification de l’état du pont serveur…'
+            ) : (
+              'Serveur local non joignable (mode hors ligne ou aperçu statique).'
+            )
+          }
+          action={
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => void checkHealth()}
+              iconLeading={
+                <RefreshCw className={`h-3.5 w-3.5 ${bridgeStatus === 'loading' ? 'animate-spin' : ''}`} />
+              }
+            >
+              Vérifier
+            </Button>
+          }
+        />
 
         {/* Transport Mode Switcher */}
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setClientMode('stdio')}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-              clientMode === 'stdio'
-                ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-300'
-                : 'border-zinc-200 bg-white text-zinc-600 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
-            }`}
-          >
-            <Terminal className="h-3.5 w-3.5" />
-            CLI stdio via proxy Node 18+ (Claude Code / Codex / OpenCode)
-          </button>
-          <button
-            type="button"
-            onClick={() => setClientMode('http')}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-              clientMode === 'http'
-                ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/50 dark:text-indigo-300'
-                : 'border-zinc-200 bg-white text-zinc-600 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
-            }`}
-          >
-            <Globe className="h-3.5 w-3.5" />
-            Client HTTP direct (curl / agent SDK)
-          </button>
-        </div>
-      </section>
+        <SegmentedControl
+          size="sm"
+          value={clientMode}
+          onChange={(v) => setClientMode(v as DockerClientMode)}
+          options={[
+            {
+              value: 'stdio',
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  <Terminal className="h-3.5 w-3.5" />
+                  CLI stdio via proxy Node 18+ (Claude Code / Codex / OpenCode)
+                </span>
+              ),
+            },
+            {
+              value: 'http',
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  <Globe className="h-3.5 w-3.5" />
+                  Client HTTP direct (curl / agent SDK)
+                </span>
+              ),
+            },
+          ]}
+        />
+      </Card>
 
       {/* Step 1: Host .env */}
-      <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+      <Card padding="md" className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            <h3 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+            <ShieldCheck className="h-4 w-4 text-[var(--mr-accent-text)]" />
+            <Title as="h3" size="sm">
               1. Activer le jeton sur votre PC hôte (Windows)
-            </h3>
+            </Title>
           </div>
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="ghost"
             onClick={() => onCopy('dockerHostEnv', dockerSnippets.hostEnv)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+            iconLeading={
+              copiedKey === 'dockerHostEnv' ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )
+            }
           >
-            {copiedKey === 'dockerHostEnv' ? (
-              <Check className="h-3.5 w-3.5" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
             Copier
-          </button>
+          </Button>
         </div>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-zinc-200 bg-zinc-50 p-3.5 font-mono text-xs text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+        <PreCode size="sm" language="env">
           {dockerSnippets.hostEnv}
-        </pre>
-      </section>
+        </PreCode>
+      </Card>
 
       {/* Step 2: Docker Compose / Container Setup */}
-      <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+      <Card padding="md" className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Container className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            <h3 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+            <Container className="h-4 w-4 text-[var(--mr-accent-text)]" />
+            <Title as="h3" size="sm">
               2. Monter le proxy autonome (0 dépendance) & variables dans Docker
-            </h3>
+            </Title>
           </div>
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="ghost"
             onClick={() => onCopy('dockerCompose', dockerSnippets.dockerCompose)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+            iconLeading={
+              copiedKey === 'dockerCompose' ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )
+            }
           >
-            {copiedKey === 'dockerCompose' ? (
-              <Check className="h-3.5 w-3.5" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
             Copier
-          </button>
+          </Button>
         </div>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-zinc-200 bg-zinc-50 p-3.5 font-mono text-xs text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+        <PreCode size="sm" language="yaml">
           {dockerSnippets.dockerCompose}
-        </pre>
-      </section>
+        </PreCode>
+      </Card>
 
       {/* Step 3: CLI Config or HTTP Direct */}
       {clientMode === 'stdio' ? (
-        <section className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+        <Card padding="md" className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Terminal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-              <h3 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-                3. Config MCP dans le conteneur (Claude Code / Codex / OpenCode)
-              </h3>
+              <Terminal className="h-4 w-4 text-[var(--mr-accent-text)]" />
+              <Title as="h3" size="sm">
+                3. Configuration MCP dans le conteneur (Claude Code / Codex / OpenCode)
+              </Title>
             </div>
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="ghost"
               onClick={() => onCopy('dockerStdioCli', dockerSnippets.stdioCliConfig)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+              iconLeading={
+                copiedKey === 'dockerStdioCli' ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )
+              }
             >
-              {copiedKey === 'dockerStdioCli' ? (
-                <Check className="h-3.5 w-3.5" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
               Copier
-            </button>
+            </Button>
           </div>
-          <pre className="overflow-x-auto rounded-md border border-zinc-200 bg-zinc-50 p-3.5 font-mono text-xs text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+          <PreCode size="sm" language="json">
             {dockerSnippets.stdioCliConfig}
-          </pre>
+          </PreCode>
 
-          <div className="flex items-center justify-between gap-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+          <Divider />
+
+          <div className="flex items-center justify-between gap-3">
+            <Text size="xs" tone="muted" className="font-medium">
               Vérifier la connexion depuis le conteneur :
-            </span>
-            <button
+            </Text>
+            <Button
               type="button"
+              size="sm"
+              variant="ghost"
               onClick={() => onCopy('dockerCheck', dockerSnippets.checkCommand)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+              iconLeading={
+                copiedKey === 'dockerCheck' ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )
+              }
             >
-              {copiedKey === 'dockerCheck' ? (
-                <Check className="h-3.5 w-3.5" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
               Copier
-            </button>
+            </Button>
           </div>
-          <pre className="overflow-x-auto rounded-md border border-zinc-200 bg-zinc-50 p-3 font-mono text-xs text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+          <PreCode size="sm" language="bash">
             {dockerSnippets.checkCommand}
-          </pre>
-        </section>
+          </PreCode>
+        </Card>
       ) : (
-        <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+        <Card padding="md" className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Globe className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-              <h3 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+              <Globe className="h-4 w-4 text-[var(--mr-accent-text)]" />
+              <Title as="h3" size="sm">
                 3. Appel HTTP JSON-RPC direct depuis le conteneur
-              </h3>
+              </Title>
             </div>
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="ghost"
               onClick={() => onCopy('dockerHttpCurl', dockerSnippets.httpDirectCurl)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+              iconLeading={
+                copiedKey === 'dockerHttpCurl' ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )
+              }
             >
-              {copiedKey === 'dockerHttpCurl' ? (
-                <Check className="h-3.5 w-3.5" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
               Copier
-            </button>
+            </Button>
           </div>
-          <pre className="mt-3 overflow-x-auto rounded-md border border-zinc-200 bg-zinc-50 p-3.5 font-mono text-xs text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+          <PreCode size="sm" language="bash">
             {dockerSnippets.httpDirectCurl}
-          </pre>
-        </section>
+          </PreCode>
+        </Card>
       )}
     </div>
   );

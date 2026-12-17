@@ -10,6 +10,16 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { Card } from '@monority/ui/card';
+import { EmptyState } from '@monority/ui/empty-state';
+import { IconButton } from '@monority/ui/icon-button';
+import { Input } from '@monority/ui/input';
+import { Modal } from '@monority/ui/modal';
+import { Select } from '@monority/ui/select';
+import { Text } from '@monority/ui/text';
+import { Textarea } from '@monority/ui/textarea';
+import { Title } from '@monority/ui/title';
 import {
   cmdCreateKnowledgeItem,
   cmdCreateOpenQuestion,
@@ -100,221 +110,198 @@ export function KnowledgeView({
     onNotify('Statut mis à jour.');
   };
 
+  const categoryOptions = Object.entries(KNOWLEDGE_CATEGORY_LABELS).map(([k, label]) => ({
+    value: k,
+    label,
+  }));
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <select
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          className="rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
-        >
-          <option value="all">Toutes les catégories</option>
-          {Object.entries(KNOWLEDGE_CATEGORY_LABELS).map(([k, label]) => (
-            <option key={k} value={k}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <div className="w-56">
+          <Select
+            aria-label="Filtrer par catégorie"
+            size="sm"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            options={[{ value: 'all', label: 'Toutes les catégories' }, ...categoryOptions]}
+          />
+        </div>
 
         {!isArchived && (
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="primary"
             onClick={() => setShowCreate((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+            iconLeading={<Plus className="h-3.5 w-3.5" />}
           >
-            <Plus className="h-3.5 w-3.5" />
             Ajouter une connaissance
-          </button>
+          </Button>
         )}
       </div>
 
       {showCreate && !isArchived && (
-        <form
-          onSubmit={handleCreate}
-          className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-              Nouvelle connaissance structurée
-            </h2>
-            <button type="button" onClick={() => setShowCreate(false)} className="text-zinc-400">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+        <Card padding="md">
+          <form onSubmit={handleCreate} className="space-y-4">
+            <div className="flex items-center justify-between">
+              <Title as="h2" size="sm">
+                Nouvelle connaissance structurée
+              </Title>
+              <IconButton label="Fermer le formulaire" size="sm" onClick={() => setShowCreate(false)}>
+                <X className="h-4 w-4" />
+              </IconButton>
+            </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Catégorie</label>
-              <select
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Select
+                label="Catégorie"
+                size="sm"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as KnowledgeCategory)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              >
-                {Object.entries(KNOWLEDGE_CATEGORY_LABELS).map(([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Statut</label>
-              <select
+                options={categoryOptions}
+              />
+              <Select
+                label="Statut"
+                size="sm"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as 'Confirmed' | 'Proposed')}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              >
-                <option value="Confirmed">Confirmée (fait établi)</option>
-                <option value="Proposed">Proposée (à vérifier)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Source (optionnel)</label>
-              <select
+                options={[
+                  { value: 'Confirmed', label: 'Confirmée (fait établi)' },
+                  { value: 'Proposed', label: 'Proposée (à vérifier)' },
+                ]}
+              />
+              <Select
+                label="Source (optionnel)"
+                size="sm"
                 value={sourceId}
                 onChange={(e) => setSourceId(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              >
-                <option value="">Aucune</option>
-                {projectSources.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.title}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', label: 'Aucune' },
+                  ...projectSources.map((s) => ({ value: s.id, label: s.title })),
+                ]}
+              />
             </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Titre *</label>
-            <input
-              type="text"
+            <Input
+              label="Titre *"
+              size="sm"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ex. Plafond budgétaire travaux, Règle de chiffrement…"
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
             />
-          </div>
 
-          <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Contenu *</label>
-            <textarea
+            <Textarea
+              label="Contenu *"
+              size="sm"
               rows={3}
               required
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
             />
-          </div>
 
-          {sourceId && (
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Extrait exact de la source (optionnel)
-              </label>
-              <input
-                type="text"
+            {sourceId && (
+              <Input
+                label="Extrait exact de la source (optionnel)"
+                size="sm"
                 value={quote}
                 onChange={(e) => setQuote(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                inputClassName="font-mono text-xs"
               />
-            </div>
-          )}
+            )}
 
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowCreate(false)}
-              className="rounded-md px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
-            >
-              Enregistrer
-            </button>
-          </div>
-        </form>
+            <div className="flex justify-end gap-2">
+              <Button type="button" size="sm" variant="ghost" onClick={() => setShowCreate(false)}>
+                Annuler
+              </Button>
+              <Button type="submit" size="sm" variant="primary">
+                Enregistrer
+              </Button>
+            </div>
+          </form>
+        </Card>
       )}
 
       {items.length === 0 ? (
-        <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
-          Aucune connaissance dans cette catégorie.
-        </div>
+        <EmptyState
+          variant="card"
+          title="Aucune connaissance dans cette catégorie"
+          description="Ajoutez un fait, une contrainte, une règle ou un risque pour enrichir la mémoire du projet."
+        />
       ) : (
         <div className="space-y-3">
           {items.map((k) => {
             const isProposed = k.status === 'Proposed';
             return (
-              <article
+              <Card
                 key={k.id}
-                className={`rounded-lg border p-5 ${
+                padding="md"
+                className={
                   isProposed
-                    ? 'border-dashed border-amber-300 bg-amber-50/25 dark:border-amber-700/70 dark:bg-amber-950/10'
-                    : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
-                }`}
+                    ? 'border-dashed border-[var(--mr-warning-border)] bg-[var(--mr-warning-subtle)]'
+                    : undefined
+                }
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
                       <StatusText status={k.status} />
                       <span>·</span>
-                      <span className="font-medium text-zinc-700 dark:text-zinc-300">
-                        {KNOWLEDGE_CATEGORY_LABELS[k.category]}
-                      </span>
+                      <Text.Strong>{KNOWLEDGE_CATEGORY_LABELS[k.category]}</Text.Strong>
                       <span>·</span>
                       <span>{formatShortDate(k.updated_at)}</span>
                     </div>
-                    <h3 className="mt-1.5 font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                    <h3 className="mt-1.5 text-base font-semibold text-[var(--mr-text-primary)]">
                       {k.title}
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                    <Text as="p" size="sm" tone="muted" className="mt-1.5 leading-relaxed">
                       {k.body}
-                    </p>
+                    </Text>
                   </div>
 
                   {!isArchived && (
                     <div className="flex shrink-0 items-center gap-1.5">
                       {k.status === 'Proposed' && (
                         <>
-                          <button
+                          <Button
                             type="button"
+                            size="sm"
+                            variant="primary"
+                            tone="success"
                             onClick={() => handleTransition(k.id, 'Confirmed')}
-                            className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                            iconLeading={<Check className="h-3.5 w-3.5" />}
                           >
-                            <Check className="h-3.5 w-3.5" />
                             Confirmer
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            size="sm"
+                            variant="outline"
                             onClick={() => handleTransition(k.id, 'Rejected')}
-                            className="rounded-md border border-zinc-200 px-2 py-1.5 text-xs text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300"
                           >
                             Rejeter
-                          </button>
+                          </Button>
                         </>
                       )}
                       {k.status === 'Confirmed' && (
                         <>
-                          <button
+                          <Button
                             type="button"
+                            size="sm"
+                            variant="outline"
                             onClick={() => handleTransition(k.id, 'Historical')}
-                            className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                            iconLeading={<History className="h-3.5 w-3.5" />}
                           >
-                            <History className="h-3.5 w-3.5" />
                             Historique
-                          </button>
-                          <button
-                            type="button"
+                          </Button>
+                          <IconButton
+                            label="Archiver la connaissance"
+                            size="sm"
                             onClick={() => handleTransition(k.id, 'Archived')}
-                            className="rounded-md border border-zinc-200 p-1.5 text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
-                            title="Archiver"
                           >
                             <Archive className="h-3.5 w-3.5" />
-                          </button>
+                          </IconButton>
                         </>
                       )}
                     </div>
@@ -327,7 +314,7 @@ export function KnowledgeView({
                   targetId={k.id}
                   onInspectSource={onInspectSource}
                 />
-              </article>
+              </Card>
             );
           })}
         </div>
@@ -439,101 +426,92 @@ export function QuestionsView({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="text-xs text-zinc-500 dark:text-zinc-400">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Text size="xs" tone="muted">
           {questions.filter((q) => q.status === 'Open').length} ouverte(s) ·{' '}
           {questions.filter((q) => q.status === 'Answered').length} résolue(s)
-        </div>
+        </Text>
         {!isArchived && (
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="primary"
             onClick={() => setShowCreate((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+            iconLeading={<Plus className="h-3.5 w-3.5" />}
           >
-            <Plus className="h-3.5 w-3.5" />
             Nouvelle question ouverte
-          </button>
+          </Button>
         )}
       </div>
 
       {showCreate && !isArchived && (
-        <form
-          onSubmit={handleCreate}
-          className="space-y-3 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
-        >
-          <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Question *</label>
-            <input
-              type="text"
+        <Card padding="md">
+          <form onSubmit={handleCreate} className="space-y-3">
+            <Input
+              label="Question *"
+              size="sm"
               required
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Quel point reste à arbitrer ou clarifier ?"
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
             />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Contexte (optionnel)</label>
-            <textarea
+            <Textarea
+              label="Contexte (optionnel)"
+              size="sm"
               rows={2}
               value={context}
               onChange={(e) => setContext(e.target.value)}
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
             />
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowCreate(false)}
-              className="rounded-md px-3 py-1.5 text-xs text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
-            >
-              Ajouter
-            </button>
-          </div>
-        </form>
+            <div className="flex justify-end gap-2">
+              <Button type="button" size="sm" variant="ghost" onClick={() => setShowCreate(false)}>
+                Annuler
+              </Button>
+              <Button type="submit" size="sm" variant="primary">
+                Ajouter
+              </Button>
+            </div>
+          </form>
+        </Card>
       )}
 
       {questions.length === 0 ? (
-        <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
-          Aucune question enregistrée pour ce projet.
-        </div>
+        <EmptyState
+          variant="card"
+          title="Aucune question enregistrée pour ce projet"
+          description="Consignez les points à arbitrer ou à clarifier pour garder une trace claire des zones d’incertitude."
+        />
       ) : (
         <div className="space-y-3">
           {questions.map((q) => {
             const resolved = getResolvedLabel(q);
             return (
-              <article
-                key={q.id}
-                className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
-              >
+              <Card key={q.id} padding="md">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                    <div className="flex items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
                       <StatusText status={q.status} />
                       <span>·</span>
                       <span>{formatShortDate(q.updated_at)}</span>
                     </div>
-                    <h3 className="mt-1.5 font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                    <h3 className="mt-1.5 text-base font-semibold text-[var(--mr-text-primary)]">
                       {q.question}
                     </h3>
                     {q.context && (
-                      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{q.context}</p>
+                      <Text as="p" size="sm" tone="muted" className="mt-1">
+                        {q.context}
+                      </Text>
                     )}
                     {resolved && (
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="sm"
                         onClick={() => onNavigateTab(resolved.tab, q.resolved_by_entity_id ?? undefined)}
-                        className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+                        iconLeading={<Link2 className="h-3.5 w-3.5 text-[var(--mr-success-text)]" />}
+                        className="mt-2 h-auto px-1.5 py-0.5 text-xs text-[var(--mr-success-text)]"
                       >
-                        <Link2 className="h-3.5 w-3.5" />
                         Résolue par · {resolved.label}
-                      </button>
+                      </Button>
                     )}
                   </div>
 
@@ -541,41 +519,44 @@ export function QuestionsView({
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       {q.status === 'Open' && (
                         <>
-                          <button
+                          <Button
                             type="button"
+                            size="sm"
+                            variant="primary"
+                            tone="success"
                             onClick={() => openResolveModal(q)}
-                            className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                            iconLeading={<Check className="h-3.5 w-3.5" />}
                           >
-                            <Check className="h-3.5 w-3.5" />
                             Résoudre
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            size="sm"
+                            variant="outline"
                             onClick={() => handleQuickStatus(q.id, 'Deferred')}
-                            className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300"
+                            iconLeading={<Clock className="h-3.5 w-3.5" />}
                           >
-                            <Clock className="h-3.5 w-3.5" />
                             Différer
-                          </button>
-                          <button
-                            type="button"
+                          </Button>
+                          <IconButton
+                            label="Écarter la question"
+                            size="sm"
                             onClick={() => handleQuickStatus(q.id, 'Dismissed')}
-                            className="rounded-md border border-zinc-200 p-1.5 text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700"
-                            title="Écarter"
                           >
                             <XCircle className="h-3.5 w-3.5" />
-                          </button>
+                          </IconButton>
                         </>
                       )}
                       {q.status !== 'Open' && (
-                        <button
+                        <Button
                           type="button"
+                          size="sm"
+                          variant="outline"
                           onClick={() => handleQuickStatus(q.id, 'Open')}
-                          className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200"
+                          iconLeading={<RotateCcw className="h-3.5 w-3.5" />}
                         >
-                          <RotateCcw className="h-3.5 w-3.5" />
                           Rouvrir
-                        </button>
+                        </Button>
                       )}
                     </div>
                   )}
@@ -587,98 +568,77 @@ export function QuestionsView({
                   targetId={q.id}
                   onInspectSource={onInspectSource}
                 />
-              </article>
+              </Card>
             );
           })}
         </div>
       )}
 
       {/* Resolve Modal */}
-      {resolvingQ && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4 backdrop-blur-[1px]"
-          onClick={() => setResolvingQ(null)}
-        >
-          <form
-            onSubmit={handleResolveSubmit}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg space-y-4 rounded-lg border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
-          >
-            <div>
-              <div className="text-xs text-zinc-500">Résoudre la question</div>
-              <h3 className="mt-1 font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
-                {resolvingQ.question}
-              </h3>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Relier la réponse à un élément du projet (recommandé)
-              </label>
-              <select
-                value={resolveType}
-                onChange={(e) => {
-                  const val = e.target.value as 'none' | 'decision' | 'knowledge_item' | 'document';
-                  setResolveType(val);
-                  if (val === 'decision') setResolveTargetId(projectDecisions[0]?.id ?? '');
-                  else if (val === 'knowledge_item') setResolveTargetId(projectKnowledge[0]?.id ?? '');
-                  else if (val === 'document') setResolveTargetId(projectDocs[0]?.id ?? '');
-                  else setResolveTargetId('');
-                }}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              >
-                <option value="decision">Une décision ({projectDecisions.length})</option>
-                <option value="knowledge_item">Une connaissance ({projectKnowledge.length})</option>
-                <option value="document">Un document ({projectDocs.length})</option>
-                <option value="none">Marquer résolue sans lien spécifique</option>
-              </select>
-            </div>
-            {resolveType !== 'none' && (
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Élément cible</label>
-                <select
-                  value={resolveTargetId}
-                  onChange={(e) => setResolveTargetId(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-                >
-                  {resolveType === 'decision' &&
-                    projectDecisions.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.question} → {d.choice}
-                      </option>
-                    ))}
-                  {resolveType === 'knowledge_item' &&
-                    projectKnowledge.map((k) => (
-                      <option key={k.id} value={k.id}>
-                        {k.title}
-                      </option>
-                    ))}
-                  {resolveType === 'document' &&
-                    projectDocs.map((doc) => (
-                      <option key={doc.id} value={doc.id}>
-                        {doc.title}
-                      </option>
-                    ))}
-                </select>
-              </div>
-            )}
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setResolvingQ(null)}
-                className="rounded-md px-3 py-1.5 text-xs text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-              >
-                Annuler
-              </button>
-              <button
-                type="submit"
-                className="rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
-              >
-                Marquer résolue
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <Modal
+        open={Boolean(resolvingQ)}
+        onOpenChange={(open) => {
+          if (!open) setResolvingQ(null);
+        }}
+        title="Résoudre la question"
+        description={resolvingQ?.question}
+        footer={
+          <>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setResolvingQ(null)}>
+              Annuler
+            </Button>
+            <Button
+              type="submit"
+              form="question-resolve-form"
+              size="sm"
+              variant="primary"
+              tone="success"
+            >
+              Marquer résolue
+            </Button>
+          </>
+        }
+      >
+        <form id="question-resolve-form" onSubmit={handleResolveSubmit} className="space-y-4">
+          <Select
+            label="Relier la réponse à un élément du projet (recommandé)"
+            size="sm"
+            value={resolveType}
+            onChange={(e) => {
+              const val = e.target.value as 'none' | 'decision' | 'knowledge_item' | 'document';
+              setResolveType(val);
+              if (val === 'decision') setResolveTargetId(projectDecisions[0]?.id ?? '');
+              else if (val === 'knowledge_item') setResolveTargetId(projectKnowledge[0]?.id ?? '');
+              else if (val === 'document') setResolveTargetId(projectDocs[0]?.id ?? '');
+              else setResolveTargetId('');
+            }}
+            options={[
+              { value: 'decision', label: `Une décision (${projectDecisions.length})` },
+              { value: 'knowledge_item', label: `Une connaissance (${projectKnowledge.length})` },
+              { value: 'document', label: `Un document (${projectDocs.length})` },
+              { value: 'none', label: 'Marquer résolue sans lien spécifique' },
+            ]}
+          />
+          {resolveType !== 'none' && (
+            <Select
+              label="Élément cible"
+              size="sm"
+              value={resolveTargetId}
+              onChange={(e) => setResolveTargetId(e.target.value)}
+              options={
+                resolveType === 'decision'
+                  ? projectDecisions.map((d) => ({
+                      value: d.id,
+                      label: `${d.question} → ${d.choice}`,
+                    }))
+                  : resolveType === 'knowledge_item'
+                    ? projectKnowledge.map((k) => ({ value: k.id, label: k.title }))
+                    : projectDocs.map((doc) => ({ value: doc.id, label: doc.title }))
+              }
+            />
+          )}
+        </form>
+      </Modal>
     </div>
   );
 }

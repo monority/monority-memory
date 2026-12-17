@@ -16,14 +16,39 @@
     <meta name="apple-mobile-web-app-title" content="monomory" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('model-theme');
+          var theme = saved === 'light' || saved === 'dark'
+            ? saved
+            : (saved === 'sand'
+              ? 'light'
+              : (saved
+                ? 'dark'
+                : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')));
+          if (saved && saved !== theme) {
+            localStorage.setItem('model-theme', theme);
+          }
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.dataset.font = 'jakarta';
+          document.documentElement.dataset.depth = 'flat';
+          document.documentElement.dataset.border = 'subtle';
+          document.documentElement.dataset.radius = 'compact';
+          document.documentElement.style.colorScheme = theme;
+          document.documentElement.classList.toggle('dark', theme === 'dark');
+        } catch (_) {
+          document.documentElement.dataset.theme = 'light';
+          document.documentElement.dataset.font = 'jakarta';
+          document.documentElement.dataset.depth = 'flat';
+          document.documentElement.dataset.border = 'subtle';
+          document.documentElement.dataset.radius = 'compact';
+          document.documentElement.style.colorScheme = 'light';
+        }
+      })();
+    </script>
   </head>
-  <body class="bg-zinc-50 text-zinc-950 antialiased dark:bg-zinc-950 dark:text-zinc-100">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/appMain.tsx"></script>
   </body>

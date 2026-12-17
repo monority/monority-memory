@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Check,
   Eye,
@@ -9,6 +9,15 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { Card } from '@monority/ui/card';
+import { EmptyState } from '@monority/ui/empty-state';
+import { Input } from '@monority/ui/input';
+import { Modal } from '@monority/ui/modal';
+import { Select } from '@monority/ui/select';
+import { Text } from '@monority/ui/text';
+import { Textarea } from '@monority/ui/textarea';
+import { Title } from '@monority/ui/title';
 import {
   cmdCreateDecision,
   cmdCreateKnowledgeItem,
@@ -42,6 +51,7 @@ export function InboxView({
   const [kind, setKind] = useState<SourceKind>('text');
   const [content, setContent] = useState('');
   const [fileName, setFileName] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Quick extraction state
   const [extractSource, setExtractSource] = useState<Source | null>(null);
@@ -82,7 +92,7 @@ export function InboxView({
   const handleCapture = (e: React.FormEvent) => {
     e.preventDefault();
     const res = cmdImportSource(db, {
-      title: title.trim() || fileName || 'Note rapide Inbox',
+      title: title.trim() || fileName || 'Note rapide',
       kind,
       content,
       file_name: fileName,
@@ -97,9 +107,9 @@ export function InboxView({
     setContent('');
     setFileName(null);
     if (res.data.duplicateOf) {
-      onNotify(`Source ajoutée à l’Inbox (contenu identique à « ${res.data.duplicateOf.title} »).`);
+      onNotify(`Source ajoutée à la boîte de réception (contenu identique à « ${res.data.duplicateOf.title} »).`);
     } else {
-      onNotify('Source capturée dans l’Inbox.');
+      onNotify('Source capturée dans la boîte de réception.');
     }
   };
 
@@ -193,323 +203,293 @@ export function InboxView({
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-          Inbox de capture
-        </h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+        <Title as="h1" size="lg">
+          Boîte de réception
+        </Title>
+        <Text as="p" size="sm" tone="muted" className="mt-1">
           Déposez des notes, échanges ou fichiers sans devoir choisir de projet immédiatement. Rattachez-les ensuite à un ou plusieurs projets.
-        </p>
+        </Text>
       </div>
 
       {/* Quick Capture Form */}
-      <form
-        onSubmit={handleCapture}
-        className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <FilePlus2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-              Capture rapide dans l’Inbox
-            </h2>
+      <Card padding="md">
+        <form onSubmit={handleCapture} className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <FilePlus2 className="h-4 w-4 text-[var(--mr-accent-text)]" />
+              <Title as="h2" size="sm">
+                Capture rapide
+              </Title>
+            </div>
+            <div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".md,.txt,.json,text/plain,text/markdown,application/json"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                iconLeading={<Upload className="h-3.5 w-3.5" />}
+              >
+                Charger un fichier (.md, .txt, .json)
+              </Button>
+            </div>
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-            <Upload className="h-3.5 w-3.5" />
-            Charger un fichier (.md, .txt, .json)
-            <input
-              type="file"
-              accept=".md,.txt,.json,text/plain,text/markdown,application/json"
-              onChange={handleFileChange}
-              className="hidden"
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <Input
+                size="sm"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Titre de la source (ex. Appel architecte, Compte-rendu…)"
+              />
+            </div>
+            <Select
+              size="sm"
+              value={kind}
+              onChange={(e) => setKind(e.target.value as SourceKind)}
+              options={Object.entries(SOURCE_KIND_LABELS).map(([k, label]) => ({
+                value: k,
+                label,
+              }))}
             />
-          </label>
-        </div>
+          </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Titre de la source (ex. Appel architecte, Compte-rendu…)"
-            className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-indigo-500 focus:outline-none sm:col-span-2 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
+          <Textarea
+            size="sm"
+            rows={4}
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            placeholder="Collez ici une conversation, des notes de réunion, un devis ou un extrait technique…"
           />
-          <select
-            value={kind}
-            onChange={(e) => setKind(e.target.value as SourceKind)}
-            className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
-          >
-            {Object.entries(SOURCE_KIND_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
 
-        <textarea
-          rows={4}
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          placeholder="Collez ici une conversation, des notes de réunion, un devis ou un extrait technique…"
-          className="mt-3 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
-        />
-
-        <div className="mt-3 flex items-center justify-between gap-3">
-          <span className="text-xs text-zinc-500 dark:text-zinc-400">
-            {fileName ? `Fichier chargé : ${fileName}` : 'Le contenu original est conservé tel quel sans altération.'}
-          </span>
-          <button
-            type="submit"
-            disabled={!content.trim()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <Check className="h-3.5 w-3.5" />
-            Ajouter à l’Inbox
-          </button>
-        </div>
-      </form>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Text size="xs" tone="muted">
+              {fileName ? `Fichier chargé : ${fileName}` : 'Le contenu original est conservé tel quel sans altération.'}
+            </Text>
+            <Button
+              type="submit"
+              size="sm"
+              variant="primary"
+              disabled={!content.trim()}
+              iconLeading={<Check className="h-3.5 w-3.5" />}
+            >
+              Ajouter à la boîte de réception
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {/* Unassigned Sources Queue */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-            Sources à trier ({unassignedSources.length})
-          </h2>
-        </div>
+        <Title as="h2" size="sm">
+          Sources à trier ({unassignedSources.length})
+        </Title>
 
         {unassignedSources.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-zinc-300 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
-            <Inbox className="mx-auto h-7 w-7 text-zinc-400" />
-            <p className="mt-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-              Votre Inbox est vide
-            </p>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              Toutes vos sources sont déjà rattachées à au moins un projet.
-            </p>
-          </div>
+          <EmptyState
+            variant="card"
+            icon={<Inbox className="h-6 w-6" />}
+            title="Votre boîte de réception est vide"
+            description="Toutes vos sources sont déjà rattachées à au moins un projet."
+          />
         ) : (
           <div className="space-y-3">
             {unassignedSources.map((src) => (
-              <article
-                key={src.id}
-                className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
-              >
+              <Card key={src.id} padding="md">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
                       <span>{SOURCE_KIND_LABELS[src.kind]}</span>
                       <span>·</span>
                       <span className="font-mono tabular-nums">{formatBytes(src.byte_size)}</span>
                       <span>·</span>
                       <span>{formatDateTime(src.captured_at)}</span>
                     </div>
-                    <h3 className="mt-1 font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                    <h3 className="mt-1 text-base font-semibold text-[var(--mr-text-primary)]">
                       {src.title}
                     </h3>
-                    <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+                    <Text
+                      as="p"
+                      size="sm"
+                      tone="muted"
+                      className="mt-2 line-clamp-3 whitespace-pre-line leading-relaxed"
+                    >
                       {src.original_content}
-                    </p>
+                    </Text>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
+                      variant="outline"
                       onClick={() => onInspectSource({ sourceId: src.id })}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                      iconLeading={<Eye className="h-3.5 w-3.5" />}
                     >
-                      <Eye className="h-3.5 w-3.5" />
                       Lire
-                    </button>
+                    </Button>
                     {aiEnabled && (
-                      <button
+                      <Button
                         type="button"
+                        size="sm"
+                        variant="primary"
                         disabled={analyzingSourceId !== null}
                         onClick={() => void onAnalyzeSource(src, null)}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        iconLeading={
+                          analyzingSourceId === src.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3.5 w-3.5" />
+                          )
+                        }
                       >
-                        {analyzingSourceId === src.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Sparkles className="h-3.5 w-3.5" />
-                        )}
                         {analyzingSourceId === src.id ? 'Analyse…' : 'Analyser avec l’IA'}
-                      </button>
+                      </Button>
                     )}
                     {activeProjects.length > 0 && (
-                      <button
+                      <Button
                         type="button"
+                        size="sm"
+                        variant="subtle"
                         onClick={() => openExtract(src)}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                       >
                         Extraire manuellement
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
 
                 {/* Quick Assign to Project(s) */}
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3.5 dark:border-zinc-800">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                <div className="mt-4 flex flex-wrap items-center gap-2 pt-3.5 border-t border-[var(--mr-border-subtle)]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--mr-text-secondary)]">
                     <FolderPlus className="h-3.5 w-3.5" />
                     Rattacher à :
                   </span>
                   {activeProjects.length === 0 ? (
-                    <span className="text-xs text-zinc-500">Créez un projet dans la barre latérale pour classer cette source.</span>
+                    <Text size="xs" tone="muted">
+                      Créez un projet dans la barre latérale pour classer cette source.
+                    </Text>
                   ) : (
                     activeProjects.map((proj) => (
-                      <button
+                      <Button
                         key={proj.id}
                         type="button"
+                        size="sm"
+                        variant="outline"
                         onClick={() => handleLinkToProject(src.id, proj.id)}
-                        className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-indigo-700 dark:hover:text-indigo-300"
                       >
                         + {proj.name}
-                      </button>
+                      </Button>
                     ))
                   )}
                 </div>
-              </article>
+              </Card>
             ))}
           </div>
         )}
       </section>
 
       {/* Manual Extraction Modal */}
-      {extractSource && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4 backdrop-blur-[1px]"
-          onClick={() => setExtractSource(null)}
-        >
-          <form
-            onSubmit={handleExtractSubmit}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl space-y-4 rounded-lg border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
-          >
-            <div>
-              <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                Extraction tracée depuis « {extractSource.title} »
-              </div>
-              <h3 className="mt-1 font-display text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-                Transformer en élément de mémoire
-              </h3>
-            </div>
+      <Modal
+        open={Boolean(extractSource)}
+        onOpenChange={(open) => {
+          if (!open) setExtractSource(null);
+        }}
+        title="Transformer en élément de mémoire"
+        description={
+          extractSource ? `Extraction tracée depuis « ${extractSource.title} »` : undefined
+        }
+        footer={
+          <>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setExtractSource(null)}>
+              Annuler
+            </Button>
+            <Button type="submit" form="inbox-extract-form" size="sm" variant="primary">
+              Créer et rattacher
+            </Button>
+          </>
+        }
+      >
+        <form id="inbox-extract-form" onSubmit={handleExtractSubmit} className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Select
+              label="Type d’élément"
+              size="sm"
+              value={extractMode}
+              onChange={(e) => setExtractMode(e.target.value as 'decision' | 'knowledge' | 'question')}
+              options={[
+                { value: 'decision', label: 'Décision (Proposée)' },
+                { value: 'knowledge', label: 'Connaissance (Confirmée)' },
+                { value: 'question', label: 'Question ouverte' },
+              ]}
+            />
+            <Select
+              label="Projet cible"
+              size="sm"
+              value={extractProjectId}
+              onChange={(e) => setExtractProjectId(e.target.value)}
+              options={activeProjects.map((p) => ({ value: p.id, label: p.name }))}
+            />
+          </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  Type d’élément
-                </label>
-                <select
-                  value={extractMode}
-                  onChange={(e) => setExtractMode(e.target.value as 'decision' | 'knowledge' | 'question')}
-                  className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-                >
-                  <option value="decision">Décision (Proposée)</option>
-                  <option value="knowledge">Connaissance (Confirmée)</option>
-                  <option value="question">Question ouverte</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  Projet cible
-                </label>
-                <select
-                  value={extractProjectId}
-                  onChange={(e) => setExtractProjectId(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-                >
-                  {activeProjects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+          {extractMode === 'knowledge' && (
+            <Select
+              label="Catégorie"
+              size="sm"
+              value={extractCategory}
+              onChange={(e) => setExtractCategory(e.target.value as KnowledgeCategory)}
+              options={Object.entries(KNOWLEDGE_CATEGORY_LABELS).map(([k, label]) => ({
+                value: k,
+                label,
+              }))}
+            />
+          )}
 
-            {extractMode === 'knowledge' && (
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  Catégorie
-                </label>
-                <select
-                  value={extractCategory}
-                  onChange={(e) => setExtractCategory(e.target.value as KnowledgeCategory)}
-                  className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-                >
-                  {Object.entries(KNOWLEDGE_CATEGORY_LABELS).map(([k, label]) => (
-                    <option key={k} value={k}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+          <Input
+            label={
+              extractMode === 'decision'
+                ? 'Question tranchée'
+                : extractMode === 'knowledge'
+                  ? 'Titre de la connaissance'
+                  : 'Question ouverte'
+            }
+            size="sm"
+            required
+            value={extractTitle}
+            onChange={(e) => setExtractTitle(e.target.value)}
+          />
 
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                {extractMode === 'decision'
-                  ? 'Question tranchée'
-                  : extractMode === 'knowledge'
-                    ? 'Titre de la connaissance'
-                    : 'Question ouverte'}
-              </label>
-              <input
-                type="text"
-                required
-                value={extractTitle}
-                onChange={(e) => setExtractTitle(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              />
-            </div>
+          <Textarea
+            label={
+              extractMode === 'decision'
+                ? 'Choix retenu'
+                : extractMode === 'knowledge'
+                  ? 'Description'
+                  : 'Contexte (optionnel)'
+            }
+            size="sm"
+            rows={3}
+            required={extractMode !== 'question'}
+            value={extractChoiceOrBody}
+            onChange={(e) => setExtractChoiceOrBody(e.target.value)}
+          />
 
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                {extractMode === 'decision'
-                  ? 'Choix retenu'
-                  : extractMode === 'knowledge'
-                    ? 'Description'
-                    : 'Contexte (optionnel)'}
-              </label>
-              <textarea
-                rows={3}
-                required={extractMode !== 'question'}
-                value={extractChoiceOrBody}
-                onChange={(e) => setExtractChoiceOrBody(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Extrait exact cité depuis la source (vérifié automatiquement)
-              </label>
-              <input
-                type="text"
-                value={extractQuote}
-                onChange={(e) => setExtractQuote(e.target.value)}
-                placeholder="Copiez une phrase exacte de la source (optionnel)"
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs font-mono dark:border-zinc-700 dark:bg-zinc-950"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setExtractSource(null)}
-                className="rounded-md px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-              >
-                Annuler
-              </button>
-              <button
-                type="submit"
-                className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
-              >
-                Créer et rattacher
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          <Input
+            label="Extrait exact cité depuis la source (vérifié automatiquement)"
+            size="sm"
+            value={extractQuote}
+            onChange={(e) => setExtractQuote(e.target.value)}
+            placeholder="Copiez une phrase exacte de la source (optionnel)"
+            inputClassName="font-mono text-xs"
+          />
+        </form>
+      </Modal>
     </div>
   );
 }

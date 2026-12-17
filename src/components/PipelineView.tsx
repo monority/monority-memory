@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Check,
   Container,
@@ -13,6 +13,18 @@ import {
   Terminal,
   Upload,
 } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { Card } from '@monority/ui/card';
+import { Code } from '@monority/ui/code';
+import { Divider } from '@monority/ui/divider';
+import { Input } from '@monority/ui/input';
+import { PreCode } from '@monority/ui/pre-code';
+import { SegmentedControl } from '@monority/ui/segmented-control';
+import { Select } from '@monority/ui/select';
+import { Slider } from '@monority/ui/slider';
+import { Text } from '@monority/ui/text';
+import { Textarea } from '@monority/ui/textarea';
+import { Title } from '@monority/ui/title';
 import {
   buildAgentSnippets,
   buildCompactProjectBrief,
@@ -54,6 +66,9 @@ export function PipelineView({
   const [configEnv, setConfigEnv] = useState<'local' | 'docker'>('docker');
   const [tokenBudget, setTokenBudget] = useState<number>(600);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const mdFilesInputRef = useRef<HTMLInputElement | null>(null);
+  const mdDirInputRef = useRef<HTMLInputElement | null>(null);
 
   // Zero-token Markdown scanner state
   const [markdownFiles, setMarkdownFiles] = useState<Array<{ name: string; content: string }>>([]);
@@ -328,7 +343,7 @@ export function PipelineView({
         },
       };
     }
-    const msg = `OK: décision proposée enregistrée dans "${selectedProject.name}" (id: ${res.data.decision.id}, en attente de validation humaine).`;
+    const msg = `OK : décision proposée enregistrée dans « ${selectedProject.name} » (id : ${res.data.decision.id}, en attente de validation humaine).`;
     return {
       nextDb: res.data.db,
       responseData: {
@@ -374,7 +389,6 @@ export function PipelineView({
       };
       const requestJson = JSON.stringify(rpcRequest, null, 2);
 
-      // 1. Sync current browser memory to the local server store when an Express backend is running
       let useStaticFallback = false;
       try {
         const syncRes = await fetch('/api/local/state', {
@@ -464,216 +478,207 @@ export function PipelineView({
       {/* Page Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-            Pipeline IA faible tokens & MCP
-          </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Alimentez vos projets à 0 token depuis vos docs Markdown, et branchez vos agents (Claude Code, Cursor) via MCP sans surconsommer de contexte.
-          </p>
+          <Title as="h1" size="lg">
+            Pipeline IA sobre & MCP
+          </Title>
+          <Text as="p" size="sm" tone="muted" className="mt-1">
+            Alimentez vos projets à 0 token depuis vos documents Markdown, et branchez vos agents (Claude Code, Cursor) via MCP sans surconsommer de contexte.
+          </Text>
         </div>
 
         {activeProjects.length > 0 && (
-          <div className="w-full sm:w-auto">
-            <label className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-              Projet cible
-            </label>
-            <select
+          <div className="w-full sm:w-64">
+            <Select
+              label="Projet cible"
+              size="sm"
               value={selectedProject?.id ?? ''}
               onChange={(e) => setSelectedProjectId(e.target.value)}
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs font-medium text-zinc-900 sm:w-64 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-            >
-              {activeProjects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+              options={activeProjects.map((p) => ({ value: p.id, label: p.name }))}
+            />
           </div>
         )}
       </div>
 
       {/* Sub-navigation Segmented Control */}
-      <div className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-md border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900">
-        {(
-          [
-            ['brief', 'Brief compact (Tokens)'],
-            ['markdown', 'Scan Markdown (0 token)'],
-            ['mcp', 'Testeur MCP en direct'],
-            ['config', 'Config IA & Rust/Tauri'],
-          ] as Array<[PipelineTab, string]>
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setActiveTab(key)}
-            className={`shrink-0 whitespace-nowrap rounded-sm px-3 py-1.5 text-xs font-medium transition-colors ${
-              activeTab === key
-                ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
-                : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="no-scrollbar max-w-full overflow-x-auto">
+        <SegmentedControl
+          size="sm"
+          value={activeTab}
+          onChange={(v) => setActiveTab(v as PipelineTab)}
+          options={[
+            { value: 'brief', label: 'Brief compact (Tokens)' },
+            { value: 'markdown', label: 'Scan Markdown (0 token)' },
+            { value: 'mcp', label: 'Testeur MCP en direct' },
+            { value: 'config', label: 'Configuration IA & Rust/Tauri' },
+          ]}
+        />
       </div>
 
       {/* TAB 1: Compact Brief & Token Budget */}
       {activeTab === 'brief' && (
-        <section className="space-y-5 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+        <Card padding="md" className="space-y-5">
           {!brief ? (
-            <p className="text-sm text-zinc-500">
+            <Text size="sm" tone="muted">
               Créez un projet actif pour générer un brief compact.
-            </p>
+            </Text>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-4 border-b border-zinc-100 pb-4 sm:grid-cols-4 dark:border-zinc-800">
+              <div className="grid grid-cols-2 gap-4 pb-4 sm:grid-cols-4 border-b border-[var(--mr-border-subtle)]">
                 <div>
-                  <div className="font-mono text-xl font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">
+                  <div className="font-mono text-xl font-semibold tabular-nums text-[var(--mr-accent-text)]">
                     ~{brief.brief_tokens}
                   </div>
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Tokens du brief MCP
-                  </div>
+                  <Text size="xs" tone="muted">Tokens du brief MCP</Text>
                 </div>
                 <div>
-                  <div className="font-mono text-xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
+                  <div className="font-mono text-xl font-semibold tabular-nums text-[var(--mr-text-primary)]">
                     ~{brief.raw_corpus_tokens}
                   </div>
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Tokens docs & sources bruts
-                  </div>
+                  <Text size="xs" tone="muted">Tokens documents & sources bruts</Text>
                 </div>
                 <div>
-                  <div className="font-mono text-xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                  <div className="font-mono text-xl font-semibold tabular-nums text-[var(--mr-success-text)]">
                     −{brief.reduction_percent} %
                   </div>
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Réduction de contexte
-                  </div>
+                  <Text size="xs" tone="muted">Réduction de contexte</Text>
                 </div>
                 <div>
-                  <div className="font-mono text-xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
+                  <div className="font-mono text-xl font-semibold tabular-nums text-[var(--mr-text-primary)]">
                     {brief.included_counts.decisions}/{brief.included_counts.knowledge}/{brief.included_counts.open_questions}
                   </div>
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Déc. / Faits / Questions
-                  </div>
+                  <Text size="xs" tone="muted">Déc. / Faits / Questions</Text>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                  <Text size="xs" tone="muted">
                     Plafond budget tokens :
-                  </label>
-                  <input
-                    type="range"
+                  </Text>
+                  <Slider
+                    id="token-budget-range"
+                    aria-label="Plafond budget tokens"
+                    size="sm"
+                    tone="accent"
                     min={200}
                     max={1200}
                     step={50}
                     value={tokenBudget}
                     onChange={(e) => setTokenBudget(Number(e.target.value))}
-                    className="w-36 accent-indigo-600"
+                    className="w-36"
                   />
-                  <span className="font-mono text-xs font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                  <Text size="xs" className="font-mono font-semibold tabular-nums">
                     {tokenBudget} tok
-                  </span>
+                  </Text>
                 </div>
 
-                <button
+                <Button
                   type="button"
+                  size="sm"
+                  variant="primary"
                   onClick={() => void handleCopy('brief', brief.brief_markdown)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+                  iconLeading={
+                    copiedKey === 'brief' ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )
+                  }
                 >
-                  {copiedKey === 'brief' ? (
-                    <Check className="h-3.5 w-3.5" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
                   Copier le brief pour une IA
-                </button>
+                </Button>
               </div>
 
-              <pre className="overflow-x-auto rounded-md border border-zinc-200 bg-zinc-50 p-4 font-mono text-xs leading-relaxed text-zinc-800 whitespace-pre-wrap dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+              <PreCode size="sm" language="markdown" wrap>
                 {brief.brief_markdown}
-              </pre>
+              </PreCode>
             </>
           )}
-        </section>
+        </Card>
       )}
 
       {/* TAB 2: Zero-Token Markdown Pull Scanner */}
       {activeTab === 'markdown' && (
-        <section className="space-y-5 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+        <Card padding="md" className="space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-                Extraction déterministe depuis vos docs Markdown (0 token IA)
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                Reconnaît automatiquement les fichiers ADR, les blocs <code className="font-mono">&lt;!-- monority:decision --&gt;</code>, les lignes <code className="font-mono">Décision : Question → Choix</code> et les questions <code className="font-mono">- [?]</code> avec déduplication par empreinte.
-              </p>
+              <Title as="h2" size="sm">
+                Extraction déterministe depuis vos documents Markdown (0 token IA)
+              </Title>
+              <Text as="p" size="xs" tone="muted" className="mt-1 leading-relaxed">
+                Reconnaît automatiquement les fichiers ADR, les blocs <Code>&lt;!-- monority:decision --&gt;</Code>, les lignes <Code>Décision : Question → Choix</Code> et les questions <Code>- [?]</Code> avec déduplication par empreinte.
+              </Text>
             </div>
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="outline"
               onClick={() => setPastedMarkdown(SAMPLE_MARKDOWN_ADR)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+              iconLeading={<FileText className="h-3.5 w-3.5" />}
             >
-              <FileText className="h-3.5 w-3.5" />
               Charger un exemple ADR
-            </button>
+            </Button>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-zinc-300 bg-white px-3.5 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
-              <Upload className="h-3.5 w-3.5" />
+            <input
+              ref={mdFilesInputRef}
+              type="file"
+              multiple
+              accept=".md,.markdown,.txt"
+              onChange={(e) => void handleFilesSelected(e)}
+              className="hidden"
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => mdFilesInputRef.current?.click()}
+              iconLeading={<Upload className="h-3.5 w-3.5" />}
+            >
               Choisir des fichiers .md
-              <input
-                type="file"
-                multiple
-                accept=".md,.markdown,.txt"
-                onChange={(e) => void handleFilesSelected(e)}
-                className="hidden"
-              />
-            </label>
+            </Button>
 
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-zinc-300 bg-white px-3.5 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
-              <FolderOpen className="h-3.5 w-3.5" />
+            <input
+              ref={mdDirInputRef}
+              type="file"
+              multiple
+              {...({ webkitdirectory: '' } as React.InputHTMLAttributes<HTMLInputElement>)}
+              onChange={(e) => void handleFilesSelected(e)}
+              className="hidden"
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => mdDirInputRef.current?.click()}
+              iconLeading={<FolderOpen className="h-3.5 w-3.5" />}
+            >
               Scanner un dossier docs/
-              <input
-                type="file"
-                multiple
-                {...({ webkitdirectory: '' } as React.InputHTMLAttributes<HTMLInputElement>)}
-                onChange={(e) => void handleFilesSelected(e)}
-                className="hidden"
-              />
-            </label>
+            </Button>
 
             {markdownFiles.length > 0 && (
-              <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+              <span className="font-mono text-xs text-[var(--mr-text-secondary)]">
                 {markdownFiles.length} fichier(s) chargé(s)
               </span>
             )}
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-              Ou collez directement un extrait Markdown / ADR :
-            </label>
-            <textarea
-              rows={6}
-              value={pastedMarkdown}
-              onChange={(e) => setPastedMarkdown(e.target.value)}
-              placeholder="Collez un ADR Markdown ou un bloc <!-- monority:decision -->..."
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-zinc-50 p-3 font-mono text-xs text-zinc-900 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-            />
-          </div>
+          <Textarea
+            label="Ou collez directement un extrait Markdown / ADR :"
+            size="sm"
+            rows={6}
+            value={pastedMarkdown}
+            onChange={(e) => setPastedMarkdown(e.target.value)}
+            placeholder="Collez un ADR Markdown ou un bloc <!-- monority:decision -->…"
+            className="font-mono text-xs"
+          />
 
           {/* Parsed Preview */}
           {(parsedMd.decisions.length > 0 || parsedMd.open_questions.length > 0) && (
-            <div className="space-y-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+            <div className="space-y-4 pt-4 border-t border-[var(--mr-border-subtle)]">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                <div className="text-xs font-medium text-[var(--mr-text-primary)]">
                   Détecté sans IA :{' '}
                   <strong className="font-mono tabular-nums">{parsedMd.decisions.length}</strong>{' '}
                   décision(s) ·{' '}
@@ -681,263 +686,257 @@ export function PipelineView({
                     {parsedMd.open_questions.length}
                   </strong>{' '}
                   question(s) ·{' '}
-                  <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                  <span className="font-mono text-[var(--mr-success-text)]">
                     0 token consommé
                   </span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={importStatus}
-                    onChange={(e) =>
-                      setImportStatus(e.target.value as 'Proposed' | 'Validated')
-                    }
-                    className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-950"
-                  >
-                    <option value="Proposed">Importer en Proposée (recommandé)</option>
-                    <option value="Validated">Importer directement Validée</option>
-                  </select>
-                  <button
+                  <div className="w-60">
+                    <Select
+                      aria-label="Statut d’importation"
+                      size="sm"
+                      value={importStatus}
+                      onChange={(e) =>
+                        setImportStatus(e.target.value as 'Proposed' | 'Validated')
+                      }
+                      options={[
+                        { value: 'Proposed', label: 'Importer en Proposée (recommandé)' },
+                        { value: 'Validated', label: 'Importer directement Validée' },
+                      ]}
+                    />
+                  </div>
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="primary"
                     onClick={handleImportParsedMarkdown}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+                    iconLeading={<Check className="h-3.5 w-3.5" />}
                   >
-                    <Check className="h-3.5 w-3.5" />
                     Importer dans le projet
-                  </button>
+                  </Button>
                 </div>
               </div>
 
-              <ul className="divide-y divide-zinc-100 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-                {parsedMd.decisions.map((d) => {
-                  const alreadyExists = selectedProject
-                    ? isDecisionAlreadyInProject(db.decisions, selectedProject.id, d)
-                    : false;
-                  return (
-                    <li key={d.fingerprint} className="px-4 py-3 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-zinc-500 dark:text-zinc-400">
-                        <span className="font-mono">
-                          Décision · {d.format.toUpperCase()} · {d.source_file}
-                        </span>
-                        <span
-                          className={
-                            alreadyExists
-                              ? 'font-medium text-zinc-400'
-                              : 'font-medium text-emerald-700 dark:text-emerald-400'
-                          }
-                        >
-                          {alreadyExists ? 'Déjà enregistrée (ignorée)' : 'Nouvelle'}
-                        </span>
-                      </div>
-                      <div className="mt-1 text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-                        {d.question}
-                      </div>
-                      <div className="mt-0.5 text-zinc-700 dark:text-zinc-300">
-                        <strong>Choix :</strong> {d.choice}
-                      </div>
-                      {d.reasoning && (
-                        <div className="mt-0.5 text-zinc-500 dark:text-zinc-400">
-                          {d.reasoning}
+              <Card padding="none" variant="sunken">
+                <ul className="divide-y divide-[var(--mr-border-subtle)]">
+                  {parsedMd.decisions.map((d) => {
+                    const alreadyExists = selectedProject
+                      ? isDecisionAlreadyInProject(db.decisions, selectedProject.id, d)
+                      : false;
+                    return (
+                      <li key={d.fingerprint} className="px-4 py-3 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--mr-text-secondary)]">
+                          <span className="font-mono">
+                            Décision · {d.format.toUpperCase()} · {d.source_file}
+                          </span>
+                          <span
+                            className={
+                              alreadyExists
+                                ? 'font-medium text-[var(--mr-text-tertiary)]'
+                                : 'font-medium text-[var(--mr-success-text)]'
+                            }
+                          >
+                            {alreadyExists ? 'Déjà enregistrée (ignorée)' : 'Nouvelle'}
+                          </span>
                         </div>
-                      )}
-                    </li>
-                  );
-                })}
-                {parsedMd.open_questions.map((q) => {
-                  const alreadyExists = selectedProject
-                    ? isQuestionAlreadyInProject(db.open_questions, selectedProject.id, q)
-                    : false;
-                  return (
-                    <li key={q.fingerprint} className="px-4 py-3 text-xs">
-                      <div className="flex items-center justify-between gap-2 text-zinc-500 dark:text-zinc-400">
-                        <span className="font-mono">Question ouverte · {q.source_file}</span>
-                        <span>{alreadyExists ? 'Déjà ouverte' : 'Nouvelle'}</span>
-                      </div>
-                      <div className="mt-1 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                        {q.question}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+                        <div className="mt-1 text-sm font-semibold text-[var(--mr-text-primary)]">
+                          {d.question}
+                        </div>
+                        <div className="mt-0.5 text-[var(--mr-text-primary)]">
+                          <strong>Choix :</strong> {d.choice}
+                        </div>
+                        {d.reasoning && (
+                          <Text as="div" size="xs" tone="muted" className="mt-0.5">
+                            {d.reasoning}
+                          </Text>
+                        )}
+                      </li>
+                    );
+                  })}
+                  {parsedMd.open_questions.map((q) => {
+                    const alreadyExists = selectedProject
+                      ? isQuestionAlreadyInProject(db.open_questions, selectedProject.id, q)
+                      : false;
+                    return (
+                      <li key={q.fingerprint} className="px-4 py-3 text-xs">
+                        <div className="flex items-center justify-between gap-2 text-[var(--mr-text-secondary)]">
+                          <span className="font-mono">Question ouverte · {q.source_file}</span>
+                          <span>{alreadyExists ? 'Déjà ouverte' : 'Nouvelle'}</span>
+                        </div>
+                        <div className="mt-1 text-sm font-medium text-[var(--mr-text-primary)]">
+                          {q.question}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Card>
             </div>
           )}
-        </section>
+        </Card>
       )}
 
       {/* TAB 3: Live MCP JSON-RPC 2.0 Tester */}
       {activeTab === 'mcp' && (
-        <section className="space-y-5 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+        <Card padding="md" className="space-y-5">
           <div>
             <div className="flex items-center gap-2">
-              <Plug className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-              <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+              <Plug className="h-4 w-4 text-[var(--mr-accent-text)]" />
+              <Title as="h2" size="sm">
                 Simulateur d’agent IA (protocole MCP JSON-RPC 2.0 réel)
-              </h2>
+              </Title>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-              Testez les appels exacts qu’un agent (Claude Code, Cursor, Windsurf) envoie à Monority. Toute décision poussée par un agent arrive automatiquement au statut <strong>Proposée</strong> pour validation humaine en 1 clic.
-            </p>
+            <Text as="p" size="xs" tone="muted" className="mt-1 leading-relaxed">
+              Testez les appels exacts qu’un agent (Claude Code, Cursor, Windsurf) envoie à monomory. Toute décision poussée par un agent arrive automatiquement au statut <Text.Strong>Proposée</Text.Strong> pour validation humaine en 1 clic.
+            </Text>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Outil MCP à exécuter
-              </label>
-              <select
-                value={mcpTool}
-                onChange={(e) =>
-                  setMcpTool(
-                    e.target.value as 'list_projects' | 'get_project_brief' | 'record_decision',
-                  )
-                }
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-950"
-              >
-                <option value="get_project_brief">get_project_brief (~350 tok)</option>
-                <option value="list_projects">list_projects (~50 tok)</option>
-                <option value="record_decision">record_decision (~80 tok)</option>
-              </select>
-            </div>
+            <Select
+              label="Outil MCP à exécuter"
+              size="sm"
+              value={mcpTool}
+              onChange={(e) =>
+                setMcpTool(
+                  e.target.value as 'list_projects' | 'get_project_brief' | 'record_decision',
+                )
+              }
+              options={[
+                { value: 'get_project_brief', label: 'get_project_brief (~350 tok)' },
+                { value: 'list_projects', label: 'list_projects (~50 tok)' },
+                { value: 'record_decision', label: 'record_decision (~80 tok)' },
+              ]}
+            />
 
             <div className="flex items-end sm:col-span-2">
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="primary"
                 disabled={mcpLoading}
                 onClick={() => void handleRunLiveMcpTest()}
-                className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                iconLeading={
+                  mcpLoading ? (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  )
+                }
               >
-                {mcpLoading ? (
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Play className="h-3.5 w-3.5" />
-                )}
                 Exécuter l’appel MCP
-              </button>
+              </Button>
             </div>
           </div>
 
           {mcpTool === 'record_decision' && (
-            <div className="grid gap-3 rounded-md border border-zinc-200 bg-zinc-50 p-4 sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-950">
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  Question tranchée
-                </label>
-                <input
-                  type="text"
-                  value={mcpQuestion}
-                  onChange={(e) => setMcpQuestion(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  Choix retenu
-                </label>
-                <input
-                  type="text"
-                  value={mcpChoice}
-                  onChange={(e) => setMcpChoice(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                />
-              </div>
+            <Card padding="sm" variant="sunken" className="grid gap-3 sm:grid-cols-2">
+              <Input
+                label="Question tranchée"
+                size="sm"
+                value={mcpQuestion}
+                onChange={(e) => setMcpQuestion(e.target.value)}
+              />
+              <Input
+                label="Choix retenu"
+                size="sm"
+                value={mcpChoice}
+                onChange={(e) => setMcpChoice(e.target.value)}
+              />
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  Raisonnement court
-                </label>
-                <input
-                  type="text"
+                <Input
+                  label="Raisonnement court"
+                  size="sm"
                   value={mcpReasoning}
                   onChange={(e) => setMcpReasoning(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                 />
               </div>
-            </div>
+            </Card>
           )}
 
           {mcpLastCall && (
-            <div className="space-y-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+            <div className="space-y-3 pt-4 border-t border-[var(--mr-border-subtle)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--mr-text-secondary)]">
                 <span>
                   Coût mesuré :{' '}
-                  <strong className="font-mono tabular-nums text-zinc-950 dark:text-zinc-50">
+                  <strong className="font-mono tabular-nums text-[var(--mr-text-primary)]">
                     ~{mcpLastCall.requestTokens} tok
                   </strong>{' '}
                   en entrée ·{' '}
-                  <strong className="font-mono tabular-nums text-indigo-600 dark:text-indigo-400">
+                  <strong className="font-mono tabular-nums text-[var(--mr-accent-text)]">
                     ~{mcpLastCall.responseTokens} tok
                   </strong>{' '}
                   en sortie
                 </span>
                 {mcpLastCall.mutated && selectedProject && (
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="ghost"
                     onClick={() => onOpenProjectDecisions(selectedProject.id)}
-                    className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
                   >
                     Voir la proposition dans Décisions →
-                  </button>
+                  </Button>
                 )}
               </div>
 
               <div className="grid gap-3 lg:grid-cols-2">
-                <div>
-                  <div className="mb-1 text-[11px] font-medium text-zinc-500">
+                <div className="space-y-1">
+                  <Text size="xs" tone="muted" className="font-medium">
                     Requête JSON-RPC envoyée
-                  </div>
-                  <pre className="max-h-64 overflow-auto rounded-md border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+                  </Text>
+                  <PreCode size="sm" language="json" className="max-h-64 overflow-auto">
                     {mcpLastCall.requestJson}
-                  </pre>
+                  </PreCode>
                 </div>
-                <div>
-                  <div className="mb-1 text-[11px] font-medium text-zinc-500">
+                <div className="space-y-1">
+                  <Text size="xs" tone="muted" className="font-medium">
                     Réponse compacte du serveur MCP
-                  </div>
-                  <pre className="max-h-64 overflow-auto rounded-md border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+                  </Text>
+                  <PreCode size="sm" language="json" className="max-h-64 overflow-auto">
                     {mcpLastCall.responseJson}
-                  </pre>
+                  </PreCode>
                 </div>
               </div>
             </div>
           )}
-        </section>
+        </Card>
       )}
 
       {/* TAB 4: Ready-to-paste Configs (Local Native + Docker Bridge) */}
       {activeTab === 'config' && (
         <div className="space-y-5">
           {/* Environment Mode Switcher */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
-            <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          <Card padding="sm" className="flex flex-wrap items-center justify-between gap-3">
+            <Text size="xs" className="font-medium">
               Environnement de vos CLI / agents IA :
-            </span>
-            <div className="inline-flex rounded-md border border-zinc-200 bg-zinc-50 p-0.5 dark:border-zinc-800 dark:bg-zinc-950">
-              <button
-                type="button"
-                onClick={() => setConfigEnv('docker')}
-                className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-                  configEnv === 'docker'
-                    ? 'bg-white text-zinc-950 shadow-2xs dark:bg-zinc-800 dark:text-zinc-50'
-                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
-                }`}
-              >
-                <Container className="h-3.5 w-3.5" />
-                Conteneur Docker (Option A)
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfigEnv('local')}
-                className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-                  configEnv === 'local'
-                    ? 'bg-white text-zinc-950 shadow-2xs dark:bg-zinc-800 dark:text-zinc-50'
-                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
-                }`}
-              >
-                <Terminal className="h-3.5 w-3.5" />
-                Poste local natif
-              </button>
-            </div>
-          </div>
+            </Text>
+            <SegmentedControl
+              size="sm"
+              value={configEnv}
+              onChange={(v) => setConfigEnv(v as 'local' | 'docker')}
+              options={[
+                {
+                  value: 'docker',
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Container className="h-3.5 w-3.5" />
+                      Conteneur Docker (Option A)
+                    </span>
+                  ),
+                },
+                {
+                  value: 'local',
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Terminal className="h-3.5 w-3.5" />
+                      Poste local natif
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          </Card>
 
           {configEnv === 'docker' ? (
             <DockerMcpConfigSection
@@ -946,85 +945,94 @@ export function PipelineView({
               onCopy={(key, text) => void handleCopy(key, text)}
             />
           ) : (
-            /* MCP JSON Config (Native Local) */
-            <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+            <Card padding="md" className="space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <Terminal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                  <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                  <Terminal className="h-4 w-4 text-[var(--mr-accent-text)]" />
+                  <Title as="h2" size="sm">
                     1. Configuration serveur MCP local (Claude Code / Cursor / Windsurf)
-                  </h2>
+                  </Title>
                 </div>
-                <button
+                <Button
                   type="button"
+                  size="sm"
+                  variant="ghost"
                   onClick={() => void handleCopy('mcpJson', snippets.mcpJson)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                  iconLeading={
+                    copiedKey === 'mcpJson' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />
+                  }
                 >
-                  {copiedKey === 'mcpJson' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   Copier
-                </button>
+                </Button>
               </div>
-              <pre className="mt-3 overflow-x-auto rounded-md border border-zinc-200 bg-zinc-50 p-3.5 font-mono text-xs text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+              <PreCode size="sm" language="json">
                 {snippets.mcpJson}
-              </pre>
-            </section>
+              </PreCode>
+            </Card>
           )}
 
           {/* CLAUDE.md / .cursorrules */}
-          <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+          <Card padding="md" className="space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                <Sparkles className="h-4 w-4 text-[var(--mr-accent-text)]" />
+                <Title as="h2" size="sm">
                   2. Règle ultra-courte pour CLAUDE.md ou .cursorrules (~95 tokens)
-                </h2>
+                </Title>
               </div>
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="ghost"
                 onClick={() => void handleCopy('claudeMd', snippets.claudeMd)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                iconLeading={
+                  copiedKey === 'claudeMd' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />
+                }
               >
-                {copiedKey === 'claudeMd' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 Copier
-              </button>
+              </Button>
             </div>
-            <pre className="mt-3 overflow-x-auto rounded-md border border-zinc-200 bg-zinc-50 p-3.5 font-mono text-xs leading-relaxed text-zinc-800 whitespace-pre-wrap dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+            <PreCode size="sm" language="markdown" wrap>
               {snippets.claudeMd}
-            </pre>
-          </section>
+            </PreCode>
+          </Card>
 
           {/* Zero-token Markdown Block Convention */}
-          <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+          <Card padding="md" className="space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <FileCode2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                <FileCode2 className="h-4 w-4 text-[var(--mr-accent-text)]" />
+                <Title as="h2" size="sm">
                   3. Syntaxe Markdown 0 token (pour vos fichiers docs/ ou ADR)
-                </h2>
+                </Title>
               </div>
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="ghost"
                 onClick={() => void handleCopy('mdTpl', snippets.markdownTemplate)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                iconLeading={
+                  copiedKey === 'mdTpl' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />
+                }
               >
-                {copiedKey === 'mdTpl' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 Copier
-              </button>
+              </Button>
             </div>
-            <pre className="mt-3 overflow-x-auto rounded-md border border-zinc-200 bg-zinc-50 p-3.5 font-mono text-xs leading-relaxed text-zinc-800 whitespace-pre-wrap dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+            <PreCode size="sm" language="markdown" wrap>
               {snippets.markdownTemplate}
-            </pre>
-          </section>
+            </PreCode>
+          </Card>
 
           {/* Rust / Tauri Target Architecture Note */}
-          <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-            <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+          <Card padding="md">
+            <Title as="h2" size="sm">
               4. Empaquetage natif cible : Tauri v2 + moteur Rust
-            </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
-              Cette interface React et ces 4 outils MCP sont déjà alignés sur le contrat cible Rust/Tauri : un binaire natif (~15 Mo RAM) combinant <strong>rusqlite</strong> (SQLite WAL local), <strong>notify</strong> (file watcher temps réel sur vos dépôts à 0 token), et un serveur <strong>MCP stdio</strong> compilé nativement (&lt; 30 ms au démarrage). Le plan d’architecture détaillé est enregistré dans la documentation du projet.
-            </p>
-          </section>
+            </Title>
+            <Divider className="my-3" />
+            <Text as="p" size="xs" tone="muted" className="leading-relaxed">
+              Cette interface React et ces 4 outils MCP sont déjà alignés sur le contrat cible Rust/Tauri : un binaire natif (~15 Mo RAM) combinant <Text.Strong>rusqlite</Text.Strong> (SQLite WAL local), <Text.Strong>notify</Text.Strong> (surveillance de fichiers temps réel sur vos dépôts à 0 token), et un serveur <Text.Strong>MCP stdio</Text.Strong> compilé nativement (&lt; 30 ms au démarrage). Le plan d’architecture détaillé est enregistré dans la documentation du projet.
+            </Text>
+          </Card>
         </div>
       )}
     </div>

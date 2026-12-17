@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookmarkCheck,
   BookOpen,
@@ -10,12 +10,20 @@ import {
   Layers,
   LayoutDashboard,
   Menu,
-  Moon,
   Plus,
   Search,
-  Sun,
   X,
 } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { Callout } from '@monority/ui/callout';
+import { EmptyState } from '@monority/ui/empty-state';
+import { useTheme } from '@monority/ui/hooks';
+import { IconButton } from '@monority/ui/icon-button';
+import { Kbd } from '@monority/ui/kbd';
+import { Sheet } from '@monority/ui/sheet';
+import { Tabs } from '@monority/ui/tabs';
+import { Text } from '@monority/ui/text';
+import { ThemeToggle } from '@monority/ui/theme-toggle';
 import { AppSidebar, type WorkspaceSection } from './components/AppSidebar';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { NewProjectModal } from './components/NewProjectModal';
@@ -111,10 +119,10 @@ export default function App() {
   const [inspectTarget, setInspectTarget] = useState<SourceInspectionTarget | null>(null);
   const [toast, setToast] = useState<{ message: string; tone: 'info' | 'error' } | null>(null);
   const [cloudSession, setCloudSession] = useState<CloudSession | null>(null);
-  const tabRefs = useRef<Partial<Record<ProjectTab, HTMLButtonElement | null>>>({});
 
   const isOnline = useOnlineStatus();
-  const theme: 'light' | 'dark' = db.workspace.settings_json?.theme === 'dark' ? 'dark' : 'light';
+  const { resolvedTheme, setTheme } = useTheme();
+  const theme: 'light' | 'dark' = resolvedTheme === 'dark' ? 'dark' : 'light';
   const aiEnabled: boolean = db.workspace.settings_json?.ai_enabled !== false;
 
   const notify = useCallback((message: string, tone: 'info' | 'error' = 'info') => {
@@ -132,10 +140,6 @@ export default function App() {
     cloudSession,
     onNotify: notify,
   });
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-  }, [theme]);
 
   const updateDb = useCallback(
     (next: MemoryDatabase) => {
@@ -190,26 +194,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileMenuOpen]);
 
-  // Lock background scroll when mobile drawer is open
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [mobileMenuOpen]);
-
-  // Keep active project tab centered in view on narrow mobile screens
-  useEffect(() => {
-    if (section !== 'project') return;
-    const activeEl = tabRefs.current[projectTab];
-    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
-      activeEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
-  }, [section, projectTab]);
-
   const handleToggleTheme = (nextTheme: 'light' | 'dark') => {
+    setTheme(nextTheme);
     updateDb({
       ...db,
       workspace: {
@@ -405,7 +391,7 @@ export default function App() {
 
   const sectionLabel =
     section === 'inbox'
-      ? 'Inbox'
+      ? 'Boîte de réception'
       : section === 'proposals'
         ? 'Propositions IA'
         : section === 'search'
@@ -417,129 +403,118 @@ export default function App() {
               : currentProject?.name ?? 'Projets';
 
   return (
-    <div className="flex min-h-dvh overflow-x-clip bg-zinc-50 text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50">
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-zinc-200 bg-white lg:block dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="flex min-h-dvh overflow-x-clip bg-[var(--mr-bg-canvas)] text-[var(--mr-text-primary)]">
+      {/* Desktop Left Sidebar — Exact same fixed 256px geometry */}
+      <aside className="hidden w-64 shrink-0 lg:block bg-[var(--mr-bg-surface)] text-[var(--mr-text-primary)] border-r border-[var(--mr-border-subtle)]">
         <div className="sticky top-0 h-screen">{sidebarNode}</div>
       </aside>
 
-      {/* Mobile Sidebar Drawer */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-50 flex bg-zinc-950/45 backdrop-blur-[1px] lg:hidden"
-          onClick={handleCloseMobile}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menu des projets et espaces"
-        >
-          <aside
-            className="h-dvh w-72 max-w-[85vw] border-r border-zinc-200 bg-white shadow-xl pb-safe dark:border-zinc-800 dark:bg-zinc-900"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {sidebarNode}
-          </aside>
-        </div>
-      )}
+      {/* Mobile Sidebar Sheet from @monority/ui */}
+      <Sheet
+        open={mobileMenuOpen}
+        side="left"
+        closeLabel="Fermer le menu"
+        onClose={handleCloseMobile}
+        onOpenChange={setMobileMenuOpen}
+        className="lg:hidden"
+      >
+        {sidebarNode}
+      </Sheet>
 
       {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar (Single Row) */}
-        <header className="sticky top-0 z-20 flex h-13 items-center justify-between gap-2 border-b border-zinc-200 bg-white/95 px-2 backdrop-blur-xs sm:gap-4 sm:px-6 dark:border-zinc-800 dark:bg-zinc-900/95">
+        <header className="sticky top-0 z-20 flex h-13 items-center justify-between gap-2 px-2 backdrop-blur-xs sm:gap-4 sm:px-6 bg-[var(--mr-bg-surface)] text-[var(--mr-text-primary)] border-b border-[var(--mr-border-subtle)]">
           <div className="flex min-w-0 items-center gap-1 sm:gap-3">
-            <button
-              type="button"
+            <IconButton
+              label="Ouvrir la navigation et les projets"
+              size="sm"
+              tone="neutral"
               onClick={handleOpenMobile}
-              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md text-zinc-700 hover:bg-zinc-100 lg:hidden dark:text-zinc-200 dark:hover:bg-zinc-800"
-              aria-label="Ouvrir la navigation et les projets"
+              className="lg:hidden"
             >
               <Menu className="h-5 w-5" />
-            </button>
-            <button
+            </IconButton>
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={handleOpenMobile}
-              className="flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-md px-1.5 text-left text-xs text-zinc-500 transition-colors hover:bg-zinc-100 lg:pointer-events-none lg:min-h-0 lg:px-0 lg:hover:bg-transparent dark:text-zinc-400 dark:hover:bg-zinc-800"
+              className="min-w-0 px-1.5 text-left lg:pointer-events-none lg:px-0"
               aria-label="Changer de projet ou d’espace"
             >
-              <span className="hidden sm:inline">{db.workspace.name}</span>
-              <span className="hidden sm:inline">/</span>
-              <span className="truncate text-sm font-semibold text-zinc-950 lg:text-xs lg:font-medium lg:text-zinc-900 dark:text-zinc-50 dark:lg:text-zinc-100">
+              <Text as="span" size="xs" tone="muted" className="hidden sm:inline">
+                {db.workspace.name}
+              </Text>
+              <Text as="span" size="xs" tone="muted" className="hidden sm:inline">
+                /
+              </Text>
+              <Text.Strong as="span" size="sm" className="truncate">
                 {sectionLabel}
-              </span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-zinc-400 lg:hidden" />
-            </button>
+              </Text.Strong>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 lg:hidden" />
+            </Button>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <PWAInstallButton
               variant="header"
-              onInstalled={() => notify('Monority Project Memory installée sur cet appareil.')}
+              onInstalled={() => notify('monomory installée sur cet appareil.')}
             />
 
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setSection('search')}
-              className="hidden items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-500 transition-colors hover:border-zinc-300 hover:text-zinc-800 sm:inline-flex dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-400 dark:hover:text-zinc-200"
+              iconLeading={<Search className="h-3.5 w-3.5" />}
+              className="hidden sm:inline-flex"
             >
-              <Search className="h-3.5 w-3.5" />
               <span>Rechercher…</span>
-              <kbd className="font-mono text-[10px] text-zinc-400">/</kbd>
-            </button>
+              <Kbd size="sm">/</Kbd>
+            </Button>
 
-            <button
-              type="button"
-              onClick={() => handleToggleTheme(theme === 'light' ? 'dark' : 'light')}
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 sm:min-h-[36px] sm:min-w-[36px] dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-              aria-label="Basculer le thème clair/sombre"
-              title="Basculer le thème clair/sombre"
-            >
-              {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-            </button>
+            <ThemeToggle
+              variant="icon"
+              size="sm"
+              lightTheme="light"
+              darkTheme="dark"
+              value={theme}
+              onValueChange={handleToggleTheme}
+              ariaLabel="Basculer le thème clair ou sombre"
+            />
           </div>
         </header>
 
-        {/* Project Secondary Navigation Tabs (Level 2) */}
+        {/* Project Secondary Navigation Tabs (Level 2) — @monority/ui Flush Tabs */}
         {section === 'project' && currentProject && (
-          <div className="relative border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-            <div
-              className="no-scrollbar -mb-px flex touch-pan-x gap-1 overflow-x-auto px-3 sm:gap-5 sm:px-6"
-              role="tablist"
+          <div className="px-3 sm:px-6 bg-[var(--mr-bg-surface)] text-[var(--mr-text-primary)] border-b border-[var(--mr-border-subtle)]">
+            <Tabs
+              variant="flush"
+              size="sm"
+              value={projectTab}
+              onChange={(val) => handleNavigateTab(val as ProjectTab)}
               aria-label="Sections du projet"
             >
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                const active = projectTab === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    ref={(el) => {
-                      tabRefs.current[tab.key] = el;
-                    }}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => handleNavigateTab(tab.key)}
-                    className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2.5 text-xs font-medium transition-colors sm:min-h-0 sm:px-0 sm:py-3 ${
-                      active
-                        ? 'border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-300'
-                        : 'border-transparent text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-100'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{tab.label}</span>
-                    {tab.count !== undefined && (
-                      <span className="font-mono text-[11px] tabular-nums opacity-70">
-                        {tab.count}
+              <Tabs.List>
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <Tabs.Trigger key={tab.key} value={tab.key}>
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        <span>{tab.label}</span>
+                        {tab.count !== undefined && (
+                          <span className="font-mono text-[11px] tabular-nums opacity-70">
+                            {tab.count}
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </button>
-                );
-              })}
-              <span className="w-4 shrink-0 sm:hidden" aria-hidden="true" />
-            </div>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-0 right-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent sm:hidden dark:from-zinc-900"
-            />
+                    </Tabs.Trigger>
+                  );
+                })}
+              </Tabs.List>
+            </Tabs>
           </div>
         )}
 
@@ -608,22 +583,21 @@ export default function App() {
               )}
 
               {section === 'project' && !currentProject && (
-                <div className="rounded-lg border border-dashed border-zinc-300 bg-white px-6 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900">
-                  <h2 className="font-display text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-                    Aucun projet dans votre espace local
-                  </h2>
-                  <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
-                    Créez un premier projet pour commencer à structurer vos décisions, connaissances et documents.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleOpenNewProject}
-                    className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Nouveau projet
-                  </button>
-                </div>
+                <EmptyState
+                  variant="card"
+                  title="Aucun projet dans votre espace local"
+                  description="Créez un premier projet pour commencer à structurer vos décisions, connaissances et documents."
+                  action={
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      iconLeading={<Plus className="h-4 w-4" />}
+                      onClick={handleOpenNewProject}
+                    >
+                      Nouveau projet
+                    </Button>
+                  }
+                />
               )}
 
               {section === 'project' && currentProject && (
@@ -713,7 +687,7 @@ export default function App() {
         <NewProjectModal onClose={handleCloseNewProject} onCreate={handleCreateProject} />
       )}
 
-      {/* Slide-Over Source Provenance Viewer (lazy-loaded on demand) */}
+      {/* Slide-Over Source Provenance Viewer */}
       {inspectTarget && (
         <Suspense fallback={null}>
           <SourceViewerDrawer
@@ -740,25 +714,26 @@ export default function App() {
         onOpenMobileMenu={handleOpenMobile}
       />
 
-      {/* Non-blocking Toast */}
+      {/* Non-blocking Toast via @monority/ui Callout */}
       {toast && (
-        <div
-          role="status"
-          className={`fixed right-4 bottom-18 left-4 z-50 flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-lg sm:left-auto lg:right-5 lg:bottom-5 ${
-            toast.tone === 'error'
-              ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200'
-              : 'border-zinc-200 bg-zinc-900 text-zinc-50 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950'
-          }`}
-        >
-          <span>{toast.message}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            className="shrink-0 opacity-70 hover:opacity-100"
-            aria-label="Fermer"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+        <div className="fixed right-4 bottom-18 left-4 z-50 sm:left-auto sm:max-w-md lg:right-5 lg:bottom-5">
+          <Callout
+            tone={toast.tone === 'error' ? 'danger' : 'info'}
+            size="sm"
+            variant="surface"
+            role="status"
+            description={toast.message}
+            action={
+              <IconButton
+                label="Fermer"
+                size="sm"
+                tone="neutral"
+                onClick={() => setToast(null)}
+              >
+                <X className="h-3.5 w-3.5" />
+              </IconButton>
+            }
+          />
         </div>
       )}
     </div>

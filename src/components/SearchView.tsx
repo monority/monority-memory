@@ -10,6 +10,17 @@ import {
   Search,
   Sparkles,
 } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { Callout } from '@monority/ui/callout';
+import { Card } from '@monority/ui/card';
+import { Code } from '@monority/ui/code';
+import { EmptyState } from '@monority/ui/empty-state';
+import { Input } from '@monority/ui/input';
+import { SegmentedControl } from '@monority/ui/segmented-control';
+import { Select } from '@monority/ui/select';
+import { Skeleton } from '@monority/ui/skeleton';
+import { Text } from '@monority/ui/text';
+import { Title } from '@monority/ui/title';
 import { searchMemory } from '../domain/store';
 import type { MemoryDatabase, SearchHit } from '../domain/types';
 import type { SemanticSearchApiResponse, SemanticSearchHit } from '../services/aiClient';
@@ -116,51 +127,35 @@ export function SearchView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+          <Title as="h1" size="lg">
             Recherche mémoire
-          </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Interrogez instantanément votre base locale par mots-clés ou lancez une recherche par sens (embeddings) pour retrouver une idée même formulée autrement.
-          </p>
+          </Title>
+          <Text as="p" size="sm" tone="muted" className="mt-1">
+            Interrogez instantanément votre base locale par mots-clés ou lancez une recherche par sens pour retrouver une idée même formulée autrement.
+          </Text>
         </div>
 
-        {/* Mode Switcher (Interactive segmented tabs) */}
-        <div
-          className="inline-flex shrink-0 items-center rounded-lg border border-zinc-200 bg-zinc-100 p-1 dark:border-zinc-800 dark:bg-zinc-900"
-          role="tablist"
-          aria-label="Mode de recherche"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'lexical'}
-            onClick={() => setMode('lexical')}
-            className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              mode === 'lexical'
-                ? 'bg-white text-zinc-950 shadow-xs dark:bg-zinc-800 dark:text-zinc-50'
-                : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100'
-            }`}
-          >
-            Lexicale locale
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'semantic'}
-            onClick={() => {
-              setMode('semantic');
-              setSemanticError(null);
-            }}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              mode === 'semantic'
-                ? 'bg-white text-indigo-700 shadow-xs dark:bg-zinc-800 dark:text-indigo-300'
-                : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100'
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            Sémantique (IA)
-          </button>
-        </div>
+        <SegmentedControl
+          size="sm"
+          value={mode}
+          onChange={(val) => {
+            const next = val as SearchMode;
+            setMode(next);
+            if (next === 'semantic') setSemanticError(null);
+          }}
+          options={[
+            { value: 'lexical', label: 'Lexicale locale' },
+            {
+              value: 'semantic',
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Sémantique (IA)
+                </span>
+              ),
+            },
+          ]}
+        />
       </div>
 
       {/* Search Bar & Project Scope */}
@@ -172,50 +167,52 @@ export function SearchView({
             e.preventDefault();
           }
         }}
-        className="flex flex-col gap-3 sm:flex-row"
+        className="flex flex-col gap-3 sm:flex-row sm:items-start"
       >
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-          <input
+        <div className="flex-1">
+          <Input
             type="search"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            iconLeading={<Search className="h-4 w-4" />}
+            clearable
+            onClear={() => setQuery('')}
             placeholder={
               mode === 'semantic'
                 ? 'Posez une question ou décrivez un concept (ex. « comment éviter de perdre le contexte hors ligne ? »)…'
                 : 'Rechercher par mot-clé (ex. SQLite, Velux, isolation, chiffrement…)'
             }
-            className="w-full rounded-lg border border-zinc-300 bg-white py-2.5 pr-4 pl-10 text-sm text-zinc-950 focus:border-indigo-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
           />
         </div>
-        <select
-          value={scopeProjectId}
-          onChange={(e) => setScopeProjectId(e.target.value)}
-          className="rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none sm:w-56 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-        >
-          <option value="all">Tout l’espace local</option>
-          {db.projects
-            .filter((p) => !p.deleted_at)
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-        </select>
+        <div className="sm:w-56">
+          <Select
+            aria-label="Portée de la recherche"
+            value={scopeProjectId}
+            onChange={(e) => setScopeProjectId(e.target.value)}
+            options={[
+              { value: 'all', label: 'Tout l’espace local' },
+              ...db.projects
+                .filter((p) => !p.deleted_at)
+                .map((p) => ({ value: p.id, label: p.name })),
+            ]}
+          />
+        </div>
         {mode === 'semantic' && (
-          <button
+          <Button
             type="submit"
+            variant="primary"
             disabled={semanticLoading || query.trim().length < 2 || !aiEnabled}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
+            iconLeading={
+              semanticLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )
+            }
           >
-            {semanticLoading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Sparkles className="h-3.5 w-3.5" />
-            )}
             {semanticLoading ? 'Analyse…' : 'Rechercher par sens'}
-          </button>
+          </Button>
         )}
       </form>
 
@@ -223,77 +220,82 @@ export function SearchView({
       {mode === 'lexical' && (
         <>
           {query.trim().length < 2 ? (
-            <div className="rounded-lg border border-zinc-200 bg-white p-6 text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-              Saisissez au moins 2 caractères pour interroger localement (hors ligne) les décisions, connaissances, questions ouvertes, documents et sources.
-            </div>
+            <Card padding="md">
+              <Text size="sm" tone="muted">
+                Saisissez au moins 2 caractères pour interroger localement (hors ligne) les décisions, connaissances, questions ouvertes, documents et sources.
+              </Text>
+            </Card>
           ) : lexicalHits.length === 0 ? (
-            <div className="rounded-lg border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                Aucun résultat exact pour « {query} »
-              </p>
-              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                Essayez un autre terme, élargissez la portée, ou basculez sur la recherche sémantique (IA) pour chercher par concept.
-              </p>
-              {aiEnabled && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('semantic');
-                    void handleRunSemanticSearch();
-                  }}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50/70 px-3.5 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100/70 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Essayer en recherche sémantique
-                </button>
-              )}
-            </div>
+            <EmptyState
+              variant="card"
+              title={`Aucun résultat exact pour « ${query} »`}
+              description="Essayez un autre terme, élargissez la portée, ou basculez sur la recherche sémantique (IA) pour chercher par concept."
+              action={
+                aiEnabled ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="subtle"
+                    tone="accent"
+                    onClick={() => {
+                      setMode('semantic');
+                      void handleRunSemanticSearch();
+                    }}
+                    iconLeading={<Sparkles className="h-3.5 w-3.5" />}
+                  >
+                    Essayer en recherche sémantique
+                  </Button>
+                ) : undefined
+              }
+            />
           ) : (
             <div className="space-y-2">
-              <div className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+              <div className="font-mono text-xs tabular-nums text-[var(--mr-text-secondary)]">
                 {lexicalHits.length} résultat{lexicalHits.length > 1 ? 's' : ''} local{lexicalHits.length > 1 ? 'aux' : ''}
               </div>
-              <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
-                {lexicalHits.map((hit) => {
-                  const Icon = ENTITY_ICONS[hit.entity_type];
-                  const projectNames = hit.project_ids
-                    .map((pid) => db.projects.find((p) => p.id === pid)?.name)
-                    .filter(Boolean);
-                  return (
-                    <li key={`${hit.entity_type}-${hit.entity_id}`}>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenHit(hit)}
-                        className="group flex w-full items-start justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                            <span className="inline-flex items-center gap-1 font-medium text-zinc-700 dark:text-zinc-300">
-                              <Icon className="h-3.5 w-3.5" />
-                              {ENTITY_LABELS[hit.entity_type]}
-                            </span>
-                            <span>·</span>
-                            <span>{hit.status_label}</span>
-                            {projectNames.length > 0 && (
-                              <>
-                                <span>·</span>
-                                <span>{projectNames.join(', ')}</span>
-                              </>
-                            )}
+              <Card padding="none">
+                <ul className="divide-y divide-[var(--mr-border-subtle)]">
+                  {lexicalHits.map((hit) => {
+                    const Icon = ENTITY_ICONS[hit.entity_type];
+                    const projectNames = hit.project_ids
+                      .map((pid) => db.projects.find((p) => p.id === pid)?.name)
+                      .filter(Boolean);
+                    return (
+                      <li key={`${hit.entity_type}-${hit.entity_id}`}>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenHit(hit)}
+                          className="group flex w-full items-start justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[var(--mr-bg-sunken)]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
+                              <span className="inline-flex items-center gap-1 font-medium text-[var(--mr-text-primary)]">
+                                <Icon className="h-3.5 w-3.5" />
+                                {ENTITY_LABELS[hit.entity_type]}
+                              </span>
+                              <span>·</span>
+                              <span>{hit.status_label}</span>
+                              {projectNames.length > 0 && (
+                                <>
+                                  <span>·</span>
+                                  <span>{projectNames.join(', ')}</span>
+                                </>
+                              )}
+                            </div>
+                            <div className="mt-1 text-sm font-semibold text-[var(--mr-text-primary)] group-hover:text-[var(--mr-accent-text)]">
+                              {hit.title}
+                            </div>
+                            <Text as="p" size="xs" tone="muted" className="mt-1 leading-relaxed">
+                              {hit.snippet}
+                            </Text>
                           </div>
-                          <div className="mt-1 text-sm font-semibold text-zinc-950 group-hover:text-indigo-700 dark:text-zinc-50 dark:group-hover:text-indigo-300">
-                            {hit.title}
-                          </div>
-                          <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-                            {hit.snippet}
-                          </p>
-                        </div>
-                        <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-600 dark:group-hover:text-indigo-400" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+                          <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-[var(--mr-text-tertiary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--mr-accent-text)]" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Card>
             </div>
           )}
         </>
@@ -303,49 +305,54 @@ export function SearchView({
       {mode === 'semantic' && (
         <div className="space-y-4">
           {!aiEnabled && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/50 px-4 py-3 text-xs text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/20 dark:text-amber-300">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>
-                L’assistance IA est actuellement désactivée (mode 100 % hors ligne). Réactivez-la dans <strong>Paramètres</strong> pour utiliser la recherche sémantique par embeddings.
-              </span>
-            </div>
+            <Callout
+              tone="warning"
+              size="sm"
+              icon={<AlertCircle className="h-4 w-4" />}
+              description={
+                <>
+                  L’assistance IA est actuellement désactivée (mode 100 % hors ligne). Réactivez-la dans <strong>Paramètres</strong> pour utiliser la recherche sémantique.
+                </>
+              }
+            />
           )}
 
           {semanticError && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50/60 px-4 py-3 text-xs text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/30 dark:text-rose-300">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{semanticError}</span>
-            </div>
+            <Callout
+              tone="danger"
+              size="sm"
+              icon={<AlertCircle className="h-4 w-4" />}
+              description={semanticError}
+            />
           )}
 
           {semanticLoading ? (
-            <div className="space-y-3 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600" />
+            <Card padding="md" className="space-y-3">
+              <div className="flex items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--mr-accent-text)]" />
                 Calcul des vecteurs sémantiques sur vos décisions, connaissances, documents et sources…
               </div>
               <div className="space-y-2.5 pt-2">
-                {[1, 2, 3].map((n) => (
-                  <div key={n} className="h-14 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-800/70" />
-                ))}
+                <Skeleton height={52} />
+                <Skeleton height={52} />
+                <Skeleton height={52} />
               </div>
-            </div>
+            </Card>
           ) : !semanticResult ? (
-            <div className="rounded-lg border border-zinc-200 bg-white p-6 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-              La recherche sémantique compare le sens de votre requête à toutes vos entités locales grâce au modèle d’embeddings <span className="font-mono text-xs text-zinc-800 dark:text-zinc-200">gemini-embedding-2</span>. Idéal pour retrouver une décision sans vous souvenir des mots exacts.
-            </div>
+            <Card padding="md">
+              <Text size="sm" tone="muted">
+                La recherche sémantique compare le sens de votre requête à toutes vos entités locales grâce au modèle <Code>gemini-embedding-2</Code>. Idéal pour retrouver une décision sans vous souvenir des mots exacts.
+              </Text>
+            </Card>
           ) : semanticResult.hits.length === 0 ? (
-            <div className="rounded-lg border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                Aucune correspondance sémantique forte pour « {lastSemanticQuery} »
-              </p>
-              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                {semanticResult.indexed_count} élément(s) analysé(s). Reformulez votre question ou élargissez la portée à tout l’espace.
-              </p>
-            </div>
+            <EmptyState
+              variant="card"
+              title={`Aucune correspondance sémantique forte pour « ${lastSemanticQuery} »`}
+              description={`${semanticResult.indexed_count} élément(s) analysé(s). Reformulez votre question ou élargissez la portée à tout l’espace.`}
+            />
           ) : (
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-[var(--mr-text-secondary)]">
                 <span>
                   {semanticResult.hits.length} correspondance{semanticResult.hits.length > 1 ? 's' : ''} sur {semanticResult.indexed_count} éléments
                 </span>
@@ -354,52 +361,54 @@ export function SearchView({
                 <span>·</span>
                 <span>{semanticResult.latency_ms} ms</span>
               </div>
-              <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
-                {semanticResult.hits.map((hit) => {
-                  const Icon = ENTITY_ICONS[hit.entity_type];
-                  const pct = Math.round(hit.similarity * 100);
-                  const projectNames = hit.project_ids
-                    .map((pid) => db.projects.find((p) => p.id === pid)?.name)
-                    .filter(Boolean);
-                  return (
-                    <li key={`${hit.entity_type}-${hit.entity_id}`}>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenHit(hit)}
-                        className="group flex w-full items-start justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                            <span className="font-mono font-semibold tabular-nums text-indigo-700 dark:text-indigo-300">
-                              {pct} % proximité
-                            </span>
-                            <span>·</span>
-                            <span className="inline-flex items-center gap-1 font-medium text-zinc-700 dark:text-zinc-300">
-                              <Icon className="h-3.5 w-3.5" />
-                              {ENTITY_LABELS[hit.entity_type]}
-                            </span>
-                            <span>·</span>
-                            <span>{hit.status_label}</span>
-                            {projectNames.length > 0 && (
-                              <>
-                                <span>·</span>
-                                <span>{projectNames.join(', ')}</span>
-                              </>
-                            )}
+              <Card padding="none">
+                <ul className="divide-y divide-[var(--mr-border-subtle)]">
+                  {semanticResult.hits.map((hit) => {
+                    const Icon = ENTITY_ICONS[hit.entity_type];
+                    const pct = Math.round(hit.similarity * 100);
+                    const projectNames = hit.project_ids
+                      .map((pid) => db.projects.find((p) => p.id === pid)?.name)
+                      .filter(Boolean);
+                    return (
+                      <li key={`${hit.entity_type}-${hit.entity_id}`}>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenHit(hit)}
+                          className="group flex w-full items-start justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[var(--mr-bg-sunken)]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
+                              <span className="font-mono font-semibold tabular-nums text-[var(--mr-accent-text)]">
+                                {pct} % proximité
+                              </span>
+                              <span>·</span>
+                              <span className="inline-flex items-center gap-1 font-medium text-[var(--mr-text-primary)]">
+                                <Icon className="h-3.5 w-3.5" />
+                                {ENTITY_LABELS[hit.entity_type]}
+                              </span>
+                              <span>·</span>
+                              <span>{hit.status_label}</span>
+                              {projectNames.length > 0 && (
+                                <>
+                                  <span>·</span>
+                                  <span>{projectNames.join(', ')}</span>
+                                </>
+                              )}
+                            </div>
+                            <div className="mt-1 text-sm font-semibold text-[var(--mr-text-primary)] group-hover:text-[var(--mr-accent-text)]">
+                              {hit.title}
+                            </div>
+                            <Text as="p" size="xs" tone="muted" className="mt-1 leading-relaxed">
+                              {hit.snippet}
+                            </Text>
                           </div>
-                          <div className="mt-1 text-sm font-semibold text-zinc-950 group-hover:text-indigo-700 dark:text-zinc-50 dark:group-hover:text-indigo-300">
-                            {hit.title}
-                          </div>
-                          <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-                            {hit.snippet}
-                          </p>
-                        </div>
-                        <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-600 dark:group-hover:text-indigo-400" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+                          <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-[var(--mr-text-tertiary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--mr-accent-text)]" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Card>
             </div>
           )}
         </div>

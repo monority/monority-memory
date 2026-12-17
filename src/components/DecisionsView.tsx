@@ -10,6 +10,18 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { Button } from '@monority/ui/button';
+import { Callout } from '@monority/ui/callout';
+import { Card } from '@monority/ui/card';
+import { EmptyState } from '@monority/ui/empty-state';
+import { IconButton } from '@monority/ui/icon-button';
+import { Input } from '@monority/ui/input';
+import { Modal } from '@monority/ui/modal';
+import { SegmentedControl } from '@monority/ui/segmented-control';
+import { Select } from '@monority/ui/select';
+import { Text } from '@monority/ui/text';
+import { Textarea } from '@monority/ui/textarea';
+import { Title } from '@monority/ui/title';
 import {
   cmdCreateDecision,
   cmdSupersedeDecision,
@@ -217,209 +229,148 @@ export function DecisionsView({
     <div className="space-y-6">
       {/* Header & Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-md border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900">
-          {(
-            [
-              ['active', 'Actives'],
-              ['proposed', 'Proposées'],
-              ['superseded', 'Historique'],
-              ['all', 'Toutes'],
-            ] as Array<[FilterMode, string]>
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFilter(key)}
-              className={`rounded-sm px-3 py-1 text-xs font-medium transition-colors ${
-                filter === key
-                  ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
-                  : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          size="sm"
+          value={filter}
+          onChange={(val) => setFilter(val as FilterMode)}
+          options={[
+            { value: 'active', label: 'Actives' },
+            { value: 'proposed', label: 'Proposées' },
+            { value: 'superseded', label: 'Historique' },
+            { value: 'all', label: 'Toutes' },
+          ]}
+        />
 
         {!isArchived && (
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="primary"
             onClick={() => setShowCreate((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-indigo-700"
+            iconLeading={<Plus className="h-3.5 w-3.5" />}
           >
-            <Plus className="h-3.5 w-3.5" />
             Nouvelle décision
-          </button>
+          </Button>
         )}
       </div>
 
       {/* Create Decision Form */}
       {showCreate && !isArchived && (
-        <form
-          onSubmit={handleCreate}
-          className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-              Enregistrer une décision
-            </h2>
-            <button
-              type="button"
-              onClick={() => setShowCreate(false)}
-              className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+        <Card padding="md">
+          <form onSubmit={handleCreate} className="space-y-4">
+            <div className="flex items-center justify-between">
+              <Title as="h2" size="sm">
+                Enregistrer une décision
+              </Title>
+              <IconButton label="Fermer le formulaire" size="sm" onClick={() => setShowCreate(false)}>
+                <X className="h-4 w-4" />
+              </IconButton>
+            </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Question tranchée *
-              </label>
-              <input
-                type="text"
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label="Question tranchée *"
+                size="sm"
                 required
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 placeholder="Ex. Quel type d’isolant retenir pour les rampants ?"
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Choix retenu *
-              </label>
-              <input
-                type="text"
+              <Input
+                label="Choix retenu *"
+                size="sm"
                 required
                 value={choice}
                 onChange={(e) => setChoice(e.target.value)}
                 placeholder="Ex. Laine de bois 240 mm (R = 6,3)"
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
               />
             </div>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Contexte (optionnel)
-              </label>
-              <textarea
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Textarea
+                label="Contexte (optionnel)"
+                size="sm"
                 rows={2}
                 value={context}
                 onChange={(e) => setContext(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Raisonnement / Pourquoi ce choix ?
-              </label>
-              <textarea
+              <Textarea
+                label="Raisonnement / Pourquoi ce choix ?"
+                size="sm"
                 rows={2}
                 value={reasoning}
                 onChange={(e) => setReasoning(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
               />
             </div>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Alternatives écartées (1 par ligne)
-              </label>
-              <textarea
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Textarea
+                label="Alternatives écartées (1 par ligne)"
+                size="sm"
                 rows={2}
                 value={alternativesText}
                 onChange={(e) => setAlternativesText(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-950"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Conséquences / impacts (1 par ligne)
-              </label>
-              <textarea
+              <Textarea
+                label="Conséquences / impacts (1 par ligne)"
+                size="sm"
                 rows={2}
                 value={consequencesText}
                 onChange={(e) => setConsequencesText(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-950"
               />
             </div>
-          </div>
 
-          <div className="grid gap-4 border-t border-zinc-100 pt-4 sm:grid-cols-3 dark:border-zinc-800">
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Statut initial
-              </label>
-              <select
+            <div className="grid gap-4 pt-4 sm:grid-cols-3 border-t border-[var(--mr-border-subtle)]">
+              <Select
+                label="Statut initial"
+                size="sm"
                 value={initialStatus}
                 onChange={(e) => setInitialStatus(e.target.value as 'Proposed' | 'Validated')}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              >
-                <option value="Validated">Validée (décision actée)</option>
-                <option value="Proposed">Proposée (à confirmer)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Source justificative (optionnel)
-              </label>
-              <select
+                options={[
+                  { value: 'Validated', label: 'Validée (décision actée)' },
+                  { value: 'Proposed', label: 'Proposée (à confirmer)' },
+                ]}
+              />
+              <Select
+                label="Source justificative (optionnel)"
+                size="sm"
                 value={sourceId}
                 onChange={(e) => setSourceId(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              >
-                <option value="">Aucune source</option>
-                {projectSources.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Extrait exact de la source
-              </label>
-              <input
-                type="text"
+                options={[
+                  { value: '', label: 'Aucune source' },
+                  ...projectSources.map((s) => ({ value: s.id, label: s.title })),
+                ]}
+              />
+              <Input
+                label="Extrait exact de la source"
+                size="sm"
                 value={quote}
                 disabled={!sourceId}
                 onChange={(e) => setQuote(e.target.value)}
                 placeholder="Phrase exacte issue de la source"
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs font-mono disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950"
+                inputClassName="font-mono text-xs"
               />
             </div>
-          </div>
 
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowCreate(false)}
-              className="rounded-md px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
-            >
-              Enregistrer la décision
-            </button>
-          </div>
-        </form>
+            <div className="flex items-center justify-end gap-2">
+              <Button type="button" size="sm" variant="ghost" onClick={() => setShowCreate(false)}>
+                Annuler
+              </Button>
+              <Button type="submit" size="sm" variant="primary">
+                Enregistrer la décision
+              </Button>
+            </div>
+          </form>
+        </Card>
       )}
 
       {/* Decision List */}
       {filtered.length === 0 ? (
-        <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-          Aucune décision dans cette vue.
-        </div>
+        <EmptyState
+          variant="card"
+          title="Aucune décision dans cette vue"
+          description="Changez de filtre ou enregistrez une nouvelle décision pour documenter les arbitrages du projet."
+        />
       ) : (
         <div className="space-y-4">
           {filtered.map((d) => {
@@ -434,19 +385,20 @@ export function DecisionsView({
             const historyOpen = Boolean(expandedHistoryIds[d.id]);
 
             return (
-              <article
+              <Card
                 key={d.id}
-                className={`rounded-lg border p-5 transition-colors ${
+                padding="md"
+                className={
                   isProposed
-                    ? 'border-dashed border-amber-300 bg-amber-50/25 dark:border-amber-700/70 dark:bg-amber-950/10'
+                    ? 'border-dashed border-[var(--mr-warning-border)] bg-[var(--mr-warning-subtle)]'
                     : isFocused
-                      ? 'border-indigo-400 bg-white dark:border-indigo-500 dark:bg-zinc-900'
-                      : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
-                }`}
+                      ? 'border-[var(--mr-accent-border)]'
+                      : undefined
+                }
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--mr-text-secondary)]">
                       <StatusText status={d.status} />
                       <span>·</span>
                       <span className="font-mono tabular-nums">rév. {d.entity_revision}</span>
@@ -455,7 +407,7 @@ export function DecisionsView({
                       {supersedesOld && (
                         <>
                           <span>·</span>
-                          <span className="inline-flex items-center gap-1 text-indigo-700 dark:text-indigo-400">
+                          <span className="inline-flex items-center gap-1 text-[var(--mr-accent-text)]">
                             <GitBranch className="h-3 w-3" />
                             Remplace : « {supersedesOld.choice} »
                           </span>
@@ -463,18 +415,18 @@ export function DecisionsView({
                       )}
                     </div>
                     <h3
-                      className={`mt-1.5 font-display text-base font-semibold ${
+                      className={`mt-1.5 text-base font-semibold ${
                         isSuperseded
-                          ? 'text-zinc-500 line-through dark:text-zinc-400'
-                          : 'text-zinc-950 dark:text-zinc-50'
+                          ? 'text-[var(--mr-text-secondary)] line-through'
+                          : 'text-[var(--mr-text-primary)]'
                       }`}
                     >
                       {d.question}
                     </h3>
-                    <p className="mt-1.5 text-sm text-zinc-800 dark:text-zinc-200">
-                      <span className="font-medium text-zinc-950 dark:text-zinc-50">Choix : </span>
+                    <Text as="p" size="sm" className="mt-1.5">
+                      <Text.Strong>Choix : </Text.Strong>
                       {d.choice}
-                    </p>
+                    </Text>
                   </div>
 
                   {/* Actions */}
@@ -482,50 +434,54 @@ export function DecisionsView({
                     <div className="flex flex-wrap items-center gap-1.5">
                       {isProposed && (
                         <>
-                          <button
+                          <Button
                             type="button"
+                            size="sm"
+                            variant="primary"
+                            tone="success"
                             onClick={() => handleValidate(d.id)}
-                            className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                            iconLeading={<Check className="h-3.5 w-3.5" />}
                           >
-                            <Check className="h-3.5 w-3.5" />
                             Valider
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            size="sm"
+                            variant="outline"
                             onClick={() => handleTransition(d.id, 'Rejected')}
-                            className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                            iconLeading={<XCircle className="h-3.5 w-3.5" />}
                           >
-                            <XCircle className="h-3.5 w-3.5" />
                             Rejeter
-                          </button>
+                          </Button>
                         </>
                       )}
                       {d.status === 'Validated' && (
                         <>
-                          <button
+                          <Button
                             type="button"
+                            size="sm"
+                            variant="outline"
                             onClick={() => openEdit(d)}
-                            className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                            iconLeading={<Edit3 className="h-3.5 w-3.5" />}
                           >
-                            <Edit3 className="h-3.5 w-3.5" />
                             Réviser
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            size="sm"
+                            variant="outline"
                             onClick={() => openSupersede(d)}
-                            className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                            iconLeading={<GitBranch className="h-3.5 w-3.5" />}
                           >
-                            <GitBranch className="h-3.5 w-3.5" />
                             Remplacer
-                          </button>
-                          <button
-                            type="button"
+                          </Button>
+                          <IconButton
+                            label="Archiver la décision"
+                            size="sm"
                             onClick={() => handleTransition(d.id, 'Archived')}
-                            className="inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1.5 text-xs text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                            title="Archiver"
                           >
                             <Archive className="h-3.5 w-3.5" />
-                          </button>
+                          </IconButton>
                         </>
                       )}
                     </div>
@@ -533,32 +489,49 @@ export function DecisionsView({
                 </div>
 
                 {replacedBy && (
-                  <div className="mt-3 flex items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
-                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
-                    <span>
-                      Remplacée par : <strong className="font-medium">{replacedBy.choice}</strong>
-                    </span>
+                  <div className="mt-3">
+                    <Callout
+                      tone="neutral"
+                      size="sm"
+                      variant="sunken"
+                      icon={<ArrowUpRight className="h-3.5 w-3.5" />}
+                      description={
+                        <>
+                          Remplacée par : <strong className="font-medium">{replacedBy.choice}</strong>
+                        </>
+                      }
+                    />
                   </div>
                 )}
 
                 {(d.context || d.reasoning || d.alternatives.length > 0 || d.consequences.length > 0) && (
-                  <div className="mt-3.5 grid gap-3 border-t border-zinc-100 pt-3.5 text-xs sm:grid-cols-2 dark:border-zinc-800">
+                  <div className="mt-3.5 grid gap-3 pt-3.5 text-xs sm:grid-cols-2 border-t border-[var(--mr-border-subtle)]">
                     {d.context && (
                       <div>
-                        <div className="font-medium text-zinc-500 dark:text-zinc-400">Contexte</div>
-                        <p className="mt-0.5 leading-relaxed text-zinc-700 dark:text-zinc-300">{d.context}</p>
+                        <Text as="div" size="xs" tone="muted" className="font-medium">
+                          Contexte
+                        </Text>
+                        <Text as="p" size="xs" className="mt-0.5 leading-relaxed">
+                          {d.context}
+                        </Text>
                       </div>
                     )}
                     {d.reasoning && (
                       <div>
-                        <div className="font-medium text-zinc-500 dark:text-zinc-400">Raisonnement</div>
-                        <p className="mt-0.5 leading-relaxed text-zinc-700 dark:text-zinc-300">{d.reasoning}</p>
+                        <Text as="div" size="xs" tone="muted" className="font-medium">
+                          Raisonnement
+                        </Text>
+                        <Text as="p" size="xs" className="mt-0.5 leading-relaxed">
+                          {d.reasoning}
+                        </Text>
                       </div>
                     )}
                     {d.alternatives.length > 0 && (
                       <div>
-                        <div className="font-medium text-zinc-500 dark:text-zinc-400">Alternatives écartées</div>
-                        <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-zinc-600 dark:text-zinc-400">
+                        <Text as="div" size="xs" tone="muted" className="font-medium">
+                          Alternatives écartées
+                        </Text>
+                        <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[var(--mr-text-secondary)]">
                           {d.alternatives.map((a, idx) => (
                             <li key={idx}>{a}</li>
                           ))}
@@ -567,8 +540,10 @@ export function DecisionsView({
                     )}
                     {d.consequences.length > 0 && (
                       <div>
-                        <div className="font-medium text-zinc-500 dark:text-zinc-400">Conséquences</div>
-                        <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-zinc-600 dark:text-zinc-400">
+                        <Text as="div" size="xs" tone="muted" className="font-medium">
+                          Conséquences
+                        </Text>
+                        <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[var(--mr-text-secondary)]">
                           {d.consequences.map((c, idx) => (
                             <li key={idx}>{c}</li>
                           ))}
@@ -587,23 +562,24 @@ export function DecisionsView({
 
                 {/* Immutable Revisions Toggle */}
                 {revisions.length > 0 && (
-                  <div className="mt-3 border-t border-zinc-100 pt-2.5 dark:border-zinc-800/80">
-                    <button
+                  <div className="mt-3 pt-2.5 border-t border-[var(--mr-border-subtle)]">
+                    <Button
                       type="button"
+                      size="sm"
+                      variant="ghost"
                       onClick={() =>
                         setExpandedHistoryIds((prev) => ({ ...prev, [d.id]: !prev[d.id] }))
                       }
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
+                      iconLeading={<History className="h-3.5 w-3.5" />}
                     >
-                      <History className="h-3.5 w-3.5" />
                       Historique des révisions ({revisions.length})
-                    </button>
+                    </Button>
                     {historyOpen && (
-                      <ol className="mt-2.5 space-y-2 border-l border-zinc-200 pl-3.5 dark:border-zinc-800">
+                      <ol className="mt-2.5 space-y-2 border-l border-[var(--mr-border-subtle)] pl-3.5">
                         {revisions.map((rev) => (
                           <li key={rev.id} className="text-xs">
-                            <div className="flex flex-wrap items-center gap-2 text-zinc-500 dark:text-zinc-400">
-                              <span className="font-mono font-medium text-zinc-800 dark:text-zinc-200">
+                            <div className="flex flex-wrap items-center gap-2 text-[var(--mr-text-secondary)]">
+                              <span className="font-mono font-medium text-[var(--mr-text-primary)]">
                                 rév. {rev.revision_number}
                               </span>
                               <span>·</span>
@@ -615,7 +591,7 @@ export function DecisionsView({
                                 </>
                               )}
                             </div>
-                            <div className="mt-0.5 text-zinc-700 dark:text-zinc-300">
+                            <div className="mt-0.5 text-[var(--mr-text-primary)]">
                               Choix : {rev.snapshot_json.choice}
                             </div>
                           </li>
@@ -624,158 +600,120 @@ export function DecisionsView({
                     )}
                   </div>
                 )}
-              </article>
+              </Card>
             );
           })}
         </div>
       )}
 
       {/* Edit (Revision) Modal */}
-      {editingDecision && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4 backdrop-blur-[1px]"
-          onClick={() => setEditingDecision(null)}
-        >
-          <form
-            onSubmit={handleSaveEdit}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl space-y-4 rounded-lg border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
-          >
-            <h3 className="font-display text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-              Réviser la décision (créera la révision {editingDecision.entity_revision + 1})
-            </h3>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Question</label>
-              <input
-                type="text"
-                required
-                value={editQuestion}
-                onChange={(e) => setEditQuestion(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Choix</label>
-              <input
-                type="text"
-                required
-                value={editChoice}
-                onChange={(e) => setEditChoice(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Raisonnement</label>
-              <textarea
-                rows={2}
-                value={editReasoning}
-                onChange={(e) => setEditReasoning(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Motif de la révision *
-              </label>
-              <input
-                type="text"
-                required
-                value={editReason}
-                onChange={(e) => setEditReason(e.target.value)}
-                placeholder="Ex. Précision suite au devis reçu"
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditingDecision(null)}
-                className="rounded-md px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-              >
-                Annuler
-              </button>
-              <button
-                type="submit"
-                className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
-              >
-                Enregistrer la révision
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <Modal
+        open={Boolean(editingDecision)}
+        onOpenChange={(open) => {
+          if (!open) setEditingDecision(null);
+        }}
+        title={
+          editingDecision
+            ? `Réviser la décision (créera la révision ${editingDecision.entity_revision + 1})`
+            : 'Réviser la décision'
+        }
+        footer={
+          <>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setEditingDecision(null)}>
+              Annuler
+            </Button>
+            <Button type="submit" form="decision-edit-form" size="sm" variant="primary">
+              Enregistrer la révision
+            </Button>
+          </>
+        }
+      >
+        <form id="decision-edit-form" onSubmit={handleSaveEdit} className="space-y-4">
+          <Input
+            label="Question"
+            size="sm"
+            required
+            value={editQuestion}
+            onChange={(e) => setEditQuestion(e.target.value)}
+          />
+          <Input
+            label="Choix"
+            size="sm"
+            required
+            value={editChoice}
+            onChange={(e) => setEditChoice(e.target.value)}
+          />
+          <Textarea
+            label="Raisonnement"
+            size="sm"
+            rows={2}
+            value={editReasoning}
+            onChange={(e) => setEditReasoning(e.target.value)}
+          />
+          <Input
+            label="Motif de la révision *"
+            size="sm"
+            required
+            value={editReason}
+            onChange={(e) => setEditReason(e.target.value)}
+            placeholder="Ex. Précision suite au devis reçu"
+          />
+        </form>
+      </Modal>
 
       {/* Supersede Modal */}
-      {supersedingDecision && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4 backdrop-blur-[1px]"
-          onClick={() => setSupersedingDecision(null)}
-        >
-          <form
-            onSubmit={handleSupersedeSubmit}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl space-y-4 rounded-lg border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
-          >
-            <div>
-              <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                L’ancienne décision (« {supersedingDecision.choice} ») passera au statut Remplacée et restera consultable.
-              </div>
-              <h3 className="mt-1 font-display text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-                Remplacer par une nouvelle décision
-              </h3>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Question</label>
-              <input
-                type="text"
-                required
-                value={supQuestion}
-                onChange={(e) => setSupQuestion(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Nouveau choix retenu *
-              </label>
-              <input
-                type="text"
-                required
-                value={supChoice}
-                onChange={(e) => setSupChoice(e.target.value)}
-                placeholder="Ex. Ouate de cellulose soufflée 300 mm"
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Pourquoi ce changement ?
-              </label>
-              <textarea
-                rows={3}
-                value={supReasoning}
-                onChange={(e) => setSupReasoning(e.target.value)}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setSupersedingDecision(null)}
-                className="rounded-md px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-              >
-                Annuler
-              </button>
-              <button
-                type="submit"
-                className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
-              >
-                Valider le remplacement
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <Modal
+        open={Boolean(supersedingDecision)}
+        onOpenChange={(open) => {
+          if (!open) setSupersedingDecision(null);
+        }}
+        title="Remplacer par une nouvelle décision"
+        description={
+          supersedingDecision
+            ? `L’ancienne décision (« ${supersedingDecision.choice} ») passera au statut Remplacée et restera consultable.`
+            : undefined
+        }
+        footer={
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setSupersedingDecision(null)}
+            >
+              Annuler
+            </Button>
+            <Button type="submit" form="decision-supersede-form" size="sm" variant="primary">
+              Valider le remplacement
+            </Button>
+          </>
+        }
+      >
+        <form id="decision-supersede-form" onSubmit={handleSupersedeSubmit} className="space-y-4">
+          <Input
+            label="Question"
+            size="sm"
+            required
+            value={supQuestion}
+            onChange={(e) => setSupQuestion(e.target.value)}
+          />
+          <Input
+            label="Nouveau choix retenu *"
+            size="sm"
+            required
+            value={supChoice}
+            onChange={(e) => setSupChoice(e.target.value)}
+            placeholder="Ex. Ouate de cellulose soufflée 300 mm"
+          />
+          <Textarea
+            label="Pourquoi ce changement ?"
+            size="sm"
+            rows={3}
+            value={supReasoning}
+            onChange={(e) => setSupReasoning(e.target.value)}
+          />
+        </form>
+      </Modal>
     </div>
   );
 }
