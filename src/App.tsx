@@ -440,13 +440,13 @@ export default function App() {
               variant="ghost"
               size="sm"
               onClick={handleOpenMobile}
-              className="min-w-0 px-1.5 text-left lg:pointer-events-none lg:px-0"
+              className="min-w-0 max-w-[calc(100vw-9.5rem)] overflow-hidden px-1.5 text-left sm:max-w-none lg:pointer-events-none lg:px-0"
               aria-label="Changer de projet ou d’espace"
             >
-              <Text as="span" size="xs" tone="muted" className="hidden sm:inline">
+              <Text as="span" size="xs" tone="muted" className="hidden sm:inline shrink-0">
                 {db.workspace.name}
               </Text>
-              <Text as="span" size="xs" tone="muted" className="hidden sm:inline">
+              <Text as="span" size="xs" tone="muted" className="hidden sm:inline shrink-0">
                 /
               </Text>
               <Text.Strong as="span" size="sm" className="truncate">
@@ -488,7 +488,7 @@ export default function App() {
 
         {/* Project Secondary Navigation Tabs (Level 2) — @monority/ui Flush Tabs */}
         {section === 'project' && currentProject && (
-          <div className="px-3 sm:px-6 bg-[var(--mr-bg-surface)] text-[var(--mr-text-primary)] border-b border-[var(--mr-border-subtle)]">
+          <div className="no-scrollbar overflow-x-auto px-3 sm:px-6 bg-[var(--mr-bg-surface)] text-[var(--mr-text-primary)] border-b border-[var(--mr-border-subtle)]">
             <Tabs
               variant="flush"
               size="sm"

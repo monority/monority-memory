@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { Button } from '@monority/ui/button';
+import { ButtonLink } from '@monority/ui/button-link';
 import { Card } from '@monority/ui/card';
 import { Code } from '@monority/ui/code';
 import { Container } from '@monority/ui/container';
@@ -34,11 +35,13 @@ const LOCALE_OPTIONS: readonly LocaleSwitchOption[] = [
   { code: 'en', label: 'EN', ariaLabel: 'English' },
 ];
 
+const RELEASES_URL = 'https://github.com/monority/monomory/releases/latest';
+
 const MCP_STDIO_CONFIG = `{
   "mcpServers": {
     "monomory": {
-      "command": "npm",
-      "args": ["run", "mcp"]
+      "command": "npx",
+      "args": ["-y", "monomory", "mcp"]
     }
   }
 }`;
@@ -63,12 +66,12 @@ const COPY = {
     navBrief: 'Brief MCP',
     navTokens: 'Tokens',
     navTokensFull: 'Budget tokens',
-    navMcp: 'MCP & Docker',
-    navLocal: 'Local & Rust',
+    navInstall: 'Installer',
+    navMcp: 'MCP',
     openPreview: 'Ouvrir la preview',
     openPreviewShort: 'Preview',
     openInteractivePreview: 'Ouvrir la preview interactive',
-    testMcp: 'Tester le MCP',
+    installCta: 'Installer en local',
     menuOpen: 'Ouvrir le menu',
     menuClose: 'Fermer le menu',
     mobileDesc: 'Mémoire projet locale pour vos IA',
@@ -105,29 +108,46 @@ const COPY = {
     rowDocker: 'CLI IA dans Docker',
     rowDockerWithout: 'Montage complet du repo',
     rowDockerWith: 'Pont HTTP + Bearer',
-    mcpTitle: 'Intégration locale & MCP',
-    mcpDesc:
-      'Stockage SQLite WAL local, pont stdio ou Docker, contrat prêt pour Rust / Tauri',
-    localCardTitle: 'Lancer en local & brancher vos IA',
-    localCardDesc: 'Base SQLite WAL (.monority/memory.sqlite) · stdio hôte ou pont Docker',
-    tabsAria: 'Configurations de lancement',
-    tabLocal: 'Local (:3300)',
-    tabStdio: 'MCP stdio',
-    tabDocker: 'Docker CLI',
-    terminalTitle: 'Terminal local',
-    terminalCopy: `npm install\nnpm run app   # App locale -> http://127.0.0.1:3300 (.monority/memory.sqlite)\nnpm run site  # Site vitrine -> http://127.0.0.1:3301`,
-    terminalAppOut: 'http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
-    terminalSiteOut: 'http://127.0.0.1:3301 · Site vitrine @monority/ui',
-    stdioHint: 'Claude Code, Cursor ou Windsurf sur la machine hôte :',
-    dockerHint: 'Pont universel sans dépendance (Node 18+) pour conteneurs Docker :',
-    toolsCardTitle: '4 outils MCP · Cible native Rust / Tauri',
-    toolsCardDesc:
-      'Contrat JSON-RPC 2.0 identique du moteur local Node 22 au binaire natif',
+    installTitle: 'Installer monomory',
+    installDesc: '1 commande npx, image Docker prête à l’emploi ou app desktop native Tauri',
+    installTabsAria: 'Modes d’installation',
+    installTabNpx: 'npx CLI',
+    installTabDocker: 'Docker',
+    installTabDesktop: 'Desktop (Tauri)',
+    npxHint:
+      'Aucune installation manuelle ni clonage de repo : lance l’interface locale (:3300), la base SQLite WAL et le serveur MCP.',
+    npxTerminalTitle: 'CLI locale (Node 22+)',
+    npxTerminalCopy: `npx monomory\nnpx monomory mcp`,
+    npxAppOut: 'http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
+    npxMcpOut: 'Serveur MCP JSON-RPC 2.0 prêt sur stdio',
+    dockerInstallHint:
+      'Tourne en conteneur isolé avec volume persistant /data et pont MCP HTTP protégé par jeton Bearer.',
+    dockerTerminalTitle: 'Docker & Compose',
+    dockerTerminalCopy: `docker compose up -d\n# ou directement :\ndocker run -d --name monomory -p 127.0.0.1:3300:3300 -v monomory_data:/data ghcr.io/monority/monomory:latest`,
+    dockerComposeOut: 'Conteneur monomory actif sur http://127.0.0.1:3300 (volume /data)',
+    dockerRunOut: 'Image ghcr.io/monority/monomory:latest démarrée',
+    desktopHint:
+      'Installeur natif Tauri v2 + Rust sans terminal : mémoire locale autonome, watcher de fichiers à 0 token et empreinte légère.',
+    downloadMac: 'macOS (.dmg)',
+    downloadWin: 'Windows (.exe)',
+    downloadLinux: 'Linux (.AppImage)',
+    desktopBuildNote: 'Build local disponible via ',
+    mcpTitle: 'Connecter vos outils IA (MCP)',
+    mcpDesc: 'Contrat JSON-RPC 2.0 minimal : stdio sur l’hôte ou pont HTTP Bearer dans Docker',
+    mcpConfigTitle: 'Configuration client MCP',
+    mcpConfigDesc: 'Claude Code, Cursor, Windsurf ou CLI IA en conteneur Docker',
+    mcpTabsAria: 'Configurations MCP',
+    tabStdio: 'MCP stdio (npx)',
+    tabDockerBridge: 'Pont Docker CLI',
+    stdioHint: 'Copiez ce bloc dans la configuration MCP de Claude Code, Cursor ou Windsurf :',
+    dockerBridgeHint: 'Pont universel sans dépendance (Node 18+) pour conteneurs Docker :',
+    toolsCardTitle: '4 outils MCP · Cible native Rust',
+    toolsCardDesc: 'Surface minimale pour limiter les tokens et garder la validation humaine',
     toolListProjects: 'IDs, statuts et compteurs sans charger le contenu',
     toolGetBrief: 'Contexte compact plafonné en tokens (~350 tok)',
     toolRecordDecision: 'Proposition idempotente soumise à validation humaine',
     toolRecordQuestion: 'Point à trancher relié au projet actif',
-    rustPrefix: 'Même contrat prêt pour un binaire natif ',
+    rustPrefix: 'Binaire desktop ',
     rustColon: ' : ',
     rustSuffixWatcher: ' (watcher 0 token), ',
     rustRam: '~15 Mo RAM',
@@ -148,12 +168,12 @@ const COPY = {
     navBrief: 'MCP Brief',
     navTokens: 'Tokens',
     navTokensFull: 'Token budget',
-    navMcp: 'MCP & Docker',
-    navLocal: 'Local & Rust',
+    navInstall: 'Install',
+    navMcp: 'MCP',
     openPreview: 'Open preview',
     openPreviewShort: 'Preview',
     openInteractivePreview: 'Open interactive preview',
-    testMcp: 'Try MCP',
+    installCta: 'Install locally',
     menuOpen: 'Open menu',
     menuClose: 'Close menu',
     mobileDesc: 'Local project memory for your AI tools',
@@ -190,29 +210,46 @@ const COPY = {
     rowDocker: 'AI CLI inside Docker',
     rowDockerWithout: 'Full repo volume mount',
     rowDockerWith: 'HTTP bridge + Bearer',
-    mcpTitle: 'Local setup & MCP',
-    mcpDesc:
-      'Local SQLite WAL storage, stdio or Docker bridge, contract ready for Rust / Tauri',
-    localCardTitle: 'Run locally & connect your AI tools',
-    localCardDesc: 'SQLite WAL database (.monority/memory.sqlite) · host stdio or Docker bridge',
-    tabsAria: 'Launch configurations',
-    tabLocal: 'Local (:3300)',
-    tabStdio: 'MCP stdio',
-    tabDocker: 'Docker CLI',
-    terminalTitle: 'Local terminal',
-    terminalCopy: `npm install\nnpm run app   # Local app -> http://127.0.0.1:3300 (.monority/memory.sqlite)\nnpm run site  # Showcase site -> http://127.0.0.1:3301`,
-    terminalAppOut: 'http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
-    terminalSiteOut: 'http://127.0.0.1:3301 · @monority/ui showcase site',
-    stdioHint: 'Claude Code, Cursor, or Windsurf on the host machine:',
-    dockerHint: 'Zero-dependency universal bridge (Node 18+) for Docker containers:',
-    toolsCardTitle: '4 MCP tools · Native Rust / Tauri target',
-    toolsCardDesc:
-      'Identical JSON-RPC 2.0 contract from the local Node 22 engine to the native binary',
+    installTitle: 'Install monomory',
+    installDesc: 'One-command npx CLI, ready-to-run Docker image, or native Tauri desktop app',
+    installTabsAria: 'Installation options',
+    installTabNpx: 'npx CLI',
+    installTabDocker: 'Docker',
+    installTabDesktop: 'Desktop (Tauri)',
+    npxHint:
+      'No repo clone or setup required: starts the local workspace (:3300), SQLite WAL store, and MCP server.',
+    npxTerminalTitle: 'Local CLI (Node 22+)',
+    npxTerminalCopy: `npx monomory\nnpx monomory mcp`,
+    npxAppOut: 'http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
+    npxMcpOut: 'JSON-RPC 2.0 MCP server ready over stdio',
+    dockerInstallHint:
+      'Runs in an isolated container with a persistent /data volume and Bearer-protected HTTP MCP endpoint.',
+    dockerTerminalTitle: 'Docker & Compose',
+    dockerTerminalCopy: `docker compose up -d\n# or directly:\ndocker run -d --name monomory -p 127.0.0.1:3300:3300 -v monomory_data:/data ghcr.io/monority/monomory:latest`,
+    dockerComposeOut: 'monomory container running on http://127.0.0.1:3300 (/data volume)',
+    dockerRunOut: 'ghcr.io/monority/monomory:latest started',
+    desktopHint:
+      'Native Tauri v2 + Rust desktop installer with no terminal needed: offline local store, 0-token file watcher, tiny footprint.',
+    downloadMac: 'macOS (.dmg)',
+    downloadWin: 'Windows (.exe)',
+    downloadLinux: 'Linux (.AppImage)',
+    desktopBuildNote: 'Or build from source with ',
+    mcpTitle: 'Connect your AI tools (MCP)',
+    mcpDesc: 'Minimal JSON-RPC 2.0 contract: host stdio or Bearer HTTP bridge inside Docker',
+    mcpConfigTitle: 'MCP client configuration',
+    mcpConfigDesc: 'Claude Code, Cursor, Windsurf, or Dockerized AI CLIs',
+    mcpTabsAria: 'MCP configurations',
+    tabStdio: 'MCP stdio (npx)',
+    tabDockerBridge: 'Docker CLI bridge',
+    stdioHint: 'Add this block to your Claude Code, Cursor, or Windsurf MCP settings:',
+    dockerBridgeHint: 'Zero-dependency universal bridge (Node 18+) for Docker containers:',
+    toolsCardTitle: '4 MCP tools · Native Rust target',
+    toolsCardDesc: 'Minimal tool surface to keep token usage low and human review mandatory',
     toolListProjects: 'IDs, statuses, and counters without loading payloads',
     toolGetBrief: 'Compact token-capped context (~350 tok)',
     toolRecordDecision: 'Idempotent proposal queued for human validation',
     toolRecordQuestion: 'Open question linked to the active project',
-    rustPrefix: 'Same contract ready for a native ',
+    rustPrefix: 'Desktop binary ',
     rustColon: ': ',
     rustSuffixWatcher: ' (0-token watcher), ',
     rustRam: '~15 MB RAM',
@@ -330,13 +367,25 @@ export function LandingView({
     return raw > 0 ? Math.round(((raw - displayedBriefTokens) / raw) * 100) : 0;
   }, [locale, liveBrief, displayedBriefTokens]);
 
-  const terminalCommands: TerminalCommandItem[] = useMemo(
+  const npxCommands: TerminalCommandItem[] = useMemo(
     () => [
-      { prompt: '$', command: 'npm install' },
-      { prompt: '$', command: 'npm run app', output: t.terminalAppOut, status: 'success' },
-      { prompt: '$', command: 'npm run site', output: t.terminalSiteOut, status: 'info' },
+      { prompt: '$', command: 'npx monomory', output: t.npxAppOut, status: 'success' },
+      { prompt: '$', command: 'npx monomory mcp', output: t.npxMcpOut, status: 'info' },
     ],
-    [t.terminalAppOut, t.terminalSiteOut],
+    [t.npxAppOut, t.npxMcpOut],
+  );
+
+  const dockerCommands: TerminalCommandItem[] = useMemo(
+    () => [
+      { prompt: '$', command: 'docker compose up -d', output: t.dockerComposeOut, status: 'success' },
+      {
+        prompt: '$',
+        command: 'docker run -d -p 127.0.0.1:3300:3300 -v monomory_data:/data ghcr.io/monority/monomory:latest',
+        output: t.dockerRunOut,
+        status: 'info',
+      },
+    ],
+    [t.dockerComposeOut, t.dockerRunOut],
   );
 
   const mcpToolsItems: DataListItem[] = useMemo(
@@ -372,6 +421,7 @@ export function LandingView({
         links: [
           { label: t.navBrief, href: '#brief' },
           { label: t.navTokensFull, href: '#tokens' },
+          { label: t.navInstall, href: '#install' },
           { label: t.navMcp, href: '#mcp' },
           { label: t.footerPreviewLink, href: '/app' },
         ],
@@ -392,6 +442,7 @@ export function LandingView({
       t.footerEcosystemTitle,
       t.navBrief,
       t.navTokensFull,
+      t.navInstall,
       t.navMcp,
       t.footerPreviewLink,
     ],
@@ -401,7 +452,7 @@ export function LandingView({
     <>
       <SkipLink href="#top">{t.skipLink}</SkipLink>
 
-      {/* Aligned xl Topbar with single hairline bottom divider */}
+      {/* Ordered Topbar matching exact page flow, with compact mobile actions */}
       <Topbar contained="xl" scrollBehavior="glass" variant="default" size="md">
         <Topbar.Brand href="#top">
           <MonomoryMark size={24} tokenThemed />
@@ -411,8 +462,8 @@ export function LandingView({
         <Topbar.Nav aria-label={t.navAria}>
           <Topbar.Link href="#brief">{t.navBrief}</Topbar.Link>
           <Topbar.Link href="#tokens">{t.navTokens}</Topbar.Link>
+          <Topbar.Link href="#install">{t.navInstall}</Topbar.Link>
           <Topbar.Link href="#mcp">{t.navMcp}</Topbar.Link>
-          <Topbar.Link href="#local">{t.navLocal}</Topbar.Link>
         </Topbar.Nav>
 
         <Topbar.Meta>
@@ -426,7 +477,7 @@ export function LandingView({
             iconTrailing={<IconChevronRight size={14} />}
             onClick={() => onOpenPreview('project')}
           >
-            {t.openPreview}
+            {t.openPreviewShort}
           </Button>
           <Topbar.MenuToggle openLabel={t.menuOpen} closeLabel={t.menuClose} />
         </Topbar.Actions>
@@ -437,29 +488,30 @@ export function LandingView({
           description={t.mobileDesc}
           closeLabel={t.menuClose}
           footer={
-            <Stack direction="horizontal" align="center" justify="between" gap="sm" fullWidth wrap>
+            <Stack gap="sm" fullWidth>
               <SitePreferences locale={locale} onChangeLocale={onChangeLocale} />
               <Button
                 variant="primary"
                 size="sm"
+                fullWidth
                 iconTrailing={<IconChevronRight size={14} />}
                 onClick={() => onOpenPreview('project')}
               >
-                {t.openPreviewShort}
+                {t.openInteractivePreview}
               </Button>
             </Stack>
           }
         >
           <Topbar.Link href="#brief">{t.navBrief}</Topbar.Link>
           <Topbar.Link href="#tokens">{t.navTokensFull}</Topbar.Link>
+          <Topbar.Link href="#install">{t.navInstall}</Topbar.Link>
           <Topbar.Link href="#mcp">{t.navMcp}</Topbar.Link>
-          <Topbar.Link href="#local">{t.navLocal}</Topbar.Link>
         </Topbar.MobileMenu>
       </Topbar>
 
       <Container size="xl">
         <main id="top">
-          {/* Hero — Proposition & Unified Segmented Metric Strip */}
+          {/* 1. Hero — Proposition & Unified Segmented Metric Strip */}
           <Section spacing="xl">
             <Stack gap="lg">
               <Stack gap="md">
@@ -483,13 +535,9 @@ export function LandingView({
                   >
                     {t.openPreview}
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    onClick={() => onOpenPreview('pipeline')}
-                  >
-                    {t.testMcp}
-                  </Button>
+                  <ButtonLink href="#install" variant="outline" size="lg">
+                    {t.installCta}
+                  </ButtonLink>
                 </Stack>
               </Stack>
 
@@ -520,7 +568,7 @@ export function LandingView({
             </Stack>
           </Section>
 
-          {/* Live MCP Brief Output — Single Clean Frame */}
+          {/* 2. Live MCP Brief Output */}
           <Section id="brief" variant="architectural" spacing="lg">
             <Section.Header layout="split">
               <Section.Title as="h2">{t.briefTitle}</Section.Title>
@@ -539,7 +587,7 @@ export function LandingView({
             </Section.Content>
           </Section>
 
-          {/* Direct Token Benchmark */}
+          {/* 3. Token Budget Benchmark */}
           <Section id="tokens" variant="architectural" spacing="lg">
             <Section.Header layout="split">
               <Section.Title as="h2">{t.tokensTitle}</Section.Title>
@@ -605,7 +653,110 @@ export function LandingView({
             </Section.Content>
           </Section>
 
-          {/* Local Launch, MCP stdio / Docker + 4 MCP Tools & Rust/Tauri Target */}
+          {/* 4. Install monomory — 3 Distribution Channels (npx CLI, Docker, Desktop Tauri) */}
+          <Section id="install" variant="architectural" spacing="lg">
+            <Section.Header layout="split">
+              <Section.Title as="h2">{t.installTitle}</Section.Title>
+              <Section.Description>{t.installDesc}</Section.Description>
+            </Section.Header>
+
+            <Section.Content>
+              <Card padding="lg" variant="default">
+                <Card.Content>
+                  <Tabs
+                    variant="flush"
+                    defaultValue="npx"
+                    size="sm"
+                    aria-label={t.installTabsAria}
+                  >
+                    <Tabs.List>
+                      <Tabs.Trigger value="npx">{t.installTabNpx}</Tabs.Trigger>
+                      <Tabs.Trigger value="docker">{t.installTabDocker}</Tabs.Trigger>
+                      <Tabs.Trigger value="desktop">{t.installTabDesktop}</Tabs.Trigger>
+                    </Tabs.List>
+
+                    <Tabs.Content value="npx">
+                      <Stack gap="sm">
+                        <Text size="sm" tone="muted">
+                          {t.npxHint}
+                        </Text>
+                        <Terminal
+                          variant="flat"
+                          title={t.npxTerminalTitle}
+                          controls={false}
+                          copyable
+                          copyValue={t.npxTerminalCopy}
+                          commands={npxCommands}
+                        />
+                      </Stack>
+                    </Tabs.Content>
+
+                    <Tabs.Content value="docker">
+                      <Stack gap="sm">
+                        <Text size="sm" tone="muted">
+                          {t.dockerInstallHint}
+                        </Text>
+                        <Terminal
+                          variant="flat"
+                          title={t.dockerTerminalTitle}
+                          controls={false}
+                          copyable
+                          copyValue={t.dockerTerminalCopy}
+                          commands={dockerCommands}
+                        />
+                      </Stack>
+                    </Tabs.Content>
+
+                    <Tabs.Content value="desktop">
+                      <Stack gap="md">
+                        <Text size="sm" tone="muted">
+                          {t.desktopHint}
+                        </Text>
+                        <Stack direction="horizontal" gap="sm" wrap>
+                          <ButtonLink
+                            href={RELEASES_URL}
+                            target="_blank"
+                            rel="noreferrer"
+                            variant="primary"
+                            size="md"
+                            iconTrailing={<IconChevronRight size={14} />}
+                          >
+                            {t.downloadMac}
+                          </ButtonLink>
+                          <ButtonLink
+                            href={RELEASES_URL}
+                            target="_blank"
+                            rel="noreferrer"
+                            variant="outline"
+                            size="md"
+                            iconTrailing={<IconChevronRight size={14} />}
+                          >
+                            {t.downloadWin}
+                          </ButtonLink>
+                          <ButtonLink
+                            href={RELEASES_URL}
+                            target="_blank"
+                            rel="noreferrer"
+                            variant="outline"
+                            size="md"
+                            iconTrailing={<IconChevronRight size={14} />}
+                          >
+                            {t.downloadLinux}
+                          </ButtonLink>
+                        </Stack>
+                        <Text size="xs" tone="muted">
+                          {t.desktopBuildNote}
+                          <Code size="xs">npm run tauri:build</Code>
+                        </Text>
+                      </Stack>
+                    </Tabs.Content>
+                  </Tabs>
+                </Card.Content>
+              </Card>
+            </Section.Content>
+          </Section>
+
+          {/* 5. MCP Integration & 4 Tools Contract */}
           <Section id="mcp" variant="architectural" spacing="lg">
             <Section.Header layout="split">
               <Section.Title as="h2">{t.mcpTitle}</Section.Title>
@@ -614,31 +765,19 @@ export function LandingView({
 
             <Section.Content>
               <Grid columns={2} gap="lg">
-                <Card id="local" padding="lg" variant="default">
-                  <Card.Header title={t.localCardTitle} description={t.localCardDesc} />
+                <Card padding="lg" variant="default">
+                  <Card.Header title={t.mcpConfigTitle} description={t.mcpConfigDesc} />
                   <Card.Content>
                     <Tabs
                       variant="flush"
-                      defaultValue="local"
+                      defaultValue="stdio"
                       size="sm"
-                      aria-label={t.tabsAria}
+                      aria-label={t.mcpTabsAria}
                     >
                       <Tabs.List>
-                        <Tabs.Trigger value="local">{t.tabLocal}</Tabs.Trigger>
                         <Tabs.Trigger value="stdio">{t.tabStdio}</Tabs.Trigger>
-                        <Tabs.Trigger value="docker">{t.tabDocker}</Tabs.Trigger>
+                        <Tabs.Trigger value="docker">{t.tabDockerBridge}</Tabs.Trigger>
                       </Tabs.List>
-
-                      <Tabs.Content value="local">
-                        <Terminal
-                          variant="flat"
-                          title={t.terminalTitle}
-                          controls={false}
-                          copyable
-                          copyValue={t.terminalCopy}
-                          commands={terminalCommands}
-                        />
-                      </Tabs.Content>
 
                       <Tabs.Content value="stdio">
                         <Stack gap="xs">
@@ -654,7 +793,7 @@ export function LandingView({
                       <Tabs.Content value="docker">
                         <Stack gap="xs">
                           <Text size="xs" tone="muted">
-                            {t.dockerHint}
+                            {t.dockerBridgeHint}
                           </Text>
                           <PreCode language="json" size="sm" copyable copyValue={MCP_DOCKER_CONFIG}>
                             {MCP_DOCKER_CONFIG}
@@ -672,7 +811,7 @@ export function LandingView({
                       <DataList
                         divided
                         size="sm"
-                        orientation="horizontal"
+                        orientation="vertical"
                         items={mcpToolsItems}
                       />
 

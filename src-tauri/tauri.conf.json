@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "monomory",
+  "version": "1.0.0",
+  "identifier": "dev.monority.monomory",
+  "build": {
+    "beforeDevCommand": "npm run app",
+    "devUrl": "http://127.0.0.1:3300",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "monomory",
+        "url": "app.html",
+        "width": 1240,
+        "height": 820,
+        "minWidth": 360,
+        "minHeight": 640,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:*"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["dmg", "nsis", "msi", "appimage", "deb"],
+    "icon": [
+      "../public/pwa-512x512.png"
+    ]
+  }
+}

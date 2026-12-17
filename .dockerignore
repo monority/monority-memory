@@ -1,0 +1,10 @@
+node_modules
+dist
+.git
+.github
+.monority
+.env
+.env.*
+!.env.example
+src-tauri/target
+*.log

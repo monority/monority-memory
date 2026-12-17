@@ -70,7 +70,10 @@ async function startServer() {
       ? customPort
       : defaultLocalPort;
 
-  const BIND_HOST = isAiStudioSandbox ? '0.0.0.0' : '127.0.0.1';
+  const hostFlagIdx = process.argv.indexOf('--host');
+  const cliHost = hostFlagIdx !== -1 ? process.argv[hostFlagIdx + 1] : undefined;
+  const customHost = (cliHost || process.env.MONOMORY_BIND_HOST || '').trim();
+  const BIND_HOST = isAiStudioSandbox ? '0.0.0.0' : customHost || '127.0.0.1';
 
   app.set('trust proxy', isAiStudioSandbox ? 1 : false);
   app.disable('x-powered-by');

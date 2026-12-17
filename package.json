@@ -6,14 +6,30 @@
   "engines": {
     "node": ">=22.0.0"
   },
+  "bin": {
+    "monomory": "./bin/monomory.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "scripts",
+    "server",
+    "server.ts",
+    "index.html",
+    "app.html"
+  ],
   "scripts": {
     "dev": "tsx server.ts",
     "app": "tsx server.ts --mode app --port 3300",
     "site": "tsx server.ts --mode site --port 3301",
     "mcp": "tsx scripts/monority-mcp.ts",
+    "cli": "node bin/monomory.mjs",
     "start": "NODE_ENV=production tsx server.ts",
     "build": "vite build",
     "preview": "vite preview",
+    "docker:build": "docker build -t monority/monomory:latest .",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
   },

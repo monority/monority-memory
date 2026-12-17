@@ -1,0 +1,23 @@
+services:
+  monomory:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/monority/monomory:latest
+    container_name: monomory
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3300:3300"
+    environment:
+      NODE_ENV: production
+      MONOMORY_MODE: app
+      MONOMORY_PORT: "3300"
+      MONOMORY_BIND_HOST: 0.0.0.0
+      MONORITY_DATA_FILE: /data/memory.sqlite
+      # Optional: set a strong secret token for container-to-container HTTP MCP access
+      # MONORITY_MCP_TOKEN: "change-me-strong-token"
+    volumes:
+      - monomory_data:/data
+
+volumes:
+  monomory_data:

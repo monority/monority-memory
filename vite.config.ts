@@ -127,6 +127,7 @@ export default defineConfig(() => {
         'lucide-react',
         '@monority/ui',
         '@monority/ui/button',
+        '@monority/ui/button-link',
         '@monority/ui/callout',
         '@monority/ui/card',
         '@monority/ui/checkbox',
