@@ -432,10 +432,26 @@ export function buildCompactProjectBrief(
 
   const rawCorpusTokens = estimateTokens(`${rawSourcesText}\n${rawDocsText}\n${rawDecisionsText}`);
 
+  const statusLabelsFr: Record<string, string> = {
+    Active: 'Actif',
+    Paused: 'En pause',
+    Archived: 'Archivé',
+  };
+  const categoryLabelsFr: Record<string, string> = {
+    fact: 'fait',
+    constraint: 'contrainte',
+    hypothesis: 'hypothèse',
+    risk: 'risque',
+    guideline: 'règle',
+    context: 'contexte',
+  };
+
   const lines: string[] = [];
-  lines.push(`# Brief Projet: ${project.name} [${project.status} | ${project.phase || 'N/A'}]`);
-  if (project.objective) lines.push(`Objectif: ${project.objective}`);
-  if (project.summary) lines.push(`État: ${project.summary}`);
+  lines.push(
+    `# Brief Projet : ${project.name} [${statusLabelsFr[project.status] ?? project.status} | ${project.phase || 'N/A'}]`,
+  );
+  if (project.objective) lines.push(`Objectif : ${project.objective}`);
+  if (project.summary) lines.push(`État : ${project.summary}`);
 
   let includedDecisions = 0;
   let includedKnowledge = 0;
@@ -462,7 +478,8 @@ export function buildCompactProjectBrief(
     tryPush('\n## Contraintes & faits clés');
     for (const k of knowledge) {
       const compactBody = k.body.replace(/\s+/g, ' ').slice(0, 110);
-      if (tryPush(`- [${k.category}] ${k.title}: ${compactBody}${k.body.length > 110 ? '…' : ''}`)) {
+      const catLabel = categoryLabelsFr[k.category] ?? k.category;
+      if (tryPush(`- [${catLabel}] ${k.title} : ${compactBody}${k.body.length > 110 ? '…' : ''}`)) {
         includedKnowledge++;
       }
     }

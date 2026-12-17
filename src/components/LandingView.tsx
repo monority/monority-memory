@@ -23,7 +23,7 @@ import { Text } from '@monority/ui/text';
 import { ThemeToggle } from '@monority/ui/theme-toggle';
 import { Title } from '@monority/ui/title';
 import { Topbar } from '@monority/ui/topbar';
-import { buildCompactProjectBrief } from '../domain/lowTokenPipeline';
+import { buildCompactProjectBrief, estimateTokens } from '../domain/lowTokenPipeline';
 import type { MemoryDatabase } from '../domain/types';
 import { MonomoryMark } from './MonomoryMark';
 
@@ -81,7 +81,7 @@ const COPY = {
     statBriefDescReduction: (pct: number) => `−${pct} % face aux docs bruts`,
     statPushLabel: 'Push décision IA',
     statPushDesc: 'Proposition idempotente à valider',
-    briefTitle: 'Sortie MCP en direct',
+    briefTitle: 'Brief MCP en direct',
     briefDescReduction: (tokens: number, pct: number) =>
       `· ~${tokens} tok (−${pct} % vs docs bruts)`,
     briefDescFallback: '· contexte compact plafonné',
@@ -166,7 +166,7 @@ const COPY = {
     statBriefDescReduction: (pct: number) => `−${pct}% vs raw docs`,
     statPushLabel: 'AI decision push',
     statPushDesc: 'Idempotent proposal awaiting review',
-    briefTitle: 'Live MCP output',
+    briefTitle: 'Live MCP brief',
     briefDescReduction: (tokens: number, pct: number) =>
       `· ~${tokens} tok (−${pct}% vs raw docs)`,
     briefDescFallback: '· capped compact context',
@@ -216,16 +216,20 @@ const COPY = {
     rustColon: ': ',
     rustSuffixWatcher: ' (0-token watcher), ',
     rustRam: '~15 MB RAM',
-    enBriefSample: `# Project Brief — monomory
-Status: Active · Phase: Production · Budget: <= 500 tok
+    enBriefSample: `# Project Brief: Monority — Local Core Foundation [Active | Phase 1 · Local Core]
+Objective: Ship a local-first release usable for months with zero context loss and no cloud dependency.
+Status: Modular monolith architecture validated. Sync invariants proven across 20 scenarios; current focus on handoff UX and provenance.
 
-## Active Validated Decisions
-- [D-01] Local SQLite WAL store (.monority/memory.sqlite) with automatic lossless JSON v1 migration
-- [D-02] Deterministic Markdown/ADR scanner (0 LLM tokens) + human review required before commit
-- [D-03] MCP bridge over stdio (host) or Bearer-authenticated HTTP proxy (Docker containers)
+## Validated Decisions
+- Which architecture should power the local server and storage layer? => Modular monolith + local SQLite and optional remote PostgreSQL (Drastically lowers operational complexity compared to microservices while keeping…)
+
+## Constraints & Key Facts
+- [constraint] Strict API key isolation outside SQLite and WebView: No API key or secret token may ever be stored in the local database or exposed to JavaScript…
+- [hypothesis] Average weekly volume under 200 operations: Sizing hypothesis for sync: most solo developers generate fewer than 200 validated memory ops…
+- [risk] PostgreSQL pull sequence contention: Never use raw BIGSERIAL for the pull cursor; use a workspace-locked monotonic counter…
 
 ## Open Questions
-- [Q-01] Package native Tauri v2 + Rust desktop binary (~15 MB RAM) alongside the local web server`,
+- [?] Enable SQLCipher by default at public release or rely on OS disk encryption?`,
     footerDesc: 'Local-first, offline, traceable project memory · SQLite WAL & JSON v1.',
     footerLegal: 'Local-first · Offline · Built with @monority/ui',
     footerBackTop: 'Back to top',
@@ -314,6 +318,18 @@ export function LandingView({
       ? COPY.en.enBriefSample
       : liveBrief?.brief_markdown ?? t.briefFallbackMd;
 
+  const displayedBriefTokens = useMemo(() => {
+    if (locale === 'en') return estimateTokens(COPY.en.enBriefSample);
+    return liveBrief?.brief_tokens ?? 350;
+  }, [locale, liveBrief]);
+
+  const displayedReductionPercent = useMemo(() => {
+    if (!liveBrief) return null;
+    if (locale === 'fr') return liveBrief.reduction_percent;
+    const raw = Math.max(liveBrief.raw_corpus_tokens, displayedBriefTokens);
+    return raw > 0 ? Math.round(((raw - displayedBriefTokens) / raw) * 100) : 0;
+  }, [locale, liveBrief, displayedBriefTokens]);
+
   const terminalCommands: TerminalCommandItem[] = useMemo(
     () => [
       { prompt: '$', command: 'npm install' },
@@ -399,6 +415,10 @@ export function LandingView({
           <Topbar.Link href="#local">{t.navLocal}</Topbar.Link>
         </Topbar.Nav>
 
+        <Topbar.Meta>
+          <SitePreferences locale={locale} onChangeLocale={onChangeLocale} />
+        </Topbar.Meta>
+
         <Topbar.Actions>
           <Button
             variant="primary"
@@ -483,10 +503,10 @@ export function LandingView({
                 <StatCard
                   variant="ghost"
                   label={t.statBriefLabel}
-                  value={`~${liveBrief?.brief_tokens ?? 350} tok`}
+                  value={`~${displayedBriefTokens} tok`}
                   description={
-                    liveBrief
-                      ? t.statBriefDescReduction(liveBrief.reduction_percent)
+                    displayedReductionPercent !== null
+                      ? t.statBriefDescReduction(displayedReductionPercent)
                       : t.statBriefDescFallback
                   }
                 />
@@ -506,8 +526,8 @@ export function LandingView({
               <Section.Title as="h2">{t.briefTitle}</Section.Title>
               <Section.Description>
                 <Code size="xs">get_project_brief</Code>{' '}
-                {liveBrief
-                  ? t.briefDescReduction(liveBrief.brief_tokens, liveBrief.reduction_percent)
+                {displayedReductionPercent !== null
+                  ? t.briefDescReduction(displayedBriefTokens, displayedReductionPercent)
                   : t.briefDescFallback}
               </Section.Description>
             </Section.Header>
@@ -686,7 +706,7 @@ export function LandingView({
         </main>
       </Container>
 
-      {/* Aligned xl Footer with FR/EN LocaleSwitch & Light/Dark ThemeToggle */}
+      {/* Aligned xl Footer */}
       <SiteFooter
         brand={
           <Stack direction="horizontal" align="center" gap="xs">
@@ -697,7 +717,6 @@ export function LandingView({
         description={t.footerDesc}
         columns={footerColumns}
         legal={t.footerLegal}
-        meta={<SitePreferences locale={locale} onChangeLocale={onChangeLocale} />}
         backToTop={{ label: t.footerBackTop, href: '#top' }}
       />
     </>
