@@ -414,7 +414,7 @@ export function DecisionsView({
                         </>
                       )}
                     </div>
-                    <h3
+                    <Title as="h3" size="sm"
                       className={`mt-1.5 text-base font-semibold ${
                         isSuperseded
                           ? 'text-[var(--mr-text-secondary)] line-through'
@@ -422,7 +422,7 @@ export function DecisionsView({
                       }`}
                     >
                       {d.question}
-                    </h3>
+                    </Title>
                     <Text as="p" size="sm" className="mt-1.5">
                       <Text.Strong>Choix : </Text.Strong>
                       {d.choice}

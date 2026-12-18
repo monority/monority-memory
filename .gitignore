@@ -1,6 +1,7 @@
 node_modules/
 build/
 dist/
+dist-site/
 coverage/
 .DS_Store
 *.log
@@ -9,3 +10,4 @@ coverage/
 .monority/
 .vercel/
 dev-dist/
+*.tgz

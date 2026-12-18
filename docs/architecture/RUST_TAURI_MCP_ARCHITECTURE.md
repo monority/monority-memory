@@ -15,7 +15,7 @@
      - Questions ouvertes `- [?] ...`
    - Déduplication par empreinte stable avant insertion SQLite (`status = 'Proposed'` par défaut).
 2. **Étage 2 — Quasi 0 token (Push/Pull MCP)** :
-   - Binaire `monority-mcp` en transport **stdio** (JSON-RPC 2.0) appelé directement par Claude Code, Claude Desktop, Cursor ou Windsurf.
+   - Binaire `monomory-mcp` en transport **stdio** (JSON-RPC 2.0) appelé directement par Claude Code, Claude Desktop, Cursor ou Windsurf.
    - Seulement **4 outils minimalistes** (< 320 tokens de schéma total) :
      - `list_projects` (~40 tok)
      - `get_project_brief(project_id, max_tokens)` (~300–600 tok au lieu de 10 000+ tok de docs bruts)
@@ -32,7 +32,7 @@ monority-desktop/
 │   ├── monority-core/          # Domaine pur, invariants, parseur Markdown 0-token, brief compact
 │   ├── monority-store/         # rusqlite (WAL + FTS5 + migrations DDL de docs/schemas/)
 │   ├── monority-watcher/       # notify + debounce 300ms + sha2 incremental scan
-│   └── monority-mcp/           # Binaire CLI stdio JSON-RPC 2.0 (partage memory.sqlite en WAL)
+│   └── monomory-mcp/           # Binaire CLI stdio JSON-RPC 2.0 (partage memory.sqlite en WAL)
 └── src-tauri/                  # Shell Tauri v2 chargeant le frontend React existant (dist/)
 ```
 
@@ -44,4 +44,4 @@ monority-desktop/
 - `tauri` v2 : fenêtre desktop + icône barre de menu + commandes IPC vers `monority-store`.
 
 ## 5. Compatibilité garantie dès aujourd’hui
-Le schéma JSON Export v1, les 4 outils MCP (`server/mcpService.ts` et `scripts/monority-mcp.ts`) et le parseur Markdown déterministe (`src/domain/lowTokenPipeline.ts`) définissent le contrat exact que le moteur Rust implémentera sans aucune perte de données lors de la migration.
+Le schéma JSON Export v1, les 4 outils MCP (`server/mcpService.ts` et `scripts/monomory-mcp.ts`) et le parseur Markdown déterministe (`src/domain/lowTokenPipeline.ts`) définissent le contrat exact que le moteur Rust implémentera sans aucune perte de données lors de la migration.

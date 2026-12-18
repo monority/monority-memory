@@ -3,7 +3,7 @@
  * Monority Project Memory — Local Low-Token MCP Server (stdio transport)
  *
  * Compatible with Claude Code, Claude Desktop, Cursor, Windsurf, and any MCP client.
- * Run locally via: npx tsx scripts/monority-mcp.ts
+ * Run locally via: npx tsx scripts/monomory-mcp.ts
  *
  * Reads JSON-RPC 2.0 lines from stdin and writes compact responses to stdout.
  */

@@ -1,9 +1,7 @@
 @layer theme, base, mr, components, utilities;
 
 @import "tailwindcss";
-@import "@monority/ui/styles.css" layer(mr);
-@import "@monority/ui/fonts/jakarta.css";
-@import "@monority/ui/fonts/mono.css";
+@import "./ui.css";
 
 @layer base {
   html {

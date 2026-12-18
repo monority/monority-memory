@@ -21,7 +21,6 @@ import { MonomoryMark } from './MonomoryMark';
 export type WorkspaceSection = 'project' | 'inbox' | 'proposals' | 'search' | 'pipeline' | 'settings';
 
 export interface AppSidebarProps {
-  runtimeMode: 'local-app' | 'site-preview';
   section: WorkspaceSection;
   currentProjectId: string | null;
   activeProjects: Project[];
@@ -37,12 +36,10 @@ export interface AppSidebarProps {
   onToggleArchived: () => void;
   onOpenNewProject: () => void;
   onCloseMobile: () => void;
-  onReturnToLanding: () => void;
 }
 
 export const AppSidebar: React.FC<AppSidebarProps> = React.memo(
   ({
-    runtimeMode,
     section,
     currentProjectId,
     activeProjects,
@@ -58,13 +55,11 @@ export const AppSidebar: React.FC<AppSidebarProps> = React.memo(
     onToggleArchived,
     onOpenNewProject,
     onCloseMobile,
-    onReturnToLanding,
   }) => {
     return (
       <div className="flex h-full flex-col bg-[var(--mr-bg-surface)] text-[var(--mr-text-primary)]">
         {/* Brand Header */}
         <div className="flex h-13 items-center justify-between px-4 border-b border-[var(--mr-border-subtle)]">
-          {runtimeMode === 'local-app' ? (
             <Stack direction="horizontal" align="center" gap="sm">
               <MonomoryMark size={24} tokenThemed />
               <div className="leading-none">
@@ -76,31 +71,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = React.memo(
                 </Text>
               </div>
             </Stack>
-          ) : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                onCloseMobile();
-                onReturnToLanding();
-              }}
-              title="Retour à la page de présentation"
-              className="h-auto px-1 py-1 text-left"
-            >
-              <Stack direction="horizontal" align="center" gap="sm">
-                <MonomoryMark size={24} tokenThemed />
-                <div className="leading-none">
-                  <Text.Strong size="sm" as="div">
-                    monomory
-                  </Text.Strong>
-                  <Text size="xs" tone="muted" as="div">
-                    Retour au site
-                  </Text>
-                </div>
-              </Stack>
-            </Button>
-          )}
           <IconButton
             label="Fermer le menu"
             size="sm"
@@ -323,9 +293,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = React.memo(
                 ? 'Hors ligne · Mémoire locale active'
                 : cloudUserEmail
                   ? `Cloud · ${cloudUserEmail}`
-                  : runtimeMode === 'local-app'
-                    ? 'Disque local · Temps réel MCP (SSE)'
-                    : 'Aperçu navigateur · 100 % local'}
+                  : 'Disque local · Temps réel MCP (SSE)'}
             </Text>
           </Button>
         </div>

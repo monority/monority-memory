@@ -6,14 +6,6 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
-  /** Build applicatif seul : le site vitrine est deploye separement (Vercel). */
-  const appOnly = process.env.MONOMORY_APP_ONLY === '1';
-  const entryInputs: Record<string, string> = appOnly
-    ? { app: path.resolve(import.meta.dirname, 'app.html') }
-    : {
-        site: path.resolve(import.meta.dirname, 'index.html'),
-        app: path.resolve(import.meta.dirname, 'app.html'),
-      };
   return {
     plugins: [
       react(),
@@ -126,7 +118,7 @@ export default defineConfig(() => {
       },
     },
     optimizeDeps: {
-      entries: ['index.html', 'app.html'],
+      entries: ['app.html'],
       include: [
         'react',
         'react-dom',
@@ -178,7 +170,9 @@ export default defineConfig(() => {
     build: {
       sourcemap: false,
       rollupOptions: {
-        input: entryInputs,
+        input: {
+          app: path.resolve(import.meta.dirname, 'app.html'),
+        },
         output: {
           manualChunks(id: string) {
             if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {

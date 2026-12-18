@@ -459,10 +459,10 @@ export function IntelligenceView({
               {/* 1. Contradictions */}
               {visibleContradictions.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--mr-danger-text)]">
+                  <Title as="h3" size="sm" className="flex items-center gap-1.5 text-xs font-semibold text-[var(--mr-danger-text)]">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     Contradictions ou tensions détectées ({visibleContradictions.length})
-                  </h3>
+                  </Title>
                   <div className="space-y-3">
                     {visibleContradictions.map((c) => (
                       <Card
@@ -536,10 +536,10 @@ export function IntelligenceView({
               {/* 2. Obsolescence Alerts */}
               {visibleObsolescence.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--mr-warning-text)]">
+                  <Title as="h3" size="sm" className="flex items-center gap-1.5 text-xs font-semibold text-[var(--mr-warning-text)]">
                     <Clock className="h-3.5 w-3.5" />
                     Éléments potentiellement obsolètes ({visibleObsolescence.length})
-                  </h3>
+                  </Title>
                   <div className="space-y-2.5">
                     {visibleObsolescence.map((obs) => (
                       <Card
@@ -593,10 +593,10 @@ export function IntelligenceView({
               {/* 3. Suggested Missing Relations */}
               {visibleSuggestedRels.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--mr-accent-text)]">
+                  <Title as="h3" size="sm" className="flex items-center gap-1.5 text-xs font-semibold text-[var(--mr-accent-text)]">
                     <GitFork className="h-3.5 w-3.5" />
                     Relations suggérées ({visibleSuggestedRels.length})
-                  </h3>
+                  </Title>
                   <div className="space-y-2.5">
                     {visibleSuggestedRels.map((rel) => (
                       <Card

@@ -29,6 +29,7 @@ import { CloudSyncPanel } from './CloudSyncPanel';
 import { PWAInstallButton } from './PWAInstallButton';
 import { formatEventSummary } from './ResumeView';
 import { formatDateTime } from './StatusText';
+import { Input } from '@monority/ui/input';
 
 // ---------------------------------------------------------------------------
 // Project History View (Append-Only Event Timeline)
@@ -99,14 +100,14 @@ export function SettingsView({
   onNotify,
 }: {
   db: MemoryDatabase;
-  theme: 'light' | 'dark';
+  theme: 'light' | 'oled';
   aiEnabled: boolean;
   isOnline: boolean;
   hasPendingCloudSync: boolean;
   onSyncSettled: () => void;
   cloudSession: CloudSession | null;
   onCloudSessionChange: (next: CloudSession | null) => void;
-  onToggleTheme: (next: 'light' | 'dark') => void;
+  onToggleTheme: (next: 'light' | 'oled') => void;
   onToggleAiEnabled: (enabled: boolean) => void;
   onReplaceDatabase: (next: MemoryDatabase) => void;
   onResetDemo: () => void;
@@ -188,13 +189,13 @@ export function SettingsView({
             Apparence
           </Title>
           <Text as="p" size="xs" tone="muted" className="mt-1">
-            Choisissez le thème d’affichage de votre espace local (clair ou sombre uniquement).
+            Choisissez le thème d’affichage de votre espace local (clair ou noir uniquement).
           </Text>
         </div>
         <SegmentedControl
           size="sm"
           value={theme}
-          onChange={(v) => onToggleTheme(v as 'light' | 'dark')}
+          onChange={(v) => onToggleTheme(v as 'light' | 'oled')}
           options={[
             {
               value: 'light',
@@ -206,11 +207,11 @@ export function SettingsView({
               ),
             },
             {
-              value: 'dark',
+              value: 'oled',
               label: (
                 <span className="inline-flex items-center gap-1.5">
                   <Moon className="h-3.5 w-3.5" />
-                  Sombre
+                  Noir
                 </span>
               ),
             },
@@ -300,7 +301,7 @@ export function SettingsView({
             Exporter tout l’espace (JSON v1)
           </Button>
 
-          <input
+          <Input
             ref={restoreInputRef}
             type="file"
             accept=".json,application/json"

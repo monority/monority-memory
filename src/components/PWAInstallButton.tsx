@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { CheckCircle2, Download, Share, Smartphone, WifiOff } from 'lucide-react';
 import { Button } from '@monority/ui/button';
 import { Callout } from '@monority/ui/callout';

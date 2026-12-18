@@ -22,7 +22,7 @@ export function getGeminiClient(): GoogleGenAI {
   if (!sharedClient) {
     sharedClient = new GoogleGenAI({
       apiKey,
-      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      httpOptions: { headers: { 'User-Agent': 'monomory' } },
     });
   }
   return sharedClient;

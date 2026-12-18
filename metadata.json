@@ -1,6 +1,0 @@
-{
-  "name": "Monority Project Memory",
-  "description": "Mémoire structurée, traçable et hors ligne de vos projets : décisions, connaissances, sources, documents versionnés et reprises de contexte.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

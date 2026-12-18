@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { MemoryDatabase } from '../domain/types';
 import { localRepository } from '../storage/localRepository';
 
-export type RuntimeMode = 'local-app' | 'site-preview';
+export type RuntimeMode = 'local-app';
 
 const DISK_SAVE_DEBOUNCE_MS = 300;
 
@@ -15,12 +15,7 @@ export function useLocalDiskSync({
   onHydrateDb,
   onNotify,
 }: UseLocalDiskSyncOptions) {
-  const [runtimeMode, setRuntimeMode] = useState<RuntimeMode>(() => {
-    const host = typeof window !== 'undefined' ? window.location.hostname : '';
-    return host === 'localhost' || host === '127.0.0.1' || host === '::1'
-      ? 'local-app'
-      : 'site-preview';
-  });
+  const runtimeMode: RuntimeMode = 'local-app';
 
   const diskMtimeRef = useRef<number>(0);
   const diskSaveInFlightRef = useRef<boolean>(false);
@@ -73,7 +68,6 @@ export function useLocalDiskSync({
 
   // Flush any debounced local disk save before page unload or tab hide
   useEffect(() => {
-    if (runtimeMode !== 'local-app') return;
     const onPageHide = () => flushLocalDiskSave(true);
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
@@ -89,37 +83,33 @@ export function useLocalDiskSync({
     };
   }, [runtimeMode, flushLocalDiskSave]);
 
-  // Detect server runtime mode (real local-app vs hosted site-preview) and hydrate from disk
+  // Hydrate from the local SQLite-backed server state on startup
   useEffect(() => {
     let cancelled = false;
     void fetch('/api/health')
       .then((r) => (r.ok ? r.json() : null))
-      .then(async (health: { runtime_mode?: RuntimeMode } | null) => {
-        if (cancelled || !health?.runtime_mode) return;
-        const mode = health.runtime_mode;
-        setRuntimeMode(mode);
-        if (mode === 'local-app') {
-          try {
-            const stateRes = await fetch('/api/local/state');
-            if (!stateRes.ok || cancelled) return;
-            const payload = (await stateRes.json()) as {
-              state?: MemoryDatabase;
-              mtime_ms?: number;
-            };
-            if (payload.state && !cancelled) {
-              onHydrateDb(payload.state);
-              localRepository.save(payload.state);
-              if (typeof payload.mtime_ms === 'number') {
-                diskMtimeRef.current = payload.mtime_ms;
-              }
+      .then(async (health: { status?: string } | null) => {
+        if (cancelled || !health?.status) return;
+        try {
+          const stateRes = await fetch('/api/local/state');
+          if (!stateRes.ok || cancelled) return;
+          const payload = (await stateRes.json()) as {
+            state?: MemoryDatabase;
+            mtime_ms?: number;
+          };
+          if (payload.state && !cancelled) {
+            onHydrateDb(payload.state);
+            localRepository.save(payload.state);
+            if (typeof payload.mtime_ms === 'number') {
+              diskMtimeRef.current = payload.mtime_ms;
             }
-          } catch {
-            // Keep localStorage state if disk bridge unreachable
           }
+        } catch {
+          // Keep localStorage state if disk bridge unreachable
         }
       })
       .catch(() => {
-        // Offline PWA startup — continue with localStorage
+        // Offline startup — continue with localStorage
       });
     return () => {
       cancelled = true;
@@ -128,7 +118,7 @@ export function useLocalDiskSync({
 
   // Real-time Server-Sent Events sync for MCP & local disk updates (zero idle polling)
   useEffect(() => {
-    if (runtimeMode !== 'local-app' || typeof EventSource === 'undefined') return;
+    if (typeof EventSource === 'undefined') return;
     let cancelled = false;
 
     const pullLatestFromDisk = (sourceLabel?: string) => {

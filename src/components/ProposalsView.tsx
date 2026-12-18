@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   Check,
   Clock,
@@ -389,9 +389,9 @@ export function ProposalsView({
                   <div className="mt-3">
                     {content.kind === 'decision' && (
                       <>
-                        <h3 className="text-base font-semibold text-[var(--mr-text-primary)]">
+                        <Title as="h3" size="sm" className="text-base font-semibold text-[var(--mr-text-primary)]">
                           {content.question}
-                        </h3>
+                        </Title>
                         <Text as="p" size="sm" className="mt-1">
                           <Text.Strong>Choix proposé : </Text.Strong>
                           {content.choice}
@@ -409,9 +409,9 @@ export function ProposalsView({
                         <Text as="div" size="xs" tone="muted" className="font-medium">
                           Catégorie : {KNOWLEDGE_CATEGORY_LABELS[content.category]}
                         </Text>
-                        <h3 className="mt-0.5 text-base font-semibold text-[var(--mr-text-primary)]">
+                        <Title as="h3" size="sm" className="mt-0.5 text-base font-semibold text-[var(--mr-text-primary)]">
                           {content.title}
-                        </h3>
+                        </Title>
                         <Text as="p" size="sm" tone="muted" className="mt-1 leading-relaxed">
                           {content.body}
                         </Text>
@@ -420,9 +420,9 @@ export function ProposalsView({
 
                     {content.kind === 'open_question' && (
                       <>
-                        <h3 className="text-base font-semibold text-[var(--mr-text-primary)]">
+                        <Title as="h3" size="sm" className="text-base font-semibold text-[var(--mr-text-primary)]">
                           {content.question}
-                        </h3>
+                        </Title>
                         {content.context && (
                           <Text as="p" size="xs" tone="muted" className="mt-1 leading-relaxed">
                             {content.context}
@@ -488,7 +488,7 @@ export function ProposalsView({
                       }
                       const refSrc = db.sources.find((s) => s.id === ref.source_id);
                       return (
-                        <button
+                        <Button variant="ghost"
                           key={ref.id}
                           type="button"
                           onClick={() =>
@@ -518,7 +518,7 @@ export function ProposalsView({
                               </span>
                             )}
                           </span>
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>

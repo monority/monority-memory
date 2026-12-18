@@ -77,13 +77,13 @@ export function createRateLimiter(options: RateLimiterOptions): RequestHandler {
 }
 
 /**
- * Baseline HTTP security headers compatible with Vite dev mode and AI Studio preview iframe.
- * Intentionally omits X-Frame-Options: DENY / frame-ancestors 'none' so preview embedding works.
+ * Baseline HTTP security headers (CSP, nosniff, Referrer-Policy, Permissions-Policy).
+ * Application locale : X-Frame-Options DENY + frame-ancestors 'none' (aucun embarquement autorise).
  */
 export function securityHeadersMiddleware(): RequestHandler {
   const csp = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob:",
@@ -92,11 +92,13 @@ export function securityHeadersMiddleware(): RequestHandler {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
+    "frame-ancestors 'none'",
   ].join('; ');
 
   return (_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('Content-Security-Policy', csp);
     next();
@@ -132,7 +134,6 @@ function parseHostHeader(rawHost: string | undefined): { host: string; hostname:
 }
 
 export interface LocalOriginGuardOptions {
-  isAiStudioSandbox: boolean;
   jsonRpc?: boolean;
   /**
    * Optional dynamic predicate enabling Docker host bridge access (host.docker.internal)
@@ -151,7 +152,7 @@ export interface LocalOriginGuardOptions {
  * - Allows non-browser local/Docker CLI clients that omit Origin when Host is valid.
  */
 export function createLocalOriginGuard(options: LocalOriginGuardOptions): RequestHandler {
-  const { isAiStudioSandbox, jsonRpc = false, allowDockerHost } = options;
+  const { jsonRpc = false, allowDockerHost } = options;
 
   const reject = (req: Request, res: Response, message: string) => {
     if (jsonRpc) {
@@ -171,13 +172,7 @@ export function createLocalOriginGuard(options: LocalOriginGuardOptions): Reques
   };
 
   return (req: Request, res: Response, next: NextFunction) => {
-    const rawForwardedHost = isAiStudioSandbox
-      ? (Array.isArray(req.headers['x-forwarded-host'])
-          ? req.headers['x-forwarded-host'][0]
-          : req.headers['x-forwarded-host'])
-      : undefined;
-    const forwardedHost = rawForwardedHost?.split(',')[0]?.trim();
-    const rawHost = forwardedHost || req.headers.host;
+    const rawHost = req.headers.host;
     const parsedHost = parseHostHeader(rawHost);
 
     if (!parsedHost) {
@@ -187,7 +182,7 @@ export function createLocalOriginGuard(options: LocalOriginGuardOptions): Reques
 
     const dockerHost = isDockerBridgeHost(parsedHost.hostname);
 
-    if (!isAiStudioSandbox && !isLoopbackHost(parsedHost.hostname)) {
+    if (!isLoopbackHost(parsedHost.hostname)) {
       if (dockerHost) {
         if (!allowDockerHost?.()) {
           reject(
@@ -239,7 +234,6 @@ export function createLocalOriginGuard(options: LocalOriginGuardOptions): Reques
         ? parsedHost.host.slice(parsedHost.host.lastIndexOf(':') + 1)
         : '80';
       const bothLoopbackSamePort =
-        !isAiStudioSandbox &&
         isLoopbackHost(originUrl.hostname) &&
         isLoopbackHost(parsedHost.hostname) &&
         originPort === hostPort;

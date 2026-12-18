@@ -212,7 +212,7 @@ export function DocumentsView({
                   const selected = activeDoc?.id === doc.id;
                   return (
                     <li key={doc.id}>
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => {
                           setSelectedDocId(doc.id);
@@ -247,7 +247,7 @@ export function DocumentsView({
                             )}
                           </div>
                         </div>
-                      </button>
+                      </Button>
                     </li>
                   );
                 })}
@@ -392,23 +392,23 @@ function SimpleMarkdownPreview({ content }: { content: string }) {
         if (!trimmed) return <div key={i} className="h-1" />;
         if (trimmed.startsWith('### ')) {
           return (
-            <h4 key={i} className="pt-2 text-sm font-semibold text-[var(--mr-text-primary)]">
+            <Title as="h4" size="sm" key={i} className="pt-2 text-sm font-semibold text-[var(--mr-text-primary)]">
               {trimmed.slice(4)}
-            </h4>
+            </Title>
           );
         }
         if (trimmed.startsWith('## ')) {
           return (
-            <h3 key={i} className="pt-3 pb-1 text-base font-semibold text-[var(--mr-text-primary)] border-b border-[var(--mr-border-subtle)]">
+            <Title as="h3" size="sm" key={i} className="pt-3 pb-1 text-base font-semibold text-[var(--mr-text-primary)] border-b border-[var(--mr-border-subtle)]">
               {trimmed.slice(3)}
-            </h3>
+            </Title>
           );
         }
         if (trimmed.startsWith('# ')) {
           return (
-            <h2 key={i} className="text-xl font-semibold tracking-tight text-[var(--mr-text-primary)]">
+            <Title as="h2" size="sm" key={i} className="text-xl font-semibold tracking-tight text-[var(--mr-text-primary)]">
               {trimmed.slice(2)}
-            </h2>
+            </Title>
           );
         }
         if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {

@@ -128,7 +128,7 @@ export default function App() {
 
   const isOnline = useOnlineStatus();
   const { resolvedTheme, setTheme } = useTheme();
-  const theme: 'light' | 'dark' = resolvedTheme === 'dark' ? 'dark' : 'light';
+  const theme: 'light' | 'oled' = resolvedTheme === 'oled' ? 'oled' : 'light';
   const aiEnabled: boolean = db.workspace.settings_json?.ai_enabled !== false;
   const onboardingCompleted = db.workspace.settings_json?.onboarding_completed === true;
   const showOnboarding = !onboardingDismissed && (forceOnboarding || !onboardingCompleted);
@@ -142,7 +142,7 @@ export default function App() {
     setToast({ message, tone });
   }, []);
 
-  const { runtimeMode, persistToLocalDisk } = useLocalDiskSync({
+  const { persistToLocalDisk } = useLocalDiskSync({
     onHydrateDb: setDb,
     onNotify: notify,
   });
@@ -158,14 +158,12 @@ export default function App() {
     (next: MemoryDatabase) => {
       setDb(next);
       localRepository.save(next);
-      if (runtimeMode === 'local-app') {
-        persistToLocalDisk(next);
-      }
+      persistToLocalDisk(next);
       if (cloudSession) {
         markPendingSync(true);
       }
     },
-    [cloudSession, markPendingSync, runtimeMode, persistToLocalDisk],
+    [cloudSession, markPendingSync, persistToLocalDisk],
   );
 
   const openProposalsSection = useCallback(() => navigate('proposals'), []);
@@ -207,7 +205,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileMenuOpen]);
 
-  const handleToggleTheme = (nextTheme: 'light' | 'dark') => {
+  const handleToggleTheme = (nextTheme: 'light' | 'oled') => {
     setTheme(nextTheme);
     updateDb({
       ...db,
@@ -332,9 +330,6 @@ export default function App() {
   const handleToggleArchived = useCallback(() => setShowArchivedProjects((v) => !v), []);
   const handleOpenNewProject = useCallback(() => setShowNewProjectModal(true), []);
   const handleCloseNewProject = useCallback(() => setShowNewProjectModal(false), []);
-  const handleReturnToLanding = useCallback(() => {
-    window.location.assign(runtimeMode === 'local-app' ? '/?site=1' : '/');
-  }, [runtimeMode]);
 
   const handleCreateProject = useCallback(
     (input: { name: string; objective: string; phase: string }): boolean => {
@@ -401,7 +396,6 @@ export default function App() {
 
   const sidebarNode = (
     <AppSidebar
-      runtimeMode={runtimeMode}
       section={section}
       currentProjectId={currentProject?.id ?? null}
       activeProjects={activeProjects}
@@ -417,7 +411,6 @@ export default function App() {
       onToggleArchived={handleToggleArchived}
       onOpenNewProject={handleOpenNewProject}
       onCloseMobile={handleCloseMobile}
-      onReturnToLanding={handleReturnToLanding}
     />
   );
 
@@ -510,10 +503,10 @@ export default function App() {
               variant="icon"
               size="sm"
               lightTheme="light"
-              darkTheme="dark"
-              value={theme}
-              onValueChange={handleToggleTheme}
-              ariaLabel="Basculer le thème clair ou sombre"
+              darkTheme="oled"
+              value={theme === 'oled' ? 'dark' : 'light'}
+                  onValueChange={(mode) => handleToggleTheme(mode === 'light' ? 'light' : 'oled')}
+              ariaLabel="Basculer le thème clair ou noir"
             />
           </div>
         </header>

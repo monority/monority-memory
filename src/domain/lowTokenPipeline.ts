@@ -566,7 +566,7 @@ ${projectHint}
       mcpServers: {
         'monority-memory': {
           command: 'npx',
-          args: ['tsx', 'scripts/monority-mcp.ts'],
+          args: ['tsx', 'scripts/monomory-mcp.ts'],
           env: {
             MONORITY_DATA_FILE: '.monority/memory.sqlite',
           },

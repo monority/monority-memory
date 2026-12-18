@@ -262,7 +262,7 @@ export function SearchView({
                       .filter(Boolean);
                     return (
                       <li key={`${hit.entity_type}-${hit.entity_id}`}>
-                        <button
+                        <Button variant="ghost"
                           type="button"
                           onClick={() => handleOpenHit(hit)}
                           className="group flex w-full items-start justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[var(--mr-bg-sunken)]"
@@ -290,7 +290,7 @@ export function SearchView({
                             </Text>
                           </div>
                           <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-[var(--mr-text-tertiary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--mr-accent-text)]" />
-                        </button>
+                        </Button>
                       </li>
                     );
                   })}
@@ -371,7 +371,7 @@ export function SearchView({
                       .filter(Boolean);
                     return (
                       <li key={`${hit.entity_type}-${hit.entity_id}`}>
-                        <button
+                        <Button variant="ghost"
                           type="button"
                           onClick={() => handleOpenHit(hit)}
                           className="group flex w-full items-start justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[var(--mr-bg-sunken)]"
@@ -403,7 +403,7 @@ export function SearchView({
                             </Text>
                           </div>
                           <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-[var(--mr-text-tertiary)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--mr-accent-text)]" />
-                        </button>
+                        </Button>
                       </li>
                     );
                   })}

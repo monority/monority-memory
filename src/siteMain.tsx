@@ -1,9 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ThemeProvider } from '@monority/ui';
-import '@monority/ui/styles.css';
-import '@monority/ui/fonts/jakarta.css';
-import '@monority/ui/fonts/mono.css';
+import './site.css';
 import { LandingView, type SiteLocale } from './components/LandingView';
 import { createSeedDatabase } from './domain/seed';
 
@@ -45,9 +43,9 @@ function SiteVitrineApp() {
     }
   }, [locale]);
 
-  const handleOpenPreview = (target?: 'project' | 'pipeline') => {
-    const dest = target === 'pipeline' ? '/app?section=pipeline' : '/app';
-    window.location.assign(dest);
+  // Le site est statique et separe de l'application (qui tourne en local).
+  const handleOpenPreview = () => {
+    window.location.hash = '#install';
   };
 
   return (

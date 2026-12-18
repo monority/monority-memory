@@ -20,13 +20,13 @@
       (function () {
         try {
           var saved = localStorage.getItem('model-theme');
-          var theme = saved === 'light' || saved === 'dark'
+          var theme = saved === 'light' || saved === 'oled'
             ? saved
-            : (saved === 'sand'
+            : (saved === 'sand' || saved === 'high-contrast'
               ? 'light'
               : (saved
-                ? 'dark'
-                : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')));
+                ? 'oled'
+                : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oled' : 'light')));
           if (saved && saved !== theme) {
             localStorage.setItem('model-theme', theme);
           }
@@ -36,7 +36,7 @@
           document.documentElement.dataset.border = 'subtle';
           document.documentElement.dataset.radius = 'compact';
           document.documentElement.style.colorScheme = theme;
-          document.documentElement.classList.toggle('dark', theme === 'dark');
+          document.documentElement.classList.toggle('dark', theme === 'oled');
         } catch (_) {
           document.documentElement.dataset.theme = 'light';
           document.documentElement.dataset.font = 'jakarta';

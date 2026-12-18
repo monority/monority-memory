@@ -252,9 +252,9 @@ export function KnowledgeView({
                       <span>·</span>
                       <span>{formatShortDate(k.updated_at)}</span>
                     </div>
-                    <h3 className="mt-1.5 text-base font-semibold text-[var(--mr-text-primary)]">
+                    <Title as="h3" size="sm" className="mt-1.5 text-base font-semibold text-[var(--mr-text-primary)]">
                       {k.title}
-                    </h3>
+                    </Title>
                     <Text as="p" size="sm" tone="muted" className="mt-1.5 leading-relaxed">
                       {k.body}
                     </Text>
@@ -493,9 +493,9 @@ export function QuestionsView({
                       <span>·</span>
                       <span>{formatShortDate(q.updated_at)}</span>
                     </div>
-                    <h3 className="mt-1.5 text-base font-semibold text-[var(--mr-text-primary)]">
+                    <Title as="h3" size="sm" className="mt-1.5 text-base font-semibold text-[var(--mr-text-primary)]">
                       {q.question}
-                    </h3>
+                    </Title>
                     {q.context && (
                       <Text as="p" size="sm" tone="muted" className="mt-1">
                         {q.context}

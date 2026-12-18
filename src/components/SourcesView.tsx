@@ -166,7 +166,7 @@ export function SourcesView({
                 Importer un texte ou un fichier dans « {project.name} »
               </Title>
               <div className="flex items-center gap-2">
-                <input
+                <Input
                   ref={fileInputRef}
                   type="file"
                   accept=".md,.txt,.json,text/plain,text/markdown,application/json"
@@ -269,9 +269,9 @@ export function SourcesView({
                       <span>·</span>
                       <span>{formatDateTime(src.captured_at)}</span>
                     </div>
-                    <h3 className="mt-1 text-base font-semibold text-[var(--mr-text-primary)]">
+                    <Title as="h3" size="sm" className="mt-1 text-base font-semibold text-[var(--mr-text-primary)]">
                       {src.title}
-                    </h3>
+                    </Title>
                     <Text
                       as="p"
                       size="xs"

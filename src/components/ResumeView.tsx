@@ -624,13 +624,13 @@ export function ResumeView({
                         </>
                       )}
                     </div>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => onNavigateTab('decisions', d.id)}
                       className="mt-1 block text-left text-sm font-semibold text-[var(--mr-text-primary)] transition-colors hover:text-[var(--mr-accent-text)]"
                     >
                       {d.question}
-                    </button>
+                    </Button>
                     <Text as="p" size="sm" tone="muted" className="mt-1">
                       <Text.Strong>Choix :</Text.Strong> {d.choice}
                     </Text>
@@ -680,9 +680,9 @@ export function ResumeView({
                       <span>·</span>
                       <Text.Strong>{KNOWLEDGE_CATEGORY_LABELS[k.category]}</Text.Strong>
                     </div>
-                    <h3 className="mt-1 text-sm font-semibold text-[var(--mr-text-primary)]">
+                    <Title as="h3" size="sm" className="mt-1 text-sm font-semibold text-[var(--mr-text-primary)]">
                       {k.title}
-                    </h3>
+                    </Title>
                     <Text as="p" size="sm" tone="muted" className="mt-1 leading-relaxed">
                       {k.body}
                     </Text>
@@ -726,13 +726,13 @@ export function ResumeView({
                 {activeDocs.map(({ doc, version }) => (
                   <li key={doc.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
                     <div className="min-w-0">
-                      <button
+                      <Button variant="ghost"
                         type="button"
                         onClick={() => onNavigateTab('documents', doc.id)}
                         className="truncate text-left text-sm font-medium text-[var(--mr-text-primary)] transition-colors hover:text-[var(--mr-accent-text)]"
                       >
                         {doc.title}
-                      </button>
+                      </Button>
                       <div className="mt-0.5 text-xs text-[var(--mr-text-secondary)]">
                         <span className="font-mono tabular-nums">
                           Version {version?.version_number ?? 1}
@@ -843,13 +843,13 @@ export function ResumeView({
                       <span className="text-[var(--mr-text-tertiary)]">·</span>
                       <span className="text-[var(--mr-text-secondary)]">Décision</span>
                     </div>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => onNavigateTab('decisions', d.id)}
                       className="mt-1 block text-left text-sm font-medium text-[var(--mr-text-primary)] hover:text-[var(--mr-accent-text)]"
                     >
                       {d.question}
-                    </button>
+                    </Button>
                     <Text as="p" size="xs" tone="muted" className="mt-0.5">
                       Option envisagée : {d.choice}
                     </Text>
@@ -864,13 +864,13 @@ export function ResumeView({
                         {KNOWLEDGE_CATEGORY_LABELS[k.category]}
                       </span>
                     </div>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => onNavigateTab('knowledge')}
                       className="mt-1 block text-left text-sm font-medium text-[var(--mr-text-primary)] hover:text-[var(--mr-accent-text)]"
                     >
                       {k.title}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>

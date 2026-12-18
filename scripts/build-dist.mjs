@@ -49,7 +49,7 @@ await Promise.all([
   }),
   build({
     ...sharedOptions,
-    entryPoints: [path.join(rootDir, 'scripts', 'monority-mcp.ts')],
+    entryPoints: [path.join(rootDir, 'scripts', 'monomory-mcp.ts')],
     outfile: path.join(outDir, 'mcp.mjs'),
   }),
   build({

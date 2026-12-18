@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Button } from '@monority/ui/button';
 import { ButtonLink } from '@monority/ui/button-link';
 import { Card } from '@monority/ui/card';
@@ -151,8 +151,8 @@ const COPY = {
     footerEcosystemTitle: 'Écosystème Monority',
     footerPreviewLink: 'Preview interactive',
     themeLight: 'Clair',
-    themeDark: 'Sombre',
-    themeAria: 'Choisir le thème clair ou sombre',
+    themeDark: 'Noir',
+    themeAria: 'Choisir le thème clair ou noir',
     localeAria: 'Choisir la langue',
   },
   en: {
@@ -260,8 +260,8 @@ Status: Modular monolith architecture validated. Sync invariants proven across 2
     footerEcosystemTitle: 'Monority Ecosystem',
     footerPreviewLink: 'Interactive preview',
     themeLight: 'Light',
-    themeDark: 'Dark',
-    themeAria: 'Switch between light and dark theme',
+    themeDark: 'Black',
+    themeAria: 'Switch between light and black theme',
     localeAria: 'Choose language',
   },
 } as const;
@@ -278,10 +278,10 @@ function SitePreferences({
   const { resolvedTheme, setTheme } = useTheme();
   const t = COPY[locale];
 
-  // Ensure only strict light or dark theme is active
+  // Deux themes uniquement : light et black (oled)
   useEffect(() => {
-    if (resolvedTheme !== 'light' && resolvedTheme !== 'dark') {
-      setTheme(resolvedTheme === 'sand' ? 'light' : 'dark');
+    if (resolvedTheme !== 'light' && resolvedTheme !== 'oled') {
+      setTheme(resolvedTheme === 'sand' || resolvedTheme === 'high-contrast' ? 'light' : 'oled');
     }
   }, [resolvedTheme, setTheme]);
 
@@ -303,7 +303,7 @@ function SitePreferences({
         variant={compact ? 'icon' : 'segmented'}
         size="sm"
         lightTheme="light"
-        darkTheme="dark"
+        darkTheme="oled"
         lightLabel={t.themeLight}
         darkLabel={t.themeDark}
         ariaLabel={t.themeAria}
@@ -412,13 +412,12 @@ export function LandingView({
           { label: t.navTokensFull, href: '#tokens' },
           { label: t.navInstall, href: '#install' },
           { label: t.navMcp, href: '#mcp' },
-          { label: t.footerPreviewLink, href: '/app' },
+          { label: t.footerPreviewLink, href: '#install' },
         ],
       },
       {
         title: t.footerEcosystemTitle,
         links: [
-          { label: 'monority.dev', href: 'https://monority.dev' },
           { label: 'ui.monority.dev', href: 'https://ui.monority.dev' },
           { label: 'design.monority.dev', href: 'https://design.monority.dev' },
           { label: 'companion.monority.dev', href: 'https://companion.monority.dev' },

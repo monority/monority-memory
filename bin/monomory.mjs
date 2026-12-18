@@ -324,11 +324,8 @@ if (command === 'bridge') {
     spawnArgs = [compiledMcp];
   } else {
     runtimeBin = resolveTsxBin();
-    spawnArgs = [path.join(pkgRoot, 'scripts', 'monority-mcp.ts')];
+    spawnArgs = [path.join(pkgRoot, 'scripts', 'monomory-mcp.ts')];
   }
-} else if (command === 'site') {
-  console.error('La commande "site" a ete retiree : le site vitrine est deploye separement. Utilisez "monomory" pour l application locale.');
-  process.exit(1);
 } else if (command === 'app') {
   const defaultPort = 3300;
   const preferredPort = Number(portArg || env.MONOMORY_PORT || defaultPort);
@@ -378,7 +375,7 @@ if (command === 'bridge') {
     resolvedPort = validPreferred;
   }
 
-  const modeArgs = ['--mode', command, '--port', String(resolvedPort)];
+  const modeArgs = ['--port', String(resolvedPort)];
   if (host) modeArgs.push('--host', host);
 
   if (useCompiled) {

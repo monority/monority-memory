@@ -20,12 +20,12 @@ function ThemeBridge({ children }: { children: React.ReactNode }) {
   const { resolvedTheme, setTheme } = useTheme();
 
   useEffect(() => {
-    if (resolvedTheme !== 'light' && resolvedTheme !== 'dark') {
-      setTheme(resolvedTheme === 'sand' ? 'light' : 'dark');
+    if (resolvedTheme !== 'light' && resolvedTheme !== 'oled') {
+      setTheme(resolvedTheme === 'sand' || resolvedTheme === 'high-contrast' ? 'light' : 'oled');
       return;
     }
-    document.documentElement.classList.toggle('dark', resolvedTheme === 'dark');
-    document.documentElement.style.colorScheme = resolvedTheme;
+    document.documentElement.classList.toggle('dark', resolvedTheme === 'oled');
+    document.documentElement.style.colorScheme = resolvedTheme === 'oled' ? 'dark' : 'light';
   }, [resolvedTheme, setTheme]);
 
   return <>{children}</>;

@@ -136,7 +136,7 @@ export interface Workspace extends SyncMeta {
   id: string;
   name: string;
   settings_json: {
-    theme?: 'light' | 'dark';
+    theme?: 'light' | 'oled';
     language?: 'fr';
     ai_enabled?: boolean;
     onboarding_completed?: boolean;

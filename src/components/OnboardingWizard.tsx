@@ -201,7 +201,7 @@ export function OnboardingWizard({
           const isDone = step > item.num;
           return (
             <React.Fragment key={item.num}>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setStep(item.num)}
                 className={`inline-flex items-center gap-1.5 text-sm transition-colors ${
@@ -218,7 +218,7 @@ export function OnboardingWizard({
                   <span className="font-mono text-xs tabular-nums">0{item.num}.</span>
                 )}
                 <span>{item.title}</span>
-              </button>
+              </Button>
               {idx < STEPS.length - 1 && (
                 <span className="text-[var(--mr-text-tertiary)]" aria-hidden="true">
                   ·
@@ -309,7 +309,7 @@ export function OnboardingWizard({
             </Text>
           </div>
 
-          <input
+          <Input
             ref={fileInputRef}
             type="file"
             accept=".md,.markdown,.txt"

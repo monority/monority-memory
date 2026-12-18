@@ -21,20 +21,13 @@ import { isNeonConfigured } from '../neonDb';
 import { createLocalOriginGuard } from '../security';
 import { validateWorkspaceState } from '../validation';
 
-export interface LocalMcpRouterOptions {
-  isAiStudioSandbox: boolean;
-  runtimeMode: 'local-app' | 'site-preview';
-}
-
-export function createLocalMcpRouter(options: LocalMcpRouterOptions): Router {
-  const { isAiStudioSandbox, runtimeMode } = options;
+export function createLocalMcpRouter(): Router {
   const router = express.Router();
 
   const isMcpTokenConfigured = () => Boolean(getConfiguredMcpToken());
-  const canMutateLocalMachine = runtimeMode === 'local-app' && !isAiStudioSandbox;
-  const localOriginGuard = createLocalOriginGuard({ isAiStudioSandbox });
+  const canMutateLocalMachine = true;
+  const localOriginGuard = createLocalOriginGuard({});
   const mcpOriginGuard = createLocalOriginGuard({
-    isAiStudioSandbox,
     jsonRpc: true,
     allowDockerHost: isMcpTokenConfigured,
   });
@@ -45,8 +38,8 @@ export function createLocalMcpRouter(options: LocalMcpRouterOptions): Router {
     const storageInfo = getLocalStorageInfo();
     res.json({
       status: 'ok',
-      runtime_mode: runtimeMode,
-      localhost_only: !isAiStudioSandbox,
+      runtime_mode: 'local-app',
+      localhost_only: true,
       storage_engine: storageInfo.engine,
       storage_file: storageInfo.fileName,
       storage_dir: storageInfo.baseDir,
@@ -55,7 +48,7 @@ export function createLocalMcpRouter(options: LocalMcpRouterOptions): Router {
       mcp_ready: true,
       docker_mcp_ready: isMcpTokenConfigured(),
       sse_clients: localEventHub.getClientCount(),
-      local_store_mtime: runtimeMode === 'local-app' ? getLocalStoreMtimeMs() : 0,
+      local_store_mtime: getLocalStoreMtimeMs(),
     });
   });
 

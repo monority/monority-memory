@@ -4,6 +4,75 @@ All notable changes to **monomory** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.15] — 2026-12-18
+
+### Changed
+
+- **Nettoyage final** : suppression du code mort `site-preview` / `runtimeMode` (le serveur local est toujours en mode application), suppression des traces Google AI Studio (`isAiStudioSandbox`, `K_SERVICE`, `x-forwarded-host`, `User-Agent: aistudio-build`, `metadata.json`), script npm `site` retire, README reecrit.
+- `useLocalDiskSync` simplifie : hydratation directe depuis `/api/local/state`.
+## [0.2.14] — 2026-12-18
+
+### Changed
+
+- **Deux themes seulement : `light` (Clair) et `oled` (Noir pur)**. `themes.css` (7 themes, 30,6 Ko) remplace par `@monority/ui/themes/oled.css` (3,2 Ko) ; `light` reste le socle de tokens par defaut de `core.css`.
+- UI : libelle « Noir » (FR) / « Black » (EN) a la place de « Sombre »/« Dark » ; `ThemeToggle` et `SegmentedControl` des parametres utilisent `light` et `oled` ; migration automatique des anciennes valeurs (`dark`, `dim`, `night`, ... -> `oled`, `sand`/`high-contrast` -> `light`) au demarrage et dans le script inline de `index.html` / `app.html`.
+- `settings_json.theme` type `'light' | 'oled'`.
+- app CSS : 299 Ko / ~40 Ko gzip (au lieu de 331 / 45).
+## [0.2.13] — 2026-12-18
+
+### Changed
+
+- **CSS modulaire native `@monority/ui`** (remplace la purge 0.2.12) : `src/ui.css` importe `@monority/ui/core.css`, `@monority/ui/themes.css`, `@monority/ui/fonts/*.css`, `@monority/ui/utilities.css` et les 44 recettes `@monority/ui/recipes/*.css` reellement utilisees (dont `topbar/topbar-*.css`). `appMain` et le site (`src/site.css`) partagent ce socle.
+  - app : 331 Ko brut / 45 Ko gzip (monolithe : 687 / 81)
+  - site : 331 Ko / 45 Ko gzip (monolithe : 590 / 72)
+  - `scripts/purge-ui-css.mjs` supprime ; scripts `build` / `build:site` revenus a `vite build`
+  - styles calcules identiques (seul le token `--mr-bg-surface` de la sidebar differe legerement, valeur mise a jour dans `lib-monority-react` main vs 1.2.0)
+  - dependance `@monority/ui` ciblee sur `^1.3.0` (necessite la prochaine release npm qui expose `recipes/*.css` et `themes/*.css`)
+## [0.2.12] — 2026-12-18
+
+### Performance
+
+- **CSS utile uniquement** : nouveau script `scripts/purge-ui-css.mjs` integre a `npm run build` et `npm run build:site`. Il supprime du CSS final les regles `@monority/ui` (`.mr-*`) qu'aucun composant importe n'utilise, en conservant base/reset/tokens/keyframes/`@font-face` et les prefixes dynamiques (`mr-btn--` etc.).
+  - app : 687 Ko -> 244 Ko brut (81 Ko -> 34 Ko gzip), 2610 regles inutilisees supprimees
+  - site : 590 Ko -> 203 Ko brut (72 Ko -> 29 Ko gzip), 2174 regles supprimees
+  - styles calcules identiques avant/apres (accueil + dialog), navigation verifiee, 0 erreur console
+## [0.2.11] — 2026-12-18
+
+### Fixed
+
+- **Domaine du site corrigé : `mory.monority.dev`** (le site monomory y est deploye). `homepage` du paquet, lien README, notes de release, balises `canonical` / `og:url` pointent vers `https://mory.monority.dev/`. Les references `ui.monority.dev` restantes designent uniquement la bibliotheque `@monority/ui`.
+## [0.2.10] — 2026-12-18
+
+### Changed
+
+- **UI 100 % `@monority/ui` pour l'application** : plus aucun élément HTML brut interactif ou typographique dans `src/` — les `<button>`, `<input>` (dont les champs fichier cachés) et les titres `<h2>/<h3>/<h4>` sont remplacés par `Button`, `Input` et `Title` de `@monority/ui` (imports par sous-chemin `@monority/ui/*`).
+- **`MonomoryMark`** devient un wrapper de `LogoMark` (`@monority/ui/logo-mark`) au lieu d'un SVG maison.
+- Footer du site : liens écosystème restaurés.
+## [0.2.9] — 2026-12-18
+
+### Changed
+
+- **Domaine officiel du site : `mory.monority.dev`** — `homepage` du paquet, README, notes de release, footer du site et balises `canonical` / `og:url` pointent désormais vers `https://mory.monority.dev`. L'ancien domaine `momory.monority.dev` (DNS inexistant) est supprimé.
+- **Site vitrine séparé sans lien mort** : le bouton « aperçu » du site ne redirige plus vers `/app` (absent du build statique) mais vers la section `#install`.
+## [0.2.8] — 2026-12-18
+
+### Security
+
+- **CSP durcie** : suppression de `'unsafe-eval'` dans `script-src`, ajout de `frame-ancestors 'none'` et `X-Frame-Options: DENY` (plus aucun embarquement dans une iframe).
+- **Installateur Windows** : le zip Node.js portable est désormais vérifié par **SHA-256** contre `SHASUMS256.txt` avant extraction (toute altération du téléchargement interrompt l'installation).
+
+### Removed
+
+- Lien mort « Retour au site » (`/?site=1`) et branche `site-preview` de la sidebar (le site est déployé séparément).
+- Imports `React` inutilisés (5 fichiers), documentation d'architecture mise à jour (`monomory-mcp`).
+- Archives `*.tgz` ignorées par git.
+## [0.2.7] — 2026-12-18
+
+### Changed
+
+- **App and site build pipelines fully split**: the app build (`npm run build` → `dist/`) only contains `app.html` + PWA assets, while the marketing site has its own config (`site.vite.config.ts`, `npm run build:site` → `dist-site/`, no PWA). `vercel.json` now builds and serves only the site, and the npm/Docker artifacts contain no site files.
+- Removed the temporary `build:app` script and the `MONOMORY_APP_ONLY` flag; the root build is app-only by construction.
+
 ## [0.2.6] — 2026-12-18
 
 ### Fixed

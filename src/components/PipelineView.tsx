@@ -622,7 +622,7 @@ export function PipelineView({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <input
+            <Input
               ref={mdFilesInputRef}
               type="file"
               multiple
@@ -640,11 +640,11 @@ export function PipelineView({
               Choisir des fichiers .md
             </Button>
 
-            <input
+            <Input
               ref={mdDirInputRef}
               type="file"
               multiple
-              {...({ webkitdirectory: '' } as React.InputHTMLAttributes<HTMLInputElement>)}
+              {...({ webkitdirectory: '' } as Record<string, unknown>)}
               onChange={(e) => void handleFilesSelected(e)}
               className="hidden"
             />
