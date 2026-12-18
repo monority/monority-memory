@@ -1,4 +1,36 @@
 @layer theme, base, mr, components, utilities;
 
 @import "tailwindcss";
-@import "./ui.css";
+
+/* @monority/ui — imports modulaires strictement dédiés au site vitrine */
+@import "@monority/ui/core.css";
+@import "@monority/ui/themes/oled.css";
+@import "@monority/ui/fonts/jakarta.css";
+@import "@monority/ui/fonts/mono.css";
+@import "@monority/ui/utilities.css";
+
+@import "@monority/ui/recipes/button.css";
+@import "@monority/ui/recipes/card.css";
+@import "@monority/ui/recipes/code.css";
+@import "@monority/ui/recipes/container.css";
+@import "@monority/ui/recipes/data-list.css";
+@import "@monority/ui/recipes/divider.css";
+@import "@monority/ui/recipes/grid.css";
+@import "@monority/ui/recipes/locale-switch.css";
+@import "@monority/ui/recipes/metric-grid.css";
+@import "@monority/ui/recipes/pre-code.css";
+@import "@monority/ui/recipes/section.css";
+@import "@monority/ui/recipes/sheet.css";
+@import "@monority/ui/recipes/site-footer.css";
+@import "@monority/ui/recipes/skip-link.css";
+@import "@monority/ui/recipes/stack.css";
+@import "@monority/ui/recipes/stat-card.css";
+@import "@monority/ui/recipes/table.css";
+@import "@monority/ui/recipes/tabs.css";
+@import "@monority/ui/recipes/terminal.css";
+@import "@monority/ui/recipes/text.css";
+@import "@monority/ui/recipes/theme-toggle.css";
+@import "@monority/ui/recipes/title.css";
+@import "@monority/ui/recipes/topbar/topbar-base.css";
+@import "@monority/ui/recipes/topbar/topbar-contained.css";
+@import "@monority/ui/recipes/topbar/topbar-mobile.css";

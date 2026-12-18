@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
-import { ThemeProvider } from '@monority/ui';
+import { ThemeProvider } from '@monority/ui/theme-provider';
 import { useTheme } from '@monority/ui/hooks';
 import App from './App.tsx';
 import './index.css';

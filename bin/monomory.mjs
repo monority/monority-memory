@@ -296,7 +296,10 @@ const env = {
 if (dataPath) {
   env.MONORITY_DATA_FILE = path.resolve(process.cwd(), dataPath);
 } else if (!env.MONORITY_DATA_FILE && !env.MONOMORY_DATA_FILE) {
-  env.MONORITY_DATA_FILE = resolveDefaultDataFile();
+  const rawDir = (env.MONORITY_DATA_DIR || env.MONOMORY_DATA_DIR || '').trim();
+  env.MONORITY_DATA_FILE = rawDir
+    ? path.join(path.resolve(process.cwd(), rawDir), 'memory.sqlite')
+    : resolveDefaultDataFile();
 }
 
 if (host) {

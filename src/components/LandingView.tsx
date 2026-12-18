@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from 'react';
-import { Button } from '@monority/ui/button';
 import { ButtonLink } from '@monority/ui/button-link';
 import { Card } from '@monority/ui/card';
 import { Code } from '@monority/ui/code';
@@ -68,10 +67,8 @@ const COPY = {
     navTokensFull: 'Budget tokens',
     navInstall: 'Installer',
     navMcp: 'MCP',
-    openPreview: 'Ouvrir la preview',
-    openPreviewShort: 'Preview',
-    openInteractivePreview: 'Ouvrir la preview interactive',
     installCta: 'Installer en local',
+    npmCta: 'Voir sur npm',
     menuOpen: 'Ouvrir le menu',
     menuClose: 'Fermer le menu',
     mobileDesc: 'Mémoire projet locale pour vos IA',
@@ -149,7 +146,6 @@ const COPY = {
     footerBackTop: 'Haut de page',
     footerProductTitle: 'Produit',
     footerEcosystemTitle: 'Écosystème Monority',
-    footerPreviewLink: 'Preview interactive',
     themeLight: 'Clair',
     themeDark: 'Noir',
     themeAria: 'Choisir le thème clair ou noir',
@@ -163,10 +159,8 @@ const COPY = {
     navTokensFull: 'Token budget',
     navInstall: 'Install',
     navMcp: 'MCP',
-    openPreview: 'Open preview',
-    openPreviewShort: 'Preview',
-    openInteractivePreview: 'Open interactive preview',
     installCta: 'Install locally',
+    npmCta: 'View on npm',
     menuOpen: 'Open menu',
     menuClose: 'Close menu',
     mobileDesc: 'Local project memory for your AI tools',
@@ -258,7 +252,6 @@ Status: Modular monolith architecture validated. Sync invariants proven across 2
     footerBackTop: 'Back to top',
     footerProductTitle: 'Product',
     footerEcosystemTitle: 'Monority Ecosystem',
-    footerPreviewLink: 'Interactive preview',
     themeLight: 'Light',
     themeDark: 'Black',
     themeAria: 'Switch between light and black theme',
@@ -316,12 +309,10 @@ export function LandingView({
   db,
   locale,
   onChangeLocale,
-  onOpenPreview,
 }: {
   db: MemoryDatabase;
   locale: SiteLocale;
   onChangeLocale: (next: SiteLocale) => void;
-  onOpenPreview: (targetSection?: 'project' | 'pipeline') => void;
 }) {
   const t = COPY[locale];
 
@@ -412,7 +403,6 @@ export function LandingView({
           { label: t.navTokensFull, href: '#tokens' },
           { label: t.navInstall, href: '#install' },
           { label: t.navMcp, href: '#mcp' },
-          { label: t.footerPreviewLink, href: '#install' },
         ],
       },
       {
@@ -432,7 +422,6 @@ export function LandingView({
       t.navTokensFull,
       t.navInstall,
       t.navMcp,
-      t.footerPreviewLink,
     ],
   );
 
@@ -458,14 +447,14 @@ export function LandingView({
           <Topbar.Meta>
             <SitePreferences locale={locale} onChangeLocale={onChangeLocale} compact />
           </Topbar.Meta>
-          <Button
+          <ButtonLink
+            href="#install"
             variant="primary"
             size="sm"
             iconTrailing={<IconChevronRight size={14} />}
-            onClick={() => onOpenPreview('project')}
           >
-            {t.openPreviewShort}
-          </Button>
+            {t.navInstall}
+          </ButtonLink>
           <Topbar.MenuToggle openLabel={t.menuOpen} closeLabel={t.menuClose} />
         </Topbar.Actions>
 
@@ -477,15 +466,15 @@ export function LandingView({
           footer={
             <Stack gap="sm" fullWidth>
               <SitePreferences locale={locale} onChangeLocale={onChangeLocale} />
-              <Button
+              <ButtonLink
+                href="#install"
                 variant="primary"
                 size="sm"
                 fullWidth
                 iconTrailing={<IconChevronRight size={14} />}
-                onClick={() => onOpenPreview('project')}
               >
-                {t.openInteractivePreview}
-              </Button>
+                {t.installCta}
+              </ButtonLink>
             </Stack>
           }
         >
@@ -514,16 +503,22 @@ export function LandingView({
                 </Text>
 
                 <Stack direction="horizontal" gap="sm" wrap>
-                  <Button
+                  <ButtonLink
+                    href="#install"
                     variant="primary"
                     size="lg"
                     iconTrailing={<IconChevronRight size={16} />}
-                    onClick={() => onOpenPreview('project')}
                   >
-                    {t.openPreview}
-                  </Button>
-                  <ButtonLink href="#install" variant="outline" size="lg">
                     {t.installCta}
+                  </ButtonLink>
+                  <ButtonLink
+                    href={NPM_PACKAGE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="outline"
+                    size="lg"
+                  >
+                    {t.npmCta}
                   </ButtonLink>
                 </Stack>
               </Stack>
@@ -769,14 +764,14 @@ export function LandingView({
                     </Stack>
                   </Card.Content>
                   <Card.Footer bordered>
-                    <Button
+                    <ButtonLink
+                      href="#install"
                       variant="primary"
                       fullWidth
                       iconTrailing={<IconChevronRight size={15} />}
-                      onClick={() => onOpenPreview('project')}
                     >
-                      {t.openInteractivePreview}
-                    </Button>
+                      {t.installCta}
+                    </ButtonLink>
                   </Card.Footer>
                 </Card>
               </Grid>

@@ -40,6 +40,14 @@ export default defineConfig({
       input: {
         site: path.resolve(import.meta.dirname, 'index.html'),
       },
+      output: {
+        manualChunks(id: string) {
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
+            return 'vendor-react';
+          }
+          return undefined;
+        },
+      },
     },
   },
 });

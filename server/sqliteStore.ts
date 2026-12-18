@@ -95,9 +95,15 @@ function loadNodeSqlite(): NodeSqliteModule | null {
 }
 
 function getConfiguredDataFileFromEnv(): string | null {
-  const raw = (process.env.MONORITY_DATA_FILE || process.env.MONOMORY_DATA_FILE || '').trim();
-  if (!raw || raw.includes('\0')) return null;
-  return path.resolve(process.cwd(), raw);
+  const rawFile = (process.env.MONORITY_DATA_FILE || process.env.MONOMORY_DATA_FILE || '').trim();
+  if (rawFile && !rawFile.includes('\0')) {
+    return path.resolve(process.cwd(), rawFile);
+  }
+  const rawDir = (process.env.MONORITY_DATA_DIR || process.env.MONOMORY_DATA_DIR || '').trim();
+  if (rawDir && !rawDir.includes('\0')) {
+    return path.join(path.resolve(process.cwd(), rawDir), 'memory.sqlite');
+  }
+  return null;
 }
 
 export function getLocalDataBaseDir(): string {

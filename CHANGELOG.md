@@ -4,6 +4,14 @@ All notable changes to **monomory** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.16] — 2026-12-18
+
+### Changed
+
+- **Vitrine `mory.monority.dev` sans Preview** : suppression de tous les boutons et liens « Preview » sur le site statique (remplacés par `#install` et `Voir sur npm`).
+- **Bundles allégés** : CSS dédiée à la vitrine (`src/site.css` : 307 Ko → 201 Ko / 30,9 Ko gzip), split `vendor-react` sur `build:site` (0 warning Vite) et import modulaire `@monority/ui/theme-provider`.
+- **Docker, stockage & autostart** : fallback `npm install` dans `Dockerfile` si `package-lock.json` absent, support complet de `MONORITY_DATA_DIR` / `MONOMORY_DATA_DIR` dans la CLI et SQLite, chemin réel affiché au démarrage, et protection de `autostart.ts` contre les chemins éphémères `_npx`.
+
 ## [0.2.15] — 2026-12-18
 
 ### Changed

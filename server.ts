@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express, { type Request } from 'express';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCloudSyncRouter } from './server/authSyncRoutes';
@@ -103,7 +104,12 @@ async function startServer() {
 
   app.listen(PORT, BIND_HOST, () => {
     const storageInfo = getLocalStorageInfo();
-    const label = `app locale (.monority/${storageInfo.fileName} · ${storageInfo.engine})`;
+    const fullStorePath = path.join(storageInfo.baseDir, storageInfo.fileName);
+    const home = os.homedir();
+    const displayStorePath = fullStorePath.startsWith(home)
+      ? `~${fullStorePath.slice(home.length)}`
+      : fullStorePath;
+    const label = `app locale (${displayStorePath} · ${storageInfo.engine})`;
     const displayHost = BIND_HOST === '0.0.0.0' ? 'localhost' : BIND_HOST;
     console.log(`monomory [${label}] → http://${displayHost}:${PORT} (bind: ${BIND_HOST})`);
     // Zero-action AI auto-setup: wire every detected AI client on first launch.

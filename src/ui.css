@@ -5,19 +5,14 @@
 @import "@monority/ui/fonts/mono.css";
 @import "@monority/ui/utilities.css";
 
-@import "@monority/ui/recipes/api-key-input.css";
-@import "@monority/ui/recipes/border-beam.css";
 @import "@monority/ui/recipes/button.css";
 @import "@monority/ui/recipes/button-group.css";
 @import "@monority/ui/recipes/callout.css";
 @import "@monority/ui/recipes/card.css";
 @import "@monority/ui/recipes/checkbox.css";
 @import "@monority/ui/recipes/code.css";
-@import "@monority/ui/recipes/command-palette.css";
 @import "@monority/ui/recipes/container.css";
-@import "@monority/ui/recipes/currency-input.css";
 @import "@monority/ui/recipes/data-list.css";
-@import "@monority/ui/recipes/date-range-picker.css";
 @import "@monority/ui/recipes/divider.css";
 @import "@monority/ui/recipes/empty-state.css";
 @import "@monority/ui/recipes/field.css";

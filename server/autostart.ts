@@ -29,7 +29,9 @@ export function resolveAutostartCommand(): { file: string; args: string[] } {
     cliCandidates.push(path.join(dir, 'monomory.mjs'));
     cliCandidates.push(path.resolve(dir, '..', 'monomory.mjs'));
   }
-  const cliPath = cliCandidates.find((p) => fs.existsSync(p)) || '';
+  const isEphemeralNpxPath = (candidate: string) =>
+    /[\\/]_npx[\\/]/i.test(candidate) || /[\\/]npm-cache[\\/]/i.test(candidate);
+  const cliPath = cliCandidates.find((p) => fs.existsSync(p) && !isEphemeralNpxPath(p)) || '';
 
   if (platform === 'win32') {
     const appData = process.env.APPDATA || path.join(homeDir(), 'AppData', 'Roaming');

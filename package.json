@@ -1,6 +1,6 @@
 {
   "name": "monomory",
-  "version": "0.2.15",
+  "version": "0.2.16",
   "description": "Local-first, offline, traceable project memory for your AI tools — zero-token Markdown scanning, compact MCP brief, and human-in-the-loop decisions.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",

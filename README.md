@@ -1,6 +1,6 @@
 # monomory
 
-![Release](https://img.shields.io/badge/release-v0.2.15-09090b?style=flat-square)
+![Release](https://img.shields.io/badge/release-v0.2.16-09090b?style=flat-square)
 ![Node](https://img.shields.io/badge/node-22.13%2B-09090b?style=flat-square)
 ![npm](https://img.shields.io/badge/npm-monomory-09090b?style=flat-square)
 ![Docker](https://img.shields.io/badge/docker-ready-09090b?style=flat-square)
@@ -82,7 +82,7 @@ npm run build:site # Marketing site only -> dist-site/ (no PWA)
 npm run build:dist # App + compiled CLI bundles -> dist/cli/*.mjs
 ```
 
-`@monority/ui` (>= 1.3.0) provides the component library and modular CSS (`core.css`, `themes/*.css`, `recipes/*.css`).
+`@monority/ui` (>= 1.2.1) provides the component library and modular CSS (`core.css`, `themes/*.css`, `recipes/*.css`).
 
 **Project layout**
 

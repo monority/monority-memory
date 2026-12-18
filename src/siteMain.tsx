@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ThemeProvider } from '@monority/ui';
+import { ThemeProvider } from '@monority/ui/theme-provider';
 import './site.css';
 import { LandingView, type SiteLocale } from './components/LandingView';
 import { createSeedDatabase } from './domain/seed';
@@ -43,11 +43,6 @@ function SiteVitrineApp() {
     }
   }, [locale]);
 
-  // Le site est statique et separe de l'application (qui tourne en local).
-  const handleOpenPreview = () => {
-    window.location.hash = '#install';
-  };
-
   return (
     <ThemeProvider
       defaultFont="jakarta"
@@ -60,7 +55,6 @@ function SiteVitrineApp() {
         db={previewDb}
         locale={locale}
         onChangeLocale={setLocale}
-        onOpenPreview={handleOpenPreview}
       />
     </ThemeProvider>
   );
