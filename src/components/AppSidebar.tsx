@@ -89,7 +89,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = React.memo(
               type="button"
               fullWidth
               size="sm"
-              variant={section === 'inbox' ? 'subtle' : 'ghost'}
+              variant={section === 'inbox' ? 'secondary' : 'ghost'}
               tone={section === 'inbox' ? 'accent' : 'neutral'}
               onClick={() => {
                 onSelectSection('inbox');
@@ -111,7 +111,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = React.memo(
                 type="button"
                 fullWidth
                 size="sm"
-                variant={section === 'proposals' ? 'subtle' : 'ghost'}
+                variant={section === 'proposals' ? 'secondary' : 'ghost'}
                 tone={section === 'proposals' ? 'accent' : 'neutral'}
                 onClick={() => {
                   onSelectSection('proposals');
@@ -133,7 +133,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = React.memo(
               type="button"
               fullWidth
               size="sm"
-              variant={section === 'search' ? 'subtle' : 'ghost'}
+              variant={section === 'search' ? 'secondary' : 'ghost'}
               tone={section === 'search' ? 'accent' : 'neutral'}
               onClick={() => {
                 onSelectSection('search');
@@ -150,7 +150,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = React.memo(
               type="button"
               fullWidth
               size="sm"
-              variant={section === 'pipeline' ? 'subtle' : 'ghost'}
+              variant={section === 'pipeline' ? 'secondary' : 'ghost'}
               tone={section === 'pipeline' ? 'accent' : 'neutral'}
               onClick={() => {
                 onSelectSection('pipeline');
@@ -166,7 +166,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = React.memo(
               type="button"
               fullWidth
               size="sm"
-              variant={section === 'settings' ? 'subtle' : 'ghost'}
+              variant={section === 'settings' ? 'secondary' : 'ghost'}
               tone={section === 'settings' ? 'accent' : 'neutral'}
               onClick={() => {
                 onSelectSection('settings');
@@ -222,7 +222,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = React.memo(
                       type="button"
                       fullWidth
                       size="sm"
-                      variant={selected ? 'subtle' : 'ghost'}
+                      variant={selected ? 'secondary' : 'ghost'}
                       tone={selected ? 'accent' : 'neutral'}
                       onClick={() => onOpenProject(proj.id)}
                       iconLeading={<Folder className="h-4 w-4 shrink-0" />}
@@ -259,7 +259,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = React.memo(
                           type="button"
                           fullWidth
                           size="sm"
-                          variant={selected ? 'muted' : 'ghost'}
+                          variant={selected ? 'ghost' : 'ghost'}
                           onClick={() => onOpenProject(proj.id)}
                           iconLeading={<Archive className="h-3.5 w-3.5 shrink-0" />}
                           className="justify-start"

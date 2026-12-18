@@ -29,7 +29,7 @@ export const MobileBottomNav = React.memo(function MobileBottomNav({
       <div className={`grid h-14 items-center ${showProposalsNav ? 'grid-cols-5' : 'grid-cols-4'}`}>
         <Button
           type="button"
-          variant={section === 'project' ? 'subtle' : 'ghost'}
+          variant={section === 'project' ? 'secondary' : 'ghost'}
           tone={section === 'project' ? 'accent' : 'neutral'}
           size="sm"
           onClick={() => {
@@ -47,7 +47,7 @@ export const MobileBottomNav = React.memo(function MobileBottomNav({
 
         <Button
           type="button"
-          variant={section === 'inbox' ? 'subtle' : 'ghost'}
+          variant={section === 'inbox' ? 'secondary' : 'ghost'}
           tone={section === 'inbox' ? 'accent' : 'neutral'}
           size="sm"
           onClick={() => onSelectSection('inbox')}
@@ -72,7 +72,7 @@ export const MobileBottomNav = React.memo(function MobileBottomNav({
         {showProposalsNav && (
           <Button
             type="button"
-            variant={section === 'proposals' ? 'subtle' : 'ghost'}
+            variant={section === 'proposals' ? 'secondary' : 'ghost'}
             tone={section === 'proposals' ? 'accent' : 'neutral'}
             size="sm"
             onClick={() => onSelectSection('proposals')}
@@ -97,7 +97,7 @@ export const MobileBottomNav = React.memo(function MobileBottomNav({
 
         <Button
           type="button"
-          variant={section === 'search' ? 'subtle' : 'ghost'}
+          variant={section === 'search' ? 'secondary' : 'ghost'}
           tone={section === 'search' ? 'accent' : 'neutral'}
           size="sm"
           onClick={() => onSelectSection('search')}
@@ -109,7 +109,7 @@ export const MobileBottomNav = React.memo(function MobileBottomNav({
 
         <Button
           type="button"
-          variant={section === 'settings' ? 'subtle' : 'ghost'}
+          variant={section === 'settings' ? 'secondary' : 'ghost'}
           tone={section === 'settings' ? 'accent' : 'neutral'}
           size="sm"
           onClick={() => onSelectSection('settings')}

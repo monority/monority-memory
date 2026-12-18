@@ -324,7 +324,7 @@ export function SettingsView({
             <Text size="xs" tone="muted" className="font-medium">
               Export Markdown par projet
             </Text>
-            <Card padding="none" variant="sunken" className="mt-2.5">
+            <Card padding="none" variant="ghost" className="mt-2.5">
               <ul className="divide-y divide-[var(--mr-border-subtle)]">
                 {db.projects
                   .filter((p) => !p.deleted_at)

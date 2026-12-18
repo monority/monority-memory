@@ -301,7 +301,7 @@ export function ResumeView({
                     <Button
                       type="button"
                       size="sm"
-                      variant="subtle"
+                      variant="ghost"
                       tone="accent"
                       disabled={loadingSynthesis}
                       onClick={() => void handleGenerateSynthesis()}
@@ -988,7 +988,7 @@ export function ResumeView({
               <ul className="mt-2 space-y-2">
                 {activeSnapshot.content_json.validated_decisions.map((d) => (
                   <li key={d.id}>
-                    <Card padding="sm" variant="sunken">
+                    <Card padding="sm" variant="ghost">
                       <div className="font-medium text-[var(--mr-text-primary)]">{d.question}</div>
                       <Text as="div" size="xs" tone="muted" className="mt-0.5">
                         {d.choice}

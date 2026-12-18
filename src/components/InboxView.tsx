@@ -356,7 +356,7 @@ export function InboxView({
                       <Button
                         type="button"
                         size="sm"
-                        variant="subtle"
+                        variant="ghost"
                         onClick={() => openExtract(src)}
                       >
                         Extraire manuellement

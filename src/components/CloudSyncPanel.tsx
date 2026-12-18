@@ -311,7 +311,7 @@ export function CloudSyncPanel({
           <span>Vérification de la configuration Cloud…</span>
         </div>
       ) : !configured ? (
-        <Card padding="sm" variant="sunken" className="border-dashed text-xs leading-relaxed">
+        <Card padding="sm" variant="ghost" className="border-dashed text-xs leading-relaxed">
           <Text as="div" size="xs" className="font-semibold">
             Base PostgreSQL Neon prête à être branchée
           </Text>

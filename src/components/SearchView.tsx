@@ -235,7 +235,7 @@ export function SearchView({
                   <Button
                     type="button"
                     size="sm"
-                    variant="subtle"
+                    variant="ghost"
                     tone="accent"
                     onClick={() => {
                       setMode('semantic');

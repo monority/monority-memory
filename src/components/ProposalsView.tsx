@@ -292,7 +292,7 @@ export function ProposalsView({
 
                 {/* Proposal Content OR Inline Edit Form */}
                 {isEditing ? (
-                  <Card padding="sm" variant="sunken" className="mt-4 space-y-3">
+                  <Card padding="sm" variant="ghost" className="mt-4 space-y-3">
                     {content.kind === 'decision' && (
                       <>
                         <Input

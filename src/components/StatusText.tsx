@@ -317,7 +317,7 @@ export function SourceViewerDrawer({
         ) : (
           <>
             {target.quote && (
-              <Card padding="md" variant="sunken">
+              <Card padding="md" variant="ghost">
                 <Stack gap="xs">
                   <Stack direction="horizontal" align="center" justify="between" gap="sm">
                     <Text size="xs" tone="strong">

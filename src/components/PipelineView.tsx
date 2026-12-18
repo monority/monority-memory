@@ -719,7 +719,7 @@ export function PipelineView({
                 </div>
               </div>
 
-              <Card padding="none" variant="sunken">
+              <Card padding="none" variant="ghost">
                 <ul className="divide-y divide-[var(--mr-border-subtle)]">
                   {parsedMd.decisions.map((d) => {
                     const alreadyExists = selectedProject
@@ -831,7 +831,7 @@ export function PipelineView({
           </div>
 
           {mcpTool === 'record_decision' && (
-            <Card padding="sm" variant="sunken" className="grid gap-3 sm:grid-cols-2">
+            <Card padding="sm" variant="ghost" className="grid gap-3 sm:grid-cols-2">
               <Input
                 label="Question tranchée"
                 size="sm"
