@@ -1,0 +1,163 @@
+name: Release Monority Memory (npm + Docker multi-arch)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version à publier (sans le "v", ex: 0.2.3)'
+        required: true
+        default: '0.2.3'
+      publish_npm:
+        description: 'Publier aussi sur npmjs.com (nécessite NPM_TOKEN)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  npm-package:
+    name: Build dist & tarball npm (monomory)
+    runs-on: ubuntu-latest
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Résoudre la version
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VER="${{ inputs.version }}"
+          else
+            VER="${GITHUB_REF_NAME#v}"
+          fi
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$VER" != "$PKG_VERSION" ]; then
+            echo "::error::Version cible ($VER) differente de package.json ($PKG_VERSION). Mets a jour package.json ou la version saisie."
+            exit 1
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Installer les dépendances
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Vérification TypeScript & build complet (frontend + CLI)
+        run: |
+          npm run lint
+          npm run build:dist
+
+      - name: Smoke-test CLI (sans autostart ni auto-setup)
+        env:
+          MONOMORY_NO_AUTOSTART: '1'
+          MONOMORY_NO_AUTO_SETUP: '1'
+        run: node dist/cli/monomory.mjs --help
+
+      - name: Créer le tarball npm & SHA-256
+        run: |
+          mkdir -p release-assets
+          npm pack --pack-destination release-assets
+          (cd release-assets && sha256sum *.tgz > SHA256SUMS-monomory.txt)
+
+      - name: Publier la Release GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Monority Memory (monomory) ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            release-assets/*.tgz
+            release-assets/SHA256SUMS-monomory.txt
+
+      - name: Publier sur npm (optionnel si NPM_TOKEN configuré)
+        if: env.NODE_AUTH_TOKEN != '' && (github.event_name == 'push' || inputs.publish_npm)
+        run: npm publish --access public
+
+  docker-multiarch:
+    name: Image Docker multi-arch (amd64 + arm64)
+    needs: npm-package
+    runs-on: ubuntu-latest
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Connexion à GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Connexion à Docker Hub (optionnel)
+        if: env.DOCKERHUB_USERNAME != '' && env.DOCKERHUB_TOKEN != ''
+        uses: docker/login-action@v3
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+
+      - name: Preparer les tags Docker
+        id: tags
+        run: |
+          VERSION="${{ needs.npm-package.outputs.version }}"
+          {
+            echo "tags<<EOF"
+            echo "ghcr.io/monority/monomory:${VERSION}"
+            echo "ghcr.io/monority/monomory:latest"
+            if [ -n "$DOCKERHUB_USERNAME" ]; then
+              echo "${DOCKERHUB_USERNAME}/monomory:${VERSION}"
+              echo "${DOCKERHUB_USERNAME}/monomory:latest"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build & push linux/amd64 + linux/arm64
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+
+  notify-hub:
+    name: Synchroniser le Hub central
+    needs: [npm-package, docker-multiarch]
+    if: always() && needs.npm-package.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Declencher la synchronisation du Hub (optionnel)
+        env:
+          HUB_TOKEN: ${{ secrets.HUB_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$HUB_TOKEN" ]; then
+            echo "HUB_DISPATCH_TOKEN absent : le Hub se synchronisera au prochain passage planifie."
+            exit 0
+          fi
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${HUB_TOKEN}" \
+            https://api.github.com/repos/monority/monority-hub/dispatches \
+            -d '{"event_type":"app-released","client_payload":{"app":"monority-memory","tag":"${{ needs.npm-package.outputs.tag }}"}}'

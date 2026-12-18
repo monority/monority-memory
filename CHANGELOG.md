@@ -4,6 +4,36 @@ All notable changes to **monomory** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.3] — 2026-12-18
+
+### Fixed
+
+- **PWA identity and launch behaviour**: manifest now uses `id: "/app"` and `start_url: "/app"` (an install created from the old `/` identity kept opening the marketing site), and `launch_handler.client_mode = "focus-existing"` so relaunching the installed app focuses the existing window instead of opening a second browser window.
+
+## [0.2.2] — 2026-12-17
+
+### Added
+
+- **Automatic login autostart**: the app now installs a silent background launcher at login (Windows Startup script, macOS LaunchAgent, Linux XDG autostart). Manage with `monomory autostart [--install|--remove|--status]`; opt out with `MONOMORY_NO_AUTOSTART=1`; `doctor` reports its status.
+- **Single-instance reuse**: running `npx monomory` while an instance already answers on the port opens the existing instance (and refreshes AI client configs when the store is local) instead of spawning a duplicate server on another port.
+
+### Fixed
+
+- **Stable per-user default store**: with no existing `<cwd>/.monority` store, the database now defaults to `~/.monority/memory.sqlite`, so the app, the login launcher and every MCP client share the same file regardless of the launch directory (existing cwd stores are still used when present).
+
+## [0.2.1] — 2026-12-17
+
+### Added
+
+- **Zero-action AI auto-setup on startup**: `npx monomory` now auto-connects every detected AI client (Claude Code, Claude Desktop, Cursor, Windsurf, OpenCode, Codex CLI) at server boot, with `.monomory.bak` backups, idempotent and opt-out via `MONOMORY_NO_AUTO_SETUP=1`.
+- **`monomory docker-init --up [--name <conteneur>]`**: generates the Docker kit, starts `docker compose up -d`, waits for `/api/health` and opens the browser in one command.
+
+### Fixed
+
+- **Codex CLI configuration target**: now writes the `[mcp_servers.monomory]` TOML table into `~/.codex/config.toml` (with `[mcp_servers.monomory.env]`), preserving existing TOML content instead of creating an unread `~/.codex/mcp.json`.
+- **MCP entries pin the store path**: generated client entries now set `MONORITY_DATA_FILE` to the absolute store used by the app (env for Claude/Cursor/Windsurf/Codex, environment for OpenCode), preventing an empty brief when the client spawns `npx monomory mcp` from another working directory.
+- **`doctor --fix`** now also connects detected-but-unconfigured AI clients, not just outdated entries.
+
 ## [0.2.0] — 2026-12-17
 
 ### Added

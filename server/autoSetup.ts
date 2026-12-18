@@ -5,6 +5,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { getConfiguredMcpToken, getLocalStorageInfo } from './mcpService';
+import { getAutostartStatus } from './autostart';
 
 export const AI_CLIENT_IDS = [
   'claude-code',
@@ -61,12 +62,93 @@ export interface DockerKitResult {
   tokenFilePath: string;
 }
 
+type ClientSchema = 'mcpServers' | 'opencode' | 'codex-toml';
+
 interface ClientSpec {
   id: AiClientId;
   name: string;
   description: string;
-  schema: 'mcpServers' | 'opencode';
+  schema: ClientSchema;
   resolveConfigPath: (homeDir: string, platform: NodeJS.Platform) => string;
+}
+
+/**
+ * Absolute path of the local memory store the app is currently using.
+ * The MCP stdio entry MUST pin this path via MONORITY_DATA_FILE: without it,
+ * `npx monomory mcp` resolves `<client cwd>/.monority/memory.sqlite`, which
+ * differs from the store the user launched the app with (empty brief).
+ */
+function getExpectedDataFile(): string {
+  const info = getLocalStorageInfo();
+  return path.resolve(info.baseDir, info.fileName);
+}
+
+/**
+ * Default store location used by the CLI when neither --data nor MONORITY_DATA_FILE
+ * is provided: keep an existing `<cwd>/.monority` store for backward compatibility,
+ * otherwise use the stable per-user store `~/.monority/memory.sqlite` so the app,
+ * the login autostart and every MCP client share the same database.
+ */
+export function resolveDefaultDataFile(): string {
+  const legacyDir = path.join(process.cwd(), '.monority');
+  if (
+    fs.existsSync(path.join(legacyDir, 'memory.sqlite')) ||
+    fs.existsSync(path.join(legacyDir, 'memory.json'))
+  ) {
+    return path.join(legacyDir, 'memory.sqlite');
+  }
+  return path.join(os.homedir(), '.monority', 'memory.sqlite');
+}
+
+const CODEX_SECTION_HEADER = '[mcp_servers.monomory]';
+const CODEX_ENV_HEADER = '[mcp_servers.monomory.env]';
+
+/** Extract the `[mcp_servers.monomory]` table (including its `.env` sub-table) from a TOML file. */
+function extractCodexSection(raw: string): string | null {
+  const lines = raw.split(/\r?\n/);
+  let start = -1;
+  let end = lines.length;
+  for (let i = 0; i < lines.length; i += 1) {
+    const trimmed = lines[i].trim();
+    if (start === -1) {
+      if (trimmed === CODEX_SECTION_HEADER) start = i;
+      continue;
+    }
+    if (trimmed.startsWith('[') && trimmed !== CODEX_ENV_HEADER) {
+      end = i;
+      break;
+    }
+  }
+  if (start === -1) return null;
+  return lines.slice(start, end).join('\n').replace(/\s+$/, '');
+}
+
+function buildCodexSection(dataFile: string): string {
+  return [
+    CODEX_SECTION_HEADER,
+    'command = "npx"',
+    'args = ["-y", "monomory", "mcp"]',
+    '',
+    CODEX_ENV_HEADER,
+    `MONORITY_DATA_FILE = ${JSON.stringify(dataFile)}`,
+  ].join('\n');
+}
+
+function isExpectedCodexSection(section: string, dataFile: string): boolean {
+  const hasCommand = /^\s*command\s*=\s*"npx"\s*$/m.test(section);
+  const argsLine = /^\s*args\s*=\s*\[(.*)\]\s*$/m.exec(section);
+  const args = argsLine ? argsLine[1] : '';
+  const hasArgs = args.includes('monomory') && args.includes('mcp');
+  const envLine = /^\s*MONORITY_DATA_FILE\s*=\s*"((?:[^"\\]|\\.)*)"\s*$/m.exec(section);
+  let sameStore = false;
+  if (envLine) {
+    try {
+      sameStore = path.resolve(JSON.parse(`"${envLine[1]}"`) as string) === dataFile;
+    } catch {
+      sameStore = false;
+    }
+  }
+  return hasCommand && hasArgs && sameStore;
 }
 
 const CLIENT_SPECS: readonly ClientSpec[] = [
@@ -132,9 +214,9 @@ const CLIENT_SPECS: readonly ClientSpec[] = [
   {
     id: 'codex',
     name: 'Codex CLI',
-    description: 'CLI OpenAI Codex (~/.codex/mcp.json)',
-    schema: 'mcpServers',
-    resolveConfigPath: (home) => path.join(home, '.codex', 'mcp.json'),
+    description: 'CLI OpenAI Codex (~/.codex/config.toml)',
+    schema: 'codex-toml',
+    resolveConfigPath: (home) => path.join(home, '.codex', 'config.toml'),
   },
 ];
 
@@ -161,37 +243,55 @@ function maskHomePath(fullPath: string, homeDir: string): string {
   return fullPath;
 }
 
-function buildExpectedEntry(schema: 'mcpServers' | 'opencode'): Record<string, unknown> {
+function buildExpectedEntry(
+  schema: Exclude<ClientSchema, 'codex-toml'>,
+  dataFile: string,
+): Record<string, unknown> {
   if (schema === 'opencode') {
     return {
       type: 'local',
       command: ['npx', '-y', 'monomory', 'mcp'],
       enabled: true,
+      environment: { MONORITY_DATA_FILE: dataFile },
     };
   }
   return {
     command: 'npx',
     args: ['-y', 'monomory', 'mcp'],
+    env: { MONORITY_DATA_FILE: dataFile },
   };
 }
 
-function isExpectedEntry(entry: unknown, schema: 'mcpServers' | 'opencode'): boolean {
+function isExpectedEntry(
+  entry: unknown,
+  schema: Exclude<ClientSchema, 'codex-toml'>,
+  dataFile: string,
+): boolean {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
   const obj = entry as Record<string, unknown>;
+  const envKey = schema === 'opencode' ? 'environment' : 'env';
+  const envObj = obj[envKey];
+  const pinned =
+    envObj && typeof envObj === 'object' && !Array.isArray(envObj)
+      ? (envObj as Record<string, unknown>).MONORITY_DATA_FILE
+      : undefined;
+  const sameStore = typeof pinned === 'string' && path.resolve(pinned) === dataFile;
   if (schema === 'opencode') {
     return (
       obj.type === 'local' &&
       Array.isArray(obj.command) &&
       obj.command.includes('monomory') &&
       obj.command.includes('mcp') &&
-      obj.enabled !== false
+      obj.enabled !== false &&
+      sameStore
     );
   }
   return (
     typeof obj.command === 'string' &&
     Array.isArray(obj.args) &&
     obj.args.includes('monomory') &&
-    obj.args.includes('mcp')
+    obj.args.includes('mcp') &&
+    sameStore
   );
 }
 
@@ -214,20 +314,33 @@ function inspectSingleClient(
   let status: AiClientStatus = installed ? 'detected' : 'not_installed';
 
   if (fileExists) {
-    try {
-      const raw = fs.readFileSync(configPath, 'utf8').trim();
-      const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
-      const containerKey = spec.schema === 'opencode' ? 'mcp' : 'mcpServers';
-      const servers = parsed[containerKey];
-      if (servers && typeof servers === 'object' && !Array.isArray(servers)) {
-        const current = (servers as Record<string, unknown>).monomory;
-        if (current !== undefined) {
-          status = isExpectedEntry(current, spec.schema) ? 'connected' : 'needs_update';
+    const dataFile = getExpectedDataFile();
+    if (spec.schema === 'codex-toml') {
+      try {
+        const rawToml = fs.readFileSync(configPath, 'utf8');
+        const section = extractCodexSection(rawToml);
+        if (section !== null) {
+          status = isExpectedCodexSection(section, dataFile) ? 'connected' : 'needs_update';
         }
+      } catch {
+        status = 'detected';
       }
-    } catch {
-      // Unparseable JSON — surface as detected so user gets a safe error if they try to patch
-      status = 'detected';
+    } else {
+      try {
+        const raw = fs.readFileSync(configPath, 'utf8').trim();
+        const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+        const containerKey = spec.schema === 'opencode' ? 'mcp' : 'mcpServers';
+        const servers = parsed[containerKey];
+        if (servers && typeof servers === 'object' && !Array.isArray(servers)) {
+          const current = (servers as Record<string, unknown>).monomory;
+          if (current !== undefined) {
+            status = isExpectedEntry(current, spec.schema, dataFile) ? 'connected' : 'needs_update';
+          }
+        }
+      } catch {
+        // Unparseable JSON — surface as detected so user gets a safe error if they try to patch
+        status = 'detected';
+      }
     }
   }
 
@@ -284,6 +397,52 @@ export function connectAiClient(
   const spec = getSpec(clientId);
   const configPath = spec.resolveConfigPath(homeDir, platform);
   const backupPath = getBackupPath(configPath);
+  const dataFile = getExpectedDataFile();
+
+  if (spec.schema === 'codex-toml') {
+    // Codex CLI lit ~/.codex/config.toml (TOML), jamais un mcp.json JSON.
+    let rawToml = '';
+    let codexBackupCreated = false;
+    if (fs.existsSync(configPath)) {
+      try {
+        rawToml = fs.readFileSync(configPath, 'utf8');
+      } catch (err) {
+        return {
+          ok: false,
+          message: `Impossible de lire ${maskHomePath(configPath, homeDir)} : ${err instanceof Error ? err.message : String(err)}`,
+        };
+      }
+      fs.copyFileSync(configPath, backupPath);
+      codexBackupCreated = true;
+    }
+    const section = buildCodexSection(dataFile);
+    const previousSection = extractCodexSection(rawToml);
+    let nextToml: string;
+    if (previousSection !== null) {
+      const at = rawToml.indexOf(previousSection);
+      nextToml = `${rawToml.slice(0, at)}${section}${rawToml.slice(at + previousSection.length)}`;
+    } else {
+      const trimmed = rawToml.replace(/\s+$/, '');
+      nextToml = trimmed ? `${trimmed}\n\n${section}\n` : `${section}\n`;
+    }
+    try {
+      writeFileAtomic(configPath, nextToml);
+    } catch (err) {
+      return {
+        ok: false,
+        message: `Échec d'écriture de la configuration ${spec.name} : ${err instanceof Error ? err.message : String(err)}`,
+      };
+    }
+    const updatedCodex = inspectSingleClient(spec, homeDir, platform);
+    return {
+      ok: true,
+      client: updatedCodex,
+      backupCreated: codexBackupCreated,
+      message: codexBackupCreated
+        ? `${spec.name} connecté avec succès (sauvegarde créée : ${maskHomePath(backupPath, homeDir)}).`
+        : `${spec.name} configuré avec succès (${maskHomePath(configPath, homeDir)}).`,
+    };
+  }
 
   let existing: Record<string, unknown> = {};
   let backupCreated = false;
@@ -319,7 +478,7 @@ export function connectAiClient(
       ? { ...(existing[containerKey] as Record<string, unknown>) }
       : {};
 
-  currentServers.monomory = buildExpectedEntry(spec.schema);
+  currentServers.monomory = buildExpectedEntry(spec.schema, dataFile);
 
   const nextConfig: Record<string, unknown> = {
     ...existing,
@@ -365,7 +524,7 @@ export function restoreAiClientBackup(
 
   try {
     const rawBackup = fs.readFileSync(backupPath, 'utf8');
-    if (rawBackup.trim()) {
+    if (rawBackup.trim() && spec.schema !== 'codex-toml') {
       JSON.parse(rawBackup);
     }
     writeFileAtomic(configPath, rawBackup);
@@ -384,17 +543,56 @@ export function restoreAiClientBackup(
   };
 }
 
+export interface AutoConnectSummary {
+  connected: { id: AiClientId; name: string; message: string }[];
+  failed: { id: AiClientId; name: string; message: string }[];
+  alreadyConnected: number;
+}
+
+/**
+ * Zero-action MCP wiring: connects (or refreshes) every detected AI client that
+ * is installed on this machine. Existing configs are backed up as `.monomory.bak`.
+ * Idempotent: already-connected clients whose entry matches the current store
+ * path are left untouched.
+ */
+export function autoConnectAiClients(options?: {
+  homeDir?: string;
+  platform?: NodeJS.Platform;
+}): AutoConnectSummary {
+  const clients = detectAiClients(options);
+  const summary: AutoConnectSummary = { connected: [], failed: [], alreadyConnected: 0 };
+  for (const client of clients) {
+    if (!client.installed || client.status === 'not_installed') continue;
+    if (client.status === 'connected') {
+      summary.alreadyConnected += 1;
+      continue;
+    }
+    const res = connectAiClient(client.id, options);
+    if (res.ok) {
+      summary.connected.push({ id: client.id, name: client.name, message: res.message });
+    } else {
+      summary.failed.push({ id: client.id, name: client.name, message: res.message });
+    }
+  }
+  return summary;
+}
+
 export function initDockerKit(options: {
   targetDir: string;
   bridgeSourcePath: string;
   port?: number;
   force?: boolean;
+  containerName?: string;
 }): DockerKitResult {
   const targetDir = path.resolve(options.targetDir);
   const safePort =
     options.port && Number.isInteger(options.port) && options.port > 0 && options.port < 65536
       ? options.port
       : 3300;
+  const containerName =
+    options.containerName && /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$/.test(options.containerName)
+      ? options.containerName
+      : 'monomory';
   const force = Boolean(options.force);
 
   fs.mkdirSync(targetDir, { recursive: true });
@@ -452,7 +650,7 @@ export function initDockerKit(options: {
 services:
   monomory:
     image: monority/monomory:latest
-    container_name: monomory
+    container_name: ${containerName}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${safePort}:3300"
@@ -783,13 +981,35 @@ export async function runDoctor(options?: {
         : 'Script pont introuvable dans cette installation.',
     });
   }
+  // Autostart at login (silent background relaunch after a reboot)
+  try {
+    const autostart = getAutostartStatus();
+    if (autostart.supported) {
+      checks.push({
+        id: 'autostart',
+        label: 'Démarrage automatique au login',
+        status: autostart.installed ? 'ok' : 'warn',
+        detail: autostart.installed
+          ? `Démarrage automatique actif (${autostart.path}).`
+          : 'Non installé : monomory ne se relancera pas seul après un redémarrage.',
+        ...(autostart.installed
+          ? {}
+          : {
+              actionHint:
+                'Lancez "npx monomory" une fois ou "npx monomory autostart --install".',
+            }),
+      });
+    }
+  } catch {
+    // Never let autostart probing break diagnostics
+  }
 
   // 5. AI Clients detection (and optional --fix for needs_update)
   let clients = detectAiClients({ homeDir, platform });
   let autoFixedCount = 0;
   if (fix) {
     for (const c of clients) {
-      if (c.status === 'needs_update') {
+      if (c.status === 'needs_update' || c.status === 'detected') {
         const res = connectAiClient(c.id, { homeDir, platform });
         if (res.ok) autoFixedCount++;
       }

@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCloudSyncRouter } from './server/authSyncRoutes';
 import { getLocalStorageInfo } from './server/mcpService';
+import { autoConnectAiClients, isHeadlessEnvironment } from './server/autoSetup';
+import { installAutostart } from './server/autostart';
 import { createAiRouter } from './server/routes/aiRoutes';
 import { createLocalMcpRouter } from './server/routes/localMcpRoutes';
 import { securityHeadersMiddleware } from './server/security';
@@ -136,6 +138,50 @@ async function startServer() {
         : 'site vitrine & preview';
     const displayHost = BIND_HOST === '0.0.0.0' ? 'localhost' : BIND_HOST;
     console.log(`monomory [${label}] → http://${displayHost}:${PORT} (bind: ${BIND_HOST})`);
+    // Zero-action AI auto-setup: wire every detected AI client on first launch.
+    // Never blocks startup; opt out with MONOMORY_NO_AUTO_SETUP=1.
+    if (
+      runtimeMode === 'local-app' &&
+      !isAiStudioSandbox &&
+      process.env.MONOMORY_NO_AUTO_SETUP !== '1'
+    ) {
+      try {
+        const summary = autoConnectAiClients();
+        for (const item of summary.connected) {
+          console.log(`monomory [auto-setup] ${item.name} — ${item.message}`);
+        }
+        if (summary.connected.length > 0) {
+          console.log('monomory [auto-setup] Redémarrez vos outils IA pour activer les 4 outils MCP.');
+        }
+        for (const item of summary.failed) {
+          console.warn(`monomory [auto-setup] ${item.name} — échec : ${item.message}`);
+        }
+      } catch (err) {
+        console.warn(
+          `monomory [auto-setup] ignoré : ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+    // Zero-action autostart: relaunch silently at next login (unless headless/Docker).
+    if (
+      runtimeMode === 'local-app' &&
+      !isAiStudioSandbox &&
+      !isHeadlessEnvironment() &&
+      process.env.MONOMORY_NO_AUTOSTART !== '1'
+    ) {
+      try {
+        const res = installAutostart();
+        if (res.ok && !res.alreadyInstalled) {
+          console.log(`monomory [autostart] ${res.message}`);
+        } else if (!res.ok) {
+          console.warn(`monomory [autostart] ${res.message}`);
+        }
+      } catch (err) {
+        console.warn(
+          `monomory [autostart] ignoré : ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
   });
 }
 

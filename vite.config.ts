@@ -20,7 +20,7 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: '/',
+          id: '/app',
           name: 'monomory',
           short_name: 'monomory',
           description:
@@ -30,6 +30,7 @@ export default defineConfig(() => {
           display: 'standalone',
           start_url: '/app',
           scope: '/',
+          launch_handler: { client_mode: 'focus-existing' },
           lang: 'fr',
           icons: [
             {

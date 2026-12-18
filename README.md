@@ -2,8 +2,8 @@
 
 Local-first, offline, traceable project memory and minimal MCP bridge for your AI coding tools.
 
-![Release](https://img.shields.io/badge/release-v0.2.0-09090b?style=flat-square)
-![Node](https://img.shields.io/badge/node-22%2B-09090b?style=flat-square)
+![Release](https://img.shields.io/badge/release-v0.2.3-09090b?style=flat-square)
+![Node](https://img.shields.io/badge/node-22.13%2B-09090b?style=flat-square)
 ![npm](https://img.shields.io/badge/npm-monomory-09090b?style=flat-square)
 ![Docker](https://img.shields.io/badge/docker-ready-09090b?style=flat-square)
 ![Design](https://img.shields.io/badge/design-ui.monority.dev-09090b?style=flat-square)
@@ -19,14 +19,14 @@ Try the static browser preview at **[momory.monority.dev](https://momory.monorit
 - **Zero-Friction Start (`npx monomory`)** — Automatically finds a free local port (starting at `3300`), opens your browser on Windows/macOS/Linux, and welcomes beginners with a 3-step guided setup (Project → 0-token Markdown Scan → 1-Click AI Connect).
 - **1-Click AI Client Auto-Setup (`npx monomory setup`)** — Auto-detects Claude Code, Claude Desktop, Cursor, Windsurf, OpenCode, and Codex across Windows, macOS, and Linux, creates a `.monomory.bak` backup before editing, and safely merges only the `monomory` MCP entry (with 1-click backup restore inside the app).
 - **Turnkey Docker Kit (`npx monomory docker-init`)** — Generates a strong random Bearer secret (`secrets/monomory_mcp_token`, `0600`), the zero-dependency Node 18+ bridge (`monomory-mcp-bridge.mjs`), `mcp-docker.json`, and a `docker-compose.yml` working identically on Windows, macOS, and native Linux.
-- **Self-Healing Diagnostics (`npx monomory doctor --fix`)** — Checks Node.js 22 / SQLite WAL, storage directory permissions, port availability, Docker MCP token status, and AI client configs, automatically fixing common issues.
+- **Self-Healing Diagnostics (`npx monomory doctor --fix`)** — Checks Node.js 22.13+ / SQLite WAL, storage directory permissions, port availability, Docker MCP token status, and AI client configs, automatically fixing common issues.
 - **Zero-Token Markdown & ADR Scanner** — Deterministic local parser extracts decisions, constraints, hypotheses, risks, and open questions from your Markdown files and `<!-- monority:decision -->` blocks without calling an LLM.
 - **Compact MCP Brief (~350 tokens) & Human-in-the-Loop Governance** — Serves a token-capped project summary via `get_project_brief`, while every `record_decision` call enters a review queue as an idempotent proposal until you approve it.
 - **Monority UI Interface** — Clean achromatic Light and Dark interface built with `@monority/ui` (`ui.monority.dev`), bilingual showcase website (FR/EN), and mobile-ready workspace.
 
 ## Quick Start
 
-Distributed as a pre-compiled, zero-source **npm** package (`monomory`) and Docker image.
+Distributed as a pre-compiled, zero-source **npm** package (`monomory`) and Docker image. Requires **Node.js ≥ 22.13.0** (`engines.node`), which ships the stable built-in `node:sqlite`.
 
 | Goal | Command | What It Does |
 | --- | --- | --- |
@@ -83,6 +83,9 @@ node /usr/local/bin/monomory-mcp-bridge.mjs --check
 ## Build & Release (Private Maintainer Workflow)
 
 ```bash
+# Install exact locked dependencies (single lockfile: package-lock.json)
+npm ci
+
 # Type-check, build frontend (no sourcemaps), and bundle minified CLI/server (dist/cli/*.mjs)
 npm run lint && npm run build:dist
 
@@ -97,6 +100,14 @@ npm run docker:build
 MONORITY_MCP_TOKEN="your-secret" docker compose up -d
 ```
 
+- **Single lockfile**: `package-lock.json` is the only lockfile (CI and the Docker builder both run `npm ci`; `bun.lock` was removed).
+- **Lean runtime image**: build-only tools (`vite`, `tsx`, `typescript`, `esbuild`, React/UI packages, Tailwind, type definitions) live in `devDependencies`. The builder runs `npm run build:dist && npm prune --omit=dev`, so the Docker runtime image only carries `express`, `dotenv`, `pg`, `@google/genai` and the compiled `dist/`.
+- **Clean MCP stdio**: the launcher injects `--disable-warning=ExperimentalWarning` and `sqliteStore` filters the Node 22 SQLite `ExperimentalWarning` while loading `node:sqlite`, so stdout never carries anything except JSON-RPC frames.
+
+## Future: standalone Memory binary via Node.js SEA (roadmap)
+
+`dist/cli/monomory.mjs` is already a compiled single-file ESM entrypoint and can later be turned into a self-contained executable with **Node.js SEA** (Single Executable Applications): generate a blob from a small SEA config (`node --experimental-sea-config`), inject it into a copy of the `node` binary with `postject`, and ship the result as `monomory`. This would remove the Node.js runtime prerequisite for end users and also makes the binary usable as a Tauri `externalBin` sidecar for the desktop shell. Not implemented yet — npm and Docker remain the supported distributions.
+
 ## Privacy & Security
 
 - **100% Local & Offline by Default** — Your workspace lives in `.monority/memory.sqlite` (or `/data/memory.sqlite` in Docker). No account, no telemetry, and no required cloud service.
@@ -105,7 +116,7 @@ MONORITY_MCP_TOKEN="your-secret" docker compose up -d
 
 ## Tech Stack
 
-- **Local Engine & CLI**: Node.js 22+, built-in `node:sqlite` (WAL), Express, JSON-RPC 2.0 MCP
+- **Local Engine & CLI**: Node.js 22.13+, built-in `node:sqlite` (WAL), Express, JSON-RPC 2.0 MCP
 - **Frontend & Showcase**: React 19, TypeScript 5.8, Vite 8, Tailwind CSS 4, Monority UI (`ui.monority.dev`)
 - **Distribution**: Pre-compiled npm CLI (`dist/cli/*.mjs`) & multi-stage Alpine Docker image
 

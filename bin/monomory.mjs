@@ -7,12 +7,13 @@
  * with Node.js (zero TypeScript sources or tsx needed in npm/Docker builds),
  * and falls back to tsx in local source development.
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   AI_CLIENT_IDS,
+  autoConnectAiClients,
   connectAiClient,
   detectAiClients,
   findAvailablePort,
@@ -20,8 +21,14 @@ import {
   isHeadlessEnvironment,
   isValidAiClientId,
   openBrowserUrl,
+  resolveDefaultDataFile,
   runDoctor,
 } from '../server/autoSetup';
+import {
+  getAutostartStatus,
+  installAutostart,
+  removeAutostart,
+} from '../server/autostart';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -43,7 +50,8 @@ if (args.includes('--help') || args.includes('-h') || command === 'help') {
 Usage:
   monomory [app] [--port <port>] [--host <host>] [--data <path>] [--no-open]
   monomory init | setup [--client <id>] [--all]
-  monomory docker-init [--dir <dossier>] [--port <port>] [--force]
+  monomory docker-init [--dir <dossier>] [--port <port>] [--force] [--up] [--name <conteneur>]
+  monomory autostart [--install|--remove|--status]
   monomory doctor [--fix] [--port <port>]
   monomory mcp [--data <path>]
   monomory bridge [--check]
@@ -54,7 +62,8 @@ Usage:
 Examples:
   npx monomory                                   Démarre l'app locale et ouvre le navigateur
   npx monomory setup                             Connecte automatiquement Claude, Cursor, Windsurf (.bak)
-  npx monomory docker-init                       Génère le kit Docker clé en main (secret, pont, compose)
+  npx monomory docker-init --up                  Kit Docker + démarrage immédiat du conteneur
+  npx monomory autostart --remove                Désactive le démarrage auto au login
   npx monomory doctor --fix                      Diagnostique l'environnement et répare automatiquement
   npx monomory mcp                               Démarre le serveur MCP stdio pour vos outils IA
   npx monomory print-bridge > monomory-bridge.mjs Exporte le script pont zéro-dépendance pour Docker
@@ -88,16 +97,50 @@ if (command === 'print-bridge' || args.includes('--print-bridge')) {
   process.exit(0);
 }
 
+async function probeExistingMonomory(port, host) {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 900);
+    const res = await fetch(`http://${host}:${port}/api/health`, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && data.mcp_ready === true ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+if (command === 'autostart') {
+  const action = restArgs.includes('--remove')
+    ? 'remove'
+    : restArgs.includes('--status')
+      ? 'status'
+      : 'install';
+  if (action === 'status') {
+    const st = getAutostartStatus();
+    console.log(`Démarrage automatique : ${st.installed ? 'actif' : 'inactif'} (${st.path || 'non pris en charge'})`);
+    process.exit(st.installed ? 0 : 1);
+  }
+  const res = action === 'remove' ? removeAutostart() : installAutostart();
+  console.log(res.message);
+  process.exit(res.ok ? 0 : 1);
+}
+
 if (command === 'docker-init') {
   const targetDir = getFlagValue('--dir') || process.cwd();
   const portVal = Number(getFlagValue('--port') || 3300);
+  const safePort = Number.isInteger(portVal) && portVal > 0 && portVal < 65536 ? portVal : 3300;
   const force = restArgs.includes('--force');
+  const startNow = restArgs.includes('--up');
+  const containerName = getFlagValue('--name');
 
   const result = initDockerKit({
     targetDir,
     bridgeSourcePath: bridgePath,
-    port: Number.isInteger(portVal) ? portVal : 3300,
+    port: safePort,
     force,
+    ...(containerName ? { containerName } : {}),
   });
 
   console.log(`\nKit Docker monomory prêt dans : ${result.targetDir}\n`);
@@ -113,10 +156,50 @@ if (command === 'docker-init') {
       console.log(`  · ${file}`);
     }
   }
-  console.log(`\nProchaine étape :`);
-  console.log(`  docker compose -f ${result.composeFileName} up -d`);
-  console.log(`  Puis ouvrez http://127.0.0.1:${Number.isInteger(portVal) ? portVal : 3300} dans votre navigateur.\n`);
-  process.exit(0);
+  const composePath = path.join(result.targetDir, result.composeFileName);
+  const localUrl = `http://127.0.0.1:${safePort}`;
+  if (!startNow) {
+    console.log(`\nProchaine étape :`);
+    console.log(`  docker compose -f ${result.composeFileName} up -d`);
+    console.log(`  Puis ouvrez ${localUrl} dans votre navigateur.\n`);
+    process.exit(0);
+  }
+
+  console.log('\nDémarrage du conteneur (docker compose up -d) :\n');
+  const up = spawnSync('docker', ['compose', '-f', composePath, 'up', '-d'], {
+    cwd: result.targetDir,
+    stdio: 'inherit',
+  });
+  if (up.error || up.status !== 0) {
+    console.error(`\nÉchec du démarrage Docker : ${up.error ? up.error.message : 'code ' + up.status}`);
+    console.error('Vérifiez que Docker Desktop est lancé, puis relancez :');
+    console.error(`  docker compose -f ${composePath} up -d`);
+    process.exit(1);
+  }
+
+  let ready = false;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    await new Promise((r) => setTimeout(r, 500));
+    try {
+      const res = await fetch(`${localUrl}/api/health`);
+      if (res.ok) {
+        ready = true;
+        break;
+      }
+    } catch {
+      // Container still starting
+    }
+  }
+  if (ready) {
+    console.log(`\nmonomory est prêt → ${localUrl}\n`);
+    if (!isHeadlessEnvironment() && !restArgs.includes('--no-open')) {
+      openBrowserUrl(localUrl);
+    }
+    process.exit(0);
+  }
+  console.log(`\nConteneur démarré, mais /api/health ne répond pas encore sur ${localUrl}.`);
+  console.log('Consultez les journaux : docker compose -f ' + composePath + ' logs\n');
+  process.exit(1);
 }
 
 if (command === 'setup' || command === 'init') {
@@ -214,7 +297,7 @@ const env = {
 if (dataPath) {
   env.MONORITY_DATA_FILE = path.resolve(process.cwd(), dataPath);
 } else if (!env.MONORITY_DATA_FILE && !env.MONOMORY_DATA_FILE) {
-  env.MONORITY_DATA_FILE = path.resolve(process.cwd(), '.monority', 'memory.sqlite');
+  env.MONORITY_DATA_FILE = resolveDefaultDataFile();
 }
 
 if (host) {
@@ -254,6 +337,32 @@ if (command === 'bridge') {
 
   const bindHost = host || env.MONOMORY_BIND_HOST || '127.0.0.1';
   const shouldAutoShiftPort = !portArg && (bindHost === '127.0.0.1' || bindHost === 'localhost');
+  if (bindHost === '127.0.0.1' || bindHost === 'localhost') {
+    const existing = await probeExistingMonomory(validPreferred, bindHost);
+    if (existing) {
+      const existingUrl = `http://${bindHost}:${validPreferred}`;
+      console.log(`monomory déjà actif sur ${existingUrl} — ouverture de l'instance existante`);
+      try {
+        const dir = typeof existing.storage_dir === 'string' ? existing.storage_dir : '';
+        const file = typeof existing.storage_file === 'string' ? existing.storage_file : 'memory.sqlite';
+        const localFile = dir ? path.join(dir, file) : '';
+        // Only wire local clients when the store lives on this machine (skip Docker /data)
+        if (localFile && fs.existsSync(localFile)) {
+          process.env.MONORITY_DATA_FILE = localFile;
+          const summary = autoConnectAiClients();
+          for (const item of summary.connected) {
+            console.log(`monomory [auto-setup] ${item.name} — ${item.message}`);
+          }
+        }
+      } catch {
+        // Never block opening the existing instance
+      }
+      if (!noOpen && !isHeadlessEnvironment()) {
+        openBrowserUrl(existingUrl);
+      }
+      process.exit(0);
+    }
+  }
 
   if (shouldAutoShiftPort) {
     const found = await findAvailablePort(validPreferred, bindHost);
@@ -284,6 +393,14 @@ if (command === 'bridge') {
 } else {
   console.error(`Commande inconnue : "${command}". Utilisez "monomory --help".`);
   process.exit(1);
+}
+
+// Keep MCP stdio streams clean: node:sqlite may emit an ExperimentalWarning on Node 22.
+if (
+  runtimeBin === process.execPath &&
+  !spawnArgs.includes('--disable-warning=ExperimentalWarning')
+) {
+  spawnArgs.unshift('--disable-warning=ExperimentalWarning');
 }
 
 const child = spawn(runtimeBin, spawnArgs, {

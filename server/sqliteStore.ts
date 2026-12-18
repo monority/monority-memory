@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import { createSeedDatabase } from '../src/domain/seed';
 import type { MemoryDatabase } from '../src/domain/types';
@@ -32,7 +33,16 @@ export interface LocalStorageInfo {
   baseDir: string;
 }
 
-const DEFAULT_BASE_DIR = path.resolve(process.cwd(), '.monority');
+const LEGACY_BASE_DIR = path.resolve(process.cwd(), '.monority');
+const HOME_BASE_DIR = path.join(os.homedir(), '.monority');
+// Keep an existing `<cwd>/.monority` store (backward compat); otherwise use a
+// stable per-user store so the app, the autostart task and every MCP client
+// always point at the same SQLite file, whatever directory they run from.
+const DEFAULT_BASE_DIR =
+  fs.existsSync(path.join(LEGACY_BASE_DIR, 'memory.sqlite')) ||
+  fs.existsSync(path.join(LEGACY_BASE_DIR, 'memory.json'))
+    ? LEGACY_BASE_DIR
+    : HOME_BASE_DIR;
 const DEFAULT_SQLITE_FILE = path.join(DEFAULT_BASE_DIR, 'memory.sqlite');
 const LEGACY_JSON_FILE = path.join(DEFAULT_BASE_DIR, 'memory.json');
 
@@ -42,10 +52,37 @@ const openDatabases = new Map<string, NodeSqliteDatabase>();
 let writeSequence = 0;
 let asyncWriteChain: Promise<unknown> = Promise.resolve();
 
+/**
+ * Loads `node:sqlite` while filtering only the `ExperimentalWarning` that Node 22
+ * emits for SQLite. This keeps MCP stdio sessions completely silent outside
+ * JSON-RPC frames; every other warning is forwarded unchanged.
+ */
+function requireNodeSqlite(): Partial<NodeSqliteModule> {
+  const originalEmitWarning = process.emitWarning;
+  process.emitWarning = ((warning: string | Error, ...rest: unknown[]) => {
+    const message = typeof warning === 'string' ? warning : warning.message;
+    const first = rest[0];
+    const type =
+      (warning instanceof Error && warning.name) ||
+      (typeof first === 'string'
+        ? first
+        : first && typeof first === 'object' && 'type' in first
+          ? String((first as { type?: unknown }).type ?? '')
+          : '');
+    if (type === 'ExperimentalWarning' && /sqlite/i.test(message)) return;
+    (originalEmitWarning as (...args: unknown[]) => void).call(process, warning, ...rest);
+  }) as unknown as typeof process.emitWarning;
+  try {
+    return require('node:sqlite') as Partial<NodeSqliteModule>;
+  } finally {
+    process.emitWarning = originalEmitWarning;
+  }
+}
+
 function loadNodeSqlite(): NodeSqliteModule | null {
   if (cachedSqliteMod !== undefined) return cachedSqliteMod;
   try {
-    const mod = require('node:sqlite') as Partial<NodeSqliteModule>;
+    const mod = requireNodeSqlite();
     if (mod && typeof mod.DatabaseSync === 'function') {
       cachedSqliteMod = mod as NodeSqliteModule;
       return cachedSqliteMod;
