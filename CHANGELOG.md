@@ -4,6 +4,25 @@ All notable changes to **monomory** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.6] — 2026-12-18
+
+### Fixed
+
+- **Navigation blocked on first run**: with a fresh store, the onboarding screen (`Démarrer avec monomory`) took precedence over the whole workspace, so clicking a navigation item looked like it did nothing (content never changed, no console error). Any navigation now dismisses the start screen and renders the selected view, which shows its own empty state.
+
+## [0.2.5] — 2026-12-18
+
+### Added
+
+- **Boot-failure guard in the app shell**: if the JavaScript bundle cannot run (outdated browser, blocked or missing asset, JS error), the page now shows the reason, the browser user-agent and the list of failed assets instead of a frozen interface.
+
+## [0.2.4] — 2026-12-18
+
+### Changed
+
+- **Site and application fully separated**: the local app server no longer serves the marketing site.
+  `/site` and `/index.html` redirect to `/app`; `?site=1` is ignored; the `monomory site` command is removed (the landing page is deployed separately as a static site). Site assets (`index.html`, `assets/site-*`) are excluded from the npm package.
+
 ## [0.2.3] — 2026-12-18
 
 ### Fixed

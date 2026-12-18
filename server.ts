@@ -15,25 +15,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 function selectEntryHtml(
-  req: Request,
-  runtimeMode: 'local-app' | 'site-preview',
-): 'index.html' | 'app.html' {
-  const pathname = req.path || '/';
-  if (runtimeMode === 'local-app') {
-    if (req.query.site === '1' || pathname === '/site' || pathname === '/index.html') {
-      return 'index.html';
-    }
-    return 'app.html';
-  }
-  if (
-    pathname === '/app' ||
-    pathname.startsWith('/app/') ||
-    pathname === '/app.html' ||
-    req.query.app === '1'
-  ) {
-    return 'app.html';
-  }
-  return 'index.html';
+  _req: Request,
+  _runtimeMode: 'local-app' | 'site-preview',
+): 'app.html' {
+  // Site vitrine et application sont separes : le serveur local ne sert que
+  // l'application. Le site est deploye separement (statique).
+  return 'app.html';
 }
 
 function isHtmlRoutePath(pathname: string): boolean {
@@ -119,6 +106,11 @@ async function startServer() {
     const distPath = fs.existsSync(path.join(distCandidate, 'app.html'))
       ? distCandidate
       : path.resolve(__dirname, '..');
+    // Site vitrine separe : aucune route ne doit exposer la page marketing.
+    const redirectSiteEntry = (_req: Request, res: import('express').Response) => res.redirect(302, '/app');
+    app.get('/index.html', redirectSiteEntry);
+    app.get('/site', redirectSiteEntry);
+    app.get('/site/', redirectSiteEntry);
     app.use(express.static(distPath, { index: false }));
     app.get('*', (req, res, next) => {
       if (!isHtmlRoutePath(req.path)) {

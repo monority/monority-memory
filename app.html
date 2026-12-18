@@ -47,6 +47,47 @@
         }
       })();
     </script>
+
+    <script>
+      // Garde-fou : si le bundle ne demarre pas (navigateur trop ancien, asset
+      // manquant, erreur JS), on affiche la cause au lieu d'une page figee.
+      (function () {
+        function fail(title, detail) {
+          try {
+            var el = document.getElementById('monomory-boot-error');
+            if (!el) {
+              el = document.createElement('div');
+              el.id = 'monomory-boot-error';
+              el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0b0b0c;color:#fca5a5;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;padding:24px;white-space:pre-wrap;overflow:auto';
+              (document.body || document.documentElement).appendChild(el);
+            }
+            el.textContent = "monomory - l'application n'a pas pu demarrer" + String.fromCharCode(10, 10) + title +
+              (detail ? String.fromCharCode(10, 10) + detail : '') +
+              String.fromCharCode(10, 10) + 'Navigateur : ' + navigator.userAgent;
+          } catch (_) {}
+        }
+        window.addEventListener('error', function (e) {
+          var t = e && e.target;
+          if (t && t.tagName === 'SCRIPT') { fail('Ressource introuvable', 'Script : ' + (t.src || '?')); return; }
+          fail(e && e.message ? e.message : 'Erreur JavaScript', (e && e.error && e.error.stack) || '');
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e && e.reason;
+          fail('Promesse rejetee : ' + ((r && r.message) || r), (r && r.stack) || '');
+        });
+        window.addEventListener('load', function () {
+          setTimeout(function () {
+            var root = document.getElementById('root');
+            if (root && root.childElementCount > 0) return;
+            var resources = (performance.getEntriesByType ? performance.getEntriesByType('resource') : [])
+              .filter(function (r) { return r.name.indexOf('/assets/') !== -1; })
+              .map(function (r) { return r.name + ' (' + (r.transferSize || 0) + ' o)'; });
+            fail("Le bundle JavaScript ne s'est pas execute : page figee (navigateur trop ancien ou asset bloque).",
+              'Ressources :' + String.fromCharCode(10) + (resources.join(String.fromCharCode(10)) || 'aucune'));
+          }, 4000);
+        });
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

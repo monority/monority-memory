@@ -123,12 +123,20 @@ export default function App() {
   const [toast, setToast] = useState<{ message: string; tone: 'info' | 'error' } | null>(null);
   const [cloudSession, setCloudSession] = useState<CloudSession | null>(null);
   const [forceOnboarding, setForceOnboarding] = useState(false);
+  // Une fois que l’utilisateur navigue, l’onboarding ne doit plus masquer les vues.
+  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
 
   const isOnline = useOnlineStatus();
   const { resolvedTheme, setTheme } = useTheme();
   const theme: 'light' | 'dark' = resolvedTheme === 'dark' ? 'dark' : 'light';
   const aiEnabled: boolean = db.workspace.settings_json?.ai_enabled !== false;
-  const showOnboarding = forceOnboarding || db.workspace.settings_json?.onboarding_completed !== true;
+  const onboardingCompleted = db.workspace.settings_json?.onboarding_completed === true;
+  const showOnboarding = !onboardingDismissed && (forceOnboarding || !onboardingCompleted);
+
+  const navigate = useCallback((next: WorkspaceSection) => {
+    setOnboardingDismissed(true);
+    setSection(next);
+  }, []);
 
   const notify = useCallback((message: string, tone: 'info' | 'error' = 'info') => {
     setToast({ message, tone });
@@ -160,7 +168,7 @@ export default function App() {
     [cloudSession, markPendingSync, runtimeMode, persistToLocalDisk],
   );
 
-  const openProposalsSection = useCallback(() => setSection('proposals'), []);
+  const openProposalsSection = useCallback(() => navigate('proposals'), []);
 
   const { analyzingSourceId, analyzeSource } = useSourceAnalysis({
     db,
@@ -192,7 +200,7 @@ export default function App() {
       if (isInput) return;
       if (e.key === '/') {
         e.preventDefault();
-        setSection('search');
+        navigate('search');
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -232,12 +240,12 @@ export default function App() {
         },
       });
     }
-    setSection('project');
+    navigate('project');
   }, [db, updateDb]);
 
   const handleReopenOnboarding = useCallback(() => {
     setForceOnboarding(true);
-    setSection('project');
+    navigate('project');
   }, []);
 
   const activeProjects = useMemo(
@@ -309,7 +317,7 @@ export default function App() {
       setSelectedProjectId(projectId);
       setProjectTab(tab);
       setFocusEntityId(focusId ?? null);
-      setSection('project');
+      navigate('project');
       setMobileMenuOpen(false);
     },
     [],
@@ -347,7 +355,7 @@ export default function App() {
     updateDb(nextDb);
     const firstProj = nextDb.projects.find((p) => !p.deleted_at);
     setSelectedProjectId(firstProj?.id ?? null);
-    setSection(firstProj ? 'project' : 'inbox');
+    navigate(firstProj ? 'project' : 'inbox');
     setProjectTab('resume');
   };
 
@@ -355,7 +363,7 @@ export default function App() {
     const fresh = localRepository.reset();
     updateDb(fresh);
     setSelectedProjectId(fresh.projects[0]?.id ?? null);
-    setSection('project');
+    navigate('project');
     setProjectTab('resume');
     notify('Données d’exemple réinitialisées.');
   };
@@ -364,7 +372,7 @@ export default function App() {
     const empty = localRepository.createEmpty();
     updateDb(empty);
     setSelectedProjectId(null);
-    setSection('inbox');
+    navigate('inbox');
     notify('Espace local vierge prêt.');
   };
 
@@ -404,7 +412,7 @@ export default function App() {
       showProposalsNav={showProposalsNav}
       isOnline={isOnline}
       cloudUserEmail={cloudSession?.user.email ?? null}
-      onSelectSection={setSection}
+      onSelectSection={navigate}
       onOpenProject={handleOpenProjectFromSidebar}
       onToggleArchived={handleToggleArchived}
       onOpenNewProject={handleOpenNewProject}
@@ -490,7 +498,7 @@ export default function App() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setSection('search')}
+              onClick={() => navigate('search')}
               iconLeading={<Search className="h-3.5 w-3.5" />}
               className="hidden sm:inline-flex"
             >
@@ -750,7 +758,7 @@ export default function App() {
         showProposalsNav={showProposalsNav}
         inboxCount={inboxCount}
         pendingProposalsCount={pendingProposalsCount}
-        onSelectSection={setSection}
+        onSelectSection={navigate}
         onOpenMobileMenu={handleOpenMobile}
       />
 

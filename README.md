@@ -2,7 +2,7 @@
 
 Local-first, offline, traceable project memory and minimal MCP bridge for your AI coding tools.
 
-![Release](https://img.shields.io/badge/release-v0.2.3-09090b?style=flat-square)
+![Release](https://img.shields.io/badge/release-v0.2.6-09090b?style=flat-square)
 ![Node](https://img.shields.io/badge/node-22.13%2B-09090b?style=flat-square)
 ![npm](https://img.shields.io/badge/npm-monomory-09090b?style=flat-square)
 ![Docker](https://img.shields.io/badge/docker-ready-09090b?style=flat-square)

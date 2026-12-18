@@ -1,6 +1,6 @@
 {
   "name": "monomory",
-  "version": "0.2.3",
+  "version": "0.2.6",
   "description": "Local-first, offline, traceable project memory for your AI tools — zero-token Markdown scanning, compact MCP brief, and human-in-the-loop decisions.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
@@ -39,14 +39,15 @@
     "cli": "node dist/cli/monomory.mjs",
     "start": "NODE_ENV=production tsx server.ts",
     "build": "vite build",
-    "build:dist": "npm run build && node scripts/build-dist.mjs",
+    "build:dist": "npm run build:app && node scripts/build-dist.mjs",
     "preview": "vite preview",
     "prepublishOnly": "npm run lint && npm run build:dist",
     "docker:build": "docker build -t monority/monomory:latest .",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "clean": "node -e \"import('node:fs').then((fs)=>{fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('server.js',{force:true});})\"",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "build:app": "node scripts/build-app.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

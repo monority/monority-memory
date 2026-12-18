@@ -56,7 +56,6 @@ Usage:
   monomory mcp [--data <path>]
   monomory bridge [--check]
   monomory print-bridge
-  monomory site [--port <port>] [--no-open]
   monomory --version | --help
 
 Examples:
@@ -327,8 +326,11 @@ if (command === 'bridge') {
     runtimeBin = resolveTsxBin();
     spawnArgs = [path.join(pkgRoot, 'scripts', 'monority-mcp.ts')];
   }
-} else if (command === 'site' || command === 'app') {
-  const defaultPort = command === 'site' ? 3301 : 3300;
+} else if (command === 'site') {
+  console.error('La commande "site" a ete retiree : le site vitrine est deploye separement. Utilisez "monomory" pour l application locale.');
+  process.exit(1);
+} else if (command === 'app') {
+  const defaultPort = 3300;
   const preferredPort = Number(portArg || env.MONOMORY_PORT || defaultPort);
   const validPreferred =
     Number.isInteger(preferredPort) && preferredPort > 0 && preferredPort < 65536
@@ -411,7 +413,7 @@ const child = spawn(runtimeBin, spawnArgs, {
 });
 
 // Auto-open local browser once the server passes /api/health (skipped in Docker/CI/SSH/--no-open)
-if ((command === 'app' || command === 'site') && resolvedPort && !noOpen && !isHeadlessEnvironment()) {
+if (command === 'app' && resolvedPort && !noOpen && !isHeadlessEnvironment()) {
   const targetUrl = `http://127.0.0.1:${resolvedPort}`;
   void (async () => {
     for (let attempt = 0; attempt < 30; attempt++) {
