@@ -25,6 +25,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # Les binaires sont publies dans le depot public dedie : le depot source peut rester prive.
+      RELEASE_REPO: monority/monority-memory-releases
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
     outputs:
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
@@ -46,6 +49,13 @@ jobs:
           fi
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
           echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Vérifier le jeton de publication
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::error::Secret RELEASE_TOKEN manquant. Ajoute un PAT fine-grained (Contents: Read and write sur ${RELEASE_REPO} et monority/monority-hub) dans Settings > Secrets and variables > Actions."
+            exit 1
+          fi
 
       - uses: actions/setup-node@v4
         with:
@@ -77,12 +87,21 @@ jobs:
           npm pack --pack-destination release-assets
           (cd release-assets && sha256sum *.tgz > SHA256SUMS-monomory.txt)
 
-      - name: Publier la Release GitHub
+      - name: Publier la Release GitHub (dépôt public de releases)
         uses: softprops/action-gh-release@v2
         with:
+          repository: ${{ env.RELEASE_REPO }}
+          token: ${{ env.RELEASE_TOKEN }}
           tag_name: ${{ steps.meta.outputs.tag }}
           name: Monority Memory (monomory) ${{ steps.meta.outputs.tag }}
-          generate_release_notes: true
+          body: |
+            ## Monority Memory (monomory) ${{ steps.meta.outputs.tag }}
+
+            - Tarball npm : `monomory-<version>.tgz` + `SHA256SUMS-monomory.txt`
+            - npm : https://www.npmjs.com/package/monomory
+            - Docker : `ghcr.io/monority/monomory` et Docker Hub (`linux/amd64`, `linux/arm64`)
+
+            Site officiel : https://monority.dev
           files: |
             release-assets/*.tgz
             release-assets/SHA256SUMS-monomory.txt
@@ -150,14 +169,15 @@ jobs:
     steps:
       - name: Declencher la synchronisation du Hub (optionnel)
         env:
-          HUB_TOKEN: ${{ secrets.HUB_DISPATCH_TOKEN }}
+          HUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           if [ -z "$HUB_TOKEN" ]; then
-            echo "HUB_DISPATCH_TOKEN absent : le Hub se synchronisera au prochain passage planifie."
+            echo "RELEASE_TOKEN absent : le Hub se synchronisera au prochain passage planifie."
             exit 0
           fi
           curl -fsSL -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer ${HUB_TOKEN}" \
             https://api.github.com/repos/monority/monority-hub/dispatches \
-            -d '{"event_type":"app-released","client_payload":{"app":"monority-memory","tag":"${{ needs.npm-package.outputs.tag }}"}}'
+            -d '{"event_type":"app-released","client_payload":{"app":"monority-memory","tag":"${{ needs.npm-package.outputs.tag }}"}}' \
+            || echo "Avertissement : dispatch du Hub impossible (verifie les droits du jeton sur monority-hub)."
