@@ -34,6 +34,7 @@ const LOCALE_OPTIONS: readonly LocaleSwitchOption[] = [
   { code: 'en', label: 'EN', ariaLabel: 'English' },
 ];
 
+const APP_VERSION = 'v0.2.16';
 const NPM_PACKAGE_URL = 'https://www.npmjs.com/package/monomory';
 
 const MCP_STDIO_CONFIG = `{
@@ -51,8 +52,8 @@ const MCP_DOCKER_CONFIG = `{
       "command": "node",
       "args": ["/usr/local/bin/monomory-mcp-bridge.mjs"],
       "env": {
-        "MONOMORY_MCP_URL": "http://host.docker.internal:3300/api/mcp",
-        "MONOMORY_MCP_TOKEN": "<MONORITY_MCP_TOKEN>"
+        "MONOMORY_MCP_URL": "http://monomory:3300/api/mcp",
+        "MONOMORY_MCP_TOKEN_FILE": "/run/secrets/monomory_mcp_token"
       }
     }
   }
@@ -67,6 +68,7 @@ const COPY = {
     navTokensFull: 'Budget tokens',
     navInstall: 'Installer',
     navMcp: 'MCP',
+    navChangelog: 'Mises à jour',
     installCta: 'Installer en local',
     npmCta: 'Voir sur npm',
     menuOpen: 'Ouvrir le menu',
@@ -106,33 +108,42 @@ const COPY = {
     rowDockerWithout: 'Montage complet du repo',
     rowDockerWith: 'Pont HTTP + Bearer',
     installTitle: 'Installer monomory',
-    installDesc: '1 commande npx ou image Docker prête à l’emploi — aucune source à cloner',
+    installDesc: 'Une seule ligne suffit — sans prérequis Node, sans droit admin, connexion IA incluse',
     installTabsAria: 'Modes d’installation',
-    installTabNpx: 'npx CLI',
+    installTabUnix: 'macOS / Linux',
+    installTabWindows: 'Windows',
+    installTabNpx: 'npx',
     installTabDocker: 'Docker',
+    unixHint:
+      'Installe monomory (et Node 22 portable si absent), connecte vos outils IA et ouvre l’interface sur :3300.',
+    unixTerminalTitle: 'Terminal (macOS / Linux)',
+    unixCommand: 'curl -fsSL https://mory.monority.dev/install.sh | sh',
+    unixOut: 'Installe monomory, connecte Claude / Cursor / Windsurf et ouvre http://127.0.0.1:3300',
+    windowsHint:
+      'Sans droit admin ni Node.js requis — vérifie SHA-256, installe monomory, connecte vos IA et ouvre l’app.',
+    windowsTerminalTitle: 'PowerShell (Windows 10 / 11)',
+    windowsCommand: 'irm https://mory.monority.dev/install.ps1 | iex',
+    windowsOut: 'Installe monomory dans %LOCALAPPDATA%\\monomory et ouvre http://127.0.0.1:3300',
     npxHint:
-      'Démarre l’interface locale (:3300, bascule auto si port occupé), ouvre le navigateur et connecte vos outils IA en 1 clic.',
-    npxTerminalTitle: 'CLI locale (Windows / macOS / Linux · Node 22+)',
-    npxTerminalCopy: `npx monomory\nnpx monomory setup\nnpx monomory doctor --fix`,
-    npxAppOut: 'Ouvre http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
-    npxSetupOut: 'Détecte et connecte Claude, Cursor, Windsurf (sauvegarde .bak)',
-    npxDoctorOut: 'Diagnostic multi-OS et réparation automatique',
+      'Si vous avez déjà Node.js 22.13+, une seule commande lance l’app, connecte vos IA et ouvre le navigateur.',
+    npxTerminalTitle: 'npx (Node 22+)',
+    npxCommand: 'npx -y monomory',
+    npxOut: 'Ouvre http://127.0.0.1:3300 · SQLite WAL (~/.monority/memory.sqlite)',
     dockerInstallHint:
-      'Générez en 1 commande le jeton secret, le pont autonome et docker-compose.yml (Windows, macOS et Linux natif).',
-    dockerTerminalTitle: 'Kit Docker clé en main',
-    dockerTerminalCopy: `npx monomory docker-init\ndocker compose up -d`,
-    dockerInitOut: 'Crée secrets/monomory_mcp_token, monomory-mcp-bridge.mjs et docker-compose.yml',
-    dockerComposeOut: 'Conteneur monomory actif sur http://127.0.0.1:3300 avec volume /data',
+      'Génère le jeton secret, le pont MCP et docker-compose.yml, puis démarre le conteneur automatiquement.',
+    dockerTerminalTitle: 'Docker (kit clé en main)',
+    dockerCommand: 'npx -y monomory docker-init --up',
+    dockerOut: 'Démarre monomory sur http://127.0.0.1:3300 avec volume persistant /data',
     mcpTitle: 'Connecter vos outils IA (MCP)',
-    mcpDesc: 'Connexion automatique en 1 clic (npx monomory setup) ou configuration manuelle',
+    mcpDesc: 'Connexion automatique avec sauvegarde .bak pour 6 clients IA ou configuration manuelle',
     mcpConfigTitle: 'Configuration client MCP',
-    mcpConfigDesc: 'Claude Code, Cursor, Windsurf ou CLI IA en conteneur Docker',
+    mcpConfigDesc: 'Claude Code, Claude Desktop, Cursor, Windsurf, OpenCode, Codex CLI & Docker',
     mcpTabsAria: 'Configurations MCP',
     tabStdio: 'MCP stdio (npx)',
     tabDockerBridge: 'Pont Docker CLI',
-    stdioHint: 'Automatique via `npx monomory setup`, ou copiez ce bloc manuellement :',
+    stdioHint: 'Automatique au lancement (ou via `monomory setup`), ou copiez ce bloc manuellement :',
     dockerBridgeHint:
-      'Générez le kit complet avec `npx monomory docker-init` (ou `npx monomory print-bridge`) :',
+      'Générez le kit complet avec `npx -y monomory docker-init --up` (ou `monomory print-bridge`) :',
     toolsCardTitle: '4 outils MCP · Cible native Rust',
     toolsCardDesc: 'Surface minimale pour limiter les tokens et garder la validation humaine',
     toolListProjects: 'IDs, statuts et compteurs sans charger le contenu',
@@ -141,7 +152,35 @@ const COPY = {
     toolRecordQuestion: 'Point à trancher relié au projet actif',
     rustTitle: 'Cible desktop native :',
     rustSpecs: 'rusqlite (WAL) · notify + sha2 (watcher 0 token) · ~15 Mo RAM',
-    footerDesc: 'Mémoire projet locale, hors ligne et traçable · SQLite WAL & JSON v1.',
+    changelogTitle: 'Mises à jour',
+    changelogDesc: `Dernière version publiée : ${APP_VERSION} · npm & Docker multi-arch (amd64 / arm64)`,
+    changelogReleases: [
+      {
+        version: 'v0.2.16',
+        date: '19 déc. 2026',
+        summary:
+          'Installeurs 1 ligne sans prérequis Node (install.sh & install.ps1 vérifiés SHA-256), détection auto de l’OS sur le site, support complet de MONORITY_DATA_DIR, Dockerfile résilient, autostart protégé contre _npx et CSS vitrine réduite de 34 %.',
+      },
+      {
+        version: 'v0.2.15',
+        date: '18 déc. 2026',
+        summary:
+          'Séparation complète entre le site vitrine (mory.monority.dev) et l’application locale, paquet npm allégé à ~543 Ko (4 dépendances runtime uniquement) et synchronisation disque SQLite WAL directe.',
+      },
+      {
+        version: 'v0.2.14',
+        date: '18 déc. 2026',
+        summary:
+          'Imports CSS modulaires natifs @monority/ui et simplification en 2 thèmes officiels uniquement : Clair (light) et Noir pur (oled).',
+      },
+      {
+        version: 'v0.2.10',
+        date: '18 déc. 2026',
+        summary:
+          'Kit Docker clé en main (docker-init --up), connexion automatique 1 clic pour 6 clients IA (Claude Code, Claude Desktop, Cursor, Windsurf, OpenCode, Codex CLI), diagnostic doctor --fix et démarrage auto multi-OS.',
+      },
+    ],
+    footerDesc: `Mémoire projet locale, hors ligne et traçable · ${APP_VERSION} · SQLite WAL.`,
     footerLegal: 'Local-first · Hors ligne · Construit avec @monority/ui',
     footerBackTop: 'Haut de page',
     footerProductTitle: 'Produit',
@@ -159,6 +198,7 @@ const COPY = {
     navTokensFull: 'Token budget',
     navInstall: 'Install',
     navMcp: 'MCP',
+    navChangelog: 'Changelog',
     installCta: 'Install locally',
     npmCta: 'View on npm',
     menuOpen: 'Open menu',
@@ -198,33 +238,42 @@ const COPY = {
     rowDockerWithout: 'Full repo volume mount',
     rowDockerWith: 'HTTP bridge + Bearer',
     installTitle: 'Install monomory',
-    installDesc: 'One-command npx CLI or ready-to-run Docker image — nothing to clone',
+    installDesc: 'One single line — no Node prerequisite, no admin rights, AI tools wired automatically',
     installTabsAria: 'Installation options',
-    installTabNpx: 'npx CLI',
+    installTabUnix: 'macOS / Linux',
+    installTabWindows: 'Windows',
+    installTabNpx: 'npx',
     installTabDocker: 'Docker',
+    unixHint:
+      'Installs monomory (and portable Node 22 if missing), wires your AI tools, and opens the app on :3300.',
+    unixTerminalTitle: 'Terminal (macOS / Linux)',
+    unixCommand: 'curl -fsSL https://mory.monority.dev/install.sh | sh',
+    unixOut: 'Installs monomory, connects Claude / Cursor / Windsurf, and opens http://127.0.0.1:3300',
+    windowsHint:
+      'No admin rights or Node.js required — SHA-256 verified, installs monomory, wires AI tools, and opens the app.',
+    windowsTerminalTitle: 'PowerShell (Windows 10 / 11)',
+    windowsCommand: 'irm https://mory.monority.dev/install.ps1 | iex',
+    windowsOut: 'Installs monomory in %LOCALAPPDATA%\\monomory and opens http://127.0.0.1:3300',
     npxHint:
-      'Starts the local workspace (:3300, auto-shifts if busy), opens your browser, and connects your AI tools in 1 click.',
-    npxTerminalTitle: 'Local CLI (Windows / macOS / Linux · Node 22+)',
-    npxTerminalCopy: `npx monomory\nnpx monomory setup\nnpx monomory doctor --fix`,
-    npxAppOut: 'Opens http://127.0.0.1:3300 · SQLite WAL (.monority/memory.sqlite)',
-    npxSetupOut: 'Auto-detects and connects Claude, Cursor, Windsurf (.bak backup)',
-    npxDoctorOut: 'Cross-OS diagnostics and automatic repair',
+      'Already on Node.js 22.13+? One command starts the app, connects your AI clients, and opens your browser.',
+    npxTerminalTitle: 'npx (Node 22+)',
+    npxCommand: 'npx -y monomory',
+    npxOut: 'Opens http://127.0.0.1:3300 · SQLite WAL (~/.monority/memory.sqlite)',
     dockerInstallHint:
-      'Generate your secret token, zero-dep bridge, and docker-compose.yml in one command (Windows, macOS & native Linux).',
-    dockerTerminalTitle: 'Turnkey Docker Kit',
-    dockerTerminalCopy: `npx monomory docker-init\ndocker compose up -d`,
-    dockerInitOut: 'Creates secrets/monomory_mcp_token, monomory-mcp-bridge.mjs, and docker-compose.yml',
-    dockerComposeOut: 'monomory container running on http://127.0.0.1:3300 with /data volume',
+      'Generates the secret token, MCP bridge, and docker-compose.yml, then starts the container automatically.',
+    dockerTerminalTitle: 'Docker (turnkey kit)',
+    dockerCommand: 'npx -y monomory docker-init --up',
+    dockerOut: 'Starts monomory on http://127.0.0.1:3300 with persistent /data volume',
     mcpTitle: 'Connect your AI tools (MCP)',
-    mcpDesc: 'One-click automatic setup (npx monomory setup) or manual JSON configuration',
+    mcpDesc: 'Automatic setup with .bak backups for 6 AI clients, or manual JSON configuration',
     mcpConfigTitle: 'MCP client configuration',
-    mcpConfigDesc: 'Claude Code, Cursor, Windsurf, or Dockerized AI CLIs',
+    mcpConfigDesc: 'Claude Code, Claude Desktop, Cursor, Windsurf, OpenCode, Codex CLI & Docker',
     mcpTabsAria: 'MCP configurations',
     tabStdio: 'MCP stdio (npx)',
     tabDockerBridge: 'Docker CLI bridge',
-    stdioHint: 'Run `npx monomory setup` automatically, or paste this block manually:',
+    stdioHint: 'Automatic on first start (or via `monomory setup`), or paste this block manually:',
     dockerBridgeHint:
-      'Generate the full kit with `npx monomory docker-init` (or export via `npx monomory print-bridge`):',
+      'Generate the full kit with `npx -y monomory docker-init --up` (or export via `monomory print-bridge`):',
     toolsCardTitle: '4 MCP tools · Native Rust target',
     toolsCardDesc: 'Minimal tool surface to keep token usage low and human review mandatory',
     toolListProjects: 'IDs, statuses, and counters without loading payloads',
@@ -233,6 +282,34 @@ const COPY = {
     toolRecordQuestion: 'Open question linked to the active project',
     rustTitle: 'Native desktop target:',
     rustSpecs: 'rusqlite (WAL) · notify + sha2 (0-token watcher) · ~15 MB RAM',
+    changelogTitle: 'Changelog',
+    changelogDesc: `Latest release: ${APP_VERSION} · npm & multi-arch Docker (amd64 / arm64)`,
+    changelogReleases: [
+      {
+        version: 'v0.2.16',
+        date: 'Dec 19, 2026',
+        summary:
+          'Zero-prerequisite one-line installers (SHA-256 verified install.sh & install.ps1), automatic OS tab detection, full MONORITY_DATA_DIR support, resilient Dockerfile, _npx-safe autostart, and 34% smaller site CSS.',
+      },
+      {
+        version: 'v0.2.15',
+        date: 'Dec 18, 2026',
+        summary:
+          'Clean separation between the static site (mory.monority.dev) and local app, lean ~543 KB npm tarball (only 4 runtime dependencies), and direct SQLite WAL disk hydration.',
+      },
+      {
+        version: 'v0.2.14',
+        date: 'Dec 18, 2026',
+        summary:
+          'Native modular @monority/ui CSS imports and two focused themes only: Light and pure Black (oled).',
+      },
+      {
+        version: 'v0.2.10',
+        date: 'Dec 18, 2026',
+        summary:
+          'Turnkey Docker kit (docker-init --up), 1-click auto-wiring for 6 AI clients (Claude Code, Claude Desktop, Cursor, Windsurf, OpenCode, Codex CLI), doctor --fix, and cross-OS login autostart.',
+      },
+    ],
     enBriefSample: `# Project Brief: Monority — Local Core Foundation [Active | Phase 1 · Local Core]
 Objective: Ship a local-first release usable for months with zero context loss and no cloud dependency.
 Status: Modular monolith architecture validated. Sync invariants proven across 20 scenarios; current focus on handoff UX and provenance.
@@ -247,7 +324,7 @@ Status: Modular monolith architecture validated. Sync invariants proven across 2
 
 ## Open Questions
 - [?] Enable SQLCipher by default at public release or rely on OS disk encryption?`,
-    footerDesc: 'Local-first, offline, traceable project memory · SQLite WAL & JSON v1.',
+    footerDesc: `Local-first, offline, traceable project memory · ${APP_VERSION} · SQLite WAL.`,
     footerLegal: 'Local-first · Offline · Built with @monority/ui',
     footerBackTop: 'Back to top',
     footerProductTitle: 'Product',
@@ -346,26 +423,30 @@ export function LandingView({
     return raw > 0 ? Math.round(((raw - displayedBriefTokens) / raw) * 100) : 0;
   }, [locale, liveBrief, displayedBriefTokens]);
 
+  const defaultInstallTab = useMemo(() => {
+    if (typeof navigator === 'undefined') return 'unix';
+    const ua = `${navigator.userAgent || ''} ${navigator.platform || ''}`.toLowerCase();
+    return ua.includes('win') ? 'windows' : 'unix';
+  }, []);
+
+  const unixCommands: TerminalCommandItem[] = useMemo(
+    () => [{ prompt: '$', command: t.unixCommand, output: t.unixOut, status: 'success' }],
+    [t.unixCommand, t.unixOut],
+  );
+
+  const windowsCommands: TerminalCommandItem[] = useMemo(
+    () => [{ prompt: '>', command: t.windowsCommand, output: t.windowsOut, status: 'success' }],
+    [t.windowsCommand, t.windowsOut],
+  );
+
   const npxCommands: TerminalCommandItem[] = useMemo(
-    () => [
-      { prompt: '$', command: 'npx monomory', output: t.npxAppOut, status: 'success' },
-      { prompt: '$', command: 'npx monomory setup', output: t.npxSetupOut, status: 'info' },
-      { prompt: '$', command: 'npx monomory doctor --fix', output: t.npxDoctorOut, status: 'info' },
-    ],
-    [t.npxAppOut, t.npxSetupOut, t.npxDoctorOut],
+    () => [{ prompt: '$', command: t.npxCommand, output: t.npxOut, status: 'success' }],
+    [t.npxCommand, t.npxOut],
   );
 
   const dockerCommands: TerminalCommandItem[] = useMemo(
-    () => [
-      {
-        prompt: '$',
-        command: 'npx monomory docker-init',
-        output: t.dockerInitOut,
-        status: 'success',
-      },
-      { prompt: '$', command: 'docker compose up -d', output: t.dockerComposeOut, status: 'info' },
-    ],
-    [t.dockerInitOut, t.dockerComposeOut],
+    () => [{ prompt: '$', command: t.dockerCommand, output: t.dockerOut, status: 'success' }],
+    [t.dockerCommand, t.dockerOut],
   );
 
   const mcpToolsItems: DataListItem[] = useMemo(
@@ -394,6 +475,23 @@ export function LandingView({
     [t.toolListProjects, t.toolGetBrief, t.toolRecordDecision, t.toolRecordQuestion],
   );
 
+  const changelogItems: DataListItem[] = useMemo(
+    () =>
+      t.changelogReleases.map((rel) => ({
+        key: rel.version,
+        label: (
+          <Stack direction="horizontal" align="center" gap="xs">
+            <Code size="xs">{rel.version}</Code>
+            <Text size="xs" tone="muted">
+              {rel.date}
+            </Text>
+          </Stack>
+        ),
+        value: rel.summary,
+      })),
+    [t.changelogReleases],
+  );
+
   const footerColumns: readonly SiteFooterColumn[] = useMemo(
     () => [
       {
@@ -403,6 +501,7 @@ export function LandingView({
           { label: t.navTokensFull, href: '#tokens' },
           { label: t.navInstall, href: '#install' },
           { label: t.navMcp, href: '#mcp' },
+          { label: t.navChangelog, href: '#changelog' },
         ],
       },
       {
@@ -422,6 +521,7 @@ export function LandingView({
       t.navTokensFull,
       t.navInstall,
       t.navMcp,
+      t.navChangelog,
     ],
   );
 
@@ -441,6 +541,7 @@ export function LandingView({
           <Topbar.Link href="#tokens">{t.navTokens}</Topbar.Link>
           <Topbar.Link href="#install">{t.navInstall}</Topbar.Link>
           <Topbar.Link href="#mcp">{t.navMcp}</Topbar.Link>
+          <Topbar.Link href="#changelog">{t.navChangelog}</Topbar.Link>
         </Topbar.Nav>
 
         <Topbar.Actions>
@@ -482,6 +583,7 @@ export function LandingView({
           <Topbar.Link href="#tokens">{t.navTokensFull}</Topbar.Link>
           <Topbar.Link href="#install">{t.navInstall}</Topbar.Link>
           <Topbar.Link href="#mcp">{t.navMcp}</Topbar.Link>
+          <Topbar.Link href="#changelog">{t.navChangelog}</Topbar.Link>
         </Topbar.MobileMenu>
       </Topbar>
 
@@ -646,14 +748,48 @@ export function LandingView({
               <Card padding="lg" variant="default">
                 <Card.Content>
                   <Tabs
-                    defaultValue="npx"
+                    defaultValue={defaultInstallTab}
                     size="sm"
                     aria-label={t.installTabsAria}
                   >
                     <Tabs.List>
+                      <Tabs.Trigger value="unix">{t.installTabUnix}</Tabs.Trigger>
+                      <Tabs.Trigger value="windows">{t.installTabWindows}</Tabs.Trigger>
                       <Tabs.Trigger value="npx">{t.installTabNpx}</Tabs.Trigger>
                       <Tabs.Trigger value="docker">{t.installTabDocker}</Tabs.Trigger>
                     </Tabs.List>
+
+                    <Tabs.Content value="unix">
+                      <Stack gap="sm">
+                        <Text size="sm" tone="muted">
+                          {t.unixHint}
+                        </Text>
+                        <Terminal
+                          variant="flat"
+                          title={t.unixTerminalTitle}
+                          controls={false}
+                          copyable
+                          copyValue={t.unixCommand}
+                          commands={unixCommands}
+                        />
+                      </Stack>
+                    </Tabs.Content>
+
+                    <Tabs.Content value="windows">
+                      <Stack gap="sm">
+                        <Text size="sm" tone="muted">
+                          {t.windowsHint}
+                        </Text>
+                        <Terminal
+                          variant="flat"
+                          title={t.windowsTerminalTitle}
+                          controls={false}
+                          copyable
+                          copyValue={t.windowsCommand}
+                          commands={windowsCommands}
+                        />
+                      </Stack>
+                    </Tabs.Content>
 
                     <Tabs.Content value="npx">
                       <Stack gap="sm">
@@ -665,7 +801,7 @@ export function LandingView({
                           title={t.npxTerminalTitle}
                           controls={false}
                           copyable
-                          copyValue={t.npxTerminalCopy}
+                          copyValue={t.npxCommand}
                           commands={npxCommands}
                         />
                       </Stack>
@@ -681,7 +817,7 @@ export function LandingView({
                           title={t.dockerTerminalTitle}
                           controls={false}
                           copyable
-                          copyValue={t.dockerTerminalCopy}
+                          copyValue={t.dockerCommand}
                           commands={dockerCommands}
                         />
                       </Stack>
@@ -775,6 +911,27 @@ export function LandingView({
                   </Card.Footer>
                 </Card>
               </Grid>
+            </Section.Content>
+          </Section>
+
+          {/* 6. Changelog — Public Release History */}
+          <Section id="changelog" variant="architectural" spacing="lg">
+            <Section.Header layout="split">
+              <Section.Title as="h2">{t.changelogTitle}</Section.Title>
+              <Section.Description>{t.changelogDesc}</Section.Description>
+            </Section.Header>
+
+            <Section.Content>
+              <Card padding="lg" variant="default">
+                <Card.Content>
+                  <DataList
+                    divided
+                    size="sm"
+                    orientation="vertical"
+                    items={changelogItems}
+                  />
+                </Card.Content>
+              </Card>
             </Section.Content>
           </Section>
         </main>

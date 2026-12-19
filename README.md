@@ -3,73 +3,125 @@
 ![Release](https://img.shields.io/badge/release-v0.2.16-09090b?style=flat-square)
 ![Node](https://img.shields.io/badge/node-22.13%2B-09090b?style=flat-square)
 ![npm](https://img.shields.io/badge/npm-monomory-09090b?style=flat-square)
-![Docker](https://img.shields.io/badge/docker-ready-09090b?style=flat-square)
+![Docker](https://img.shields.io/badge/docker-amd64%20%7C%20arm64-09090b?style=flat-square)
 ![Design](https://img.shields.io/badge/design-ui.monority.dev-09090b?style=flat-square)
 
-Local-first, offline, traceable project memory and MCP bridge for your AI coding tools.
+**Local-first, offline, traceable project memory and MCP bridge for your AI coding tools.**
 
-**monomory** keeps your project memory (decisions, constraints, open questions, sources, documents) in one local SQLite file — `~/.monority/memory.sqlite` by default, or any path set with `--data` / `MONORITY_DATA_FILE` / `MONORITY_DATA_DIR`. Your AI tools read a compact, token-capped brief through MCP, and every proposal lands in a review queue until you approve it.
+`monomory` stores your project decisions, constraints, open questions, sources, and documents in a single local SQLite WAL database (`~/.monority/memory.sqlite`). Your AI tools read a compact, token-capped brief (~350 tokens instead of 15,000+) via MCP, and every AI proposal lands in a human review queue before becoming project truth.
 
-- Website: **[mory.monority.dev](https://mory.monority.dev/)** · UI library: **[ui.monority.dev](https://ui.monority.dev/)** · Changelog: [CHANGELOG.md](CHANGELOG.md)
+- **Website**: [mory.monority.dev](https://mory.monority.dev/)
+- **Changelog**: [mory.monority.dev/#changelog](https://mory.monority.dev/#changelog)
+- **Design System**: [ui.monority.dev](https://ui.monority.dev/)
 
-## Features
+---
 
-- **Zero-action start (`npx monomory`)** — starts the local app (free port starting at 3300, opens the browser), auto-connects every detected AI client (Claude Code, Claude Desktop, Cursor, Windsurf, OpenCode, Codex CLI) with a `.monomory.bak` backup, installs a silent login autostart, and reuses an already running instance instead of spawning a duplicate.
-- **Portable Windows installer (`install-monomory.ps1`)** — no Node.js required and no admin rights: downloads a SHA-256 verified portable Node 22 runtime into `%LOCALAPPDATA%\monomory`, installs monomory, writes the `monomory.cmd` shim and a double-click `Monomory.cmd` launcher, updates the user PATH, runs client auto-setup + autostart, and provides `-SelfTest` for an automated PASS/FAIL report (`Monomory-Setup.cmd`).
-- **Turnkey Docker kit (`npx monomory docker-init [--up]`)** — official image `monority/monomory:latest` (amd64 + arm64) with persistent `/data` volume. `docker-init` generates a 0600 Bearer secret (`secrets/monomory_mcp_token`), the zero-dependency stdio→HTTP bridge (`monomory-docker-mcp-bridge.mjs`), `mcp-docker.json`, and a ready `docker-compose.yml`; `--up` starts it and waits for `/api/health`.
-- **MCP server** — HTTP endpoint `/api/mcp` (Bearer token) and stdio command `monomory mcp`, exposing 4 tools: `list_projects`, `get_project_brief` (token-capped), `record_decision`, `record_open_question`.
-- **Human-in-the-loop review** — every `record_decision` is an idempotent proposal; nothing becomes project truth until you approve it. Legacy `monomory` entries can be restored from `.monomory.bak`.
-- **Zero-token Markdown & ADR scanner** — deterministic local parser extracts decisions, constraints, hypotheses, risks, and open questions from Markdown/ADR files and `<!-- monority:decision -->` blocks without any LLM call. Optional Gemini-powered features (semantic search, extraction, audit) are only enabled when `GEMINI_API_KEY` is configured.
-- **Self-healing diagnostics (`npx monomory doctor [--fix]`)** — checks Node/SQLite WAL, storage permissions, port, Docker MCP token, autostart and AI client configs; `--fix` repairs what can be.
-- **Two themes, design system only** — the UI is built exclusively with components from `@monority/ui` (no raw HTML controls), modular CSS imports (`core.css`, `themes/oled.css`, `utilities.css`, `recipes/*.css`), and exactly two themes: **Light** and **Black** (`light` / `oled`).
+## One-Line Install (Recommended)
 
-## Quick Start
+No Node.js prerequisite, no admin rights, nothing to clone:
 
-Requires **Node.js >= 22.13.0** (built-in `node:sqlite`).
+```bash
+# macOS / Linux
+curl -fsSL https://mory.monority.dev/install.sh | sh
+```
+
+```powershell
+# Windows (PowerShell)
+irm https://mory.monority.dev/install.ps1 | iex
+```
+
+Both scripts automatically detect Node.js >= 22.13 (or download a SHA-256 verified portable Node 22 runtime privately), install `monomory`, add it to your user `PATH`, connect detected AI tools with `.monomory.bak` backups, configure login autostart, and open `http://127.0.0.1:3300`.
+
+### Already on Node.js 22.13+?
 
 ```bash
 npx -y monomory
 ```
 
-Then open <http://127.0.0.1:3300/app>. That single command: starts the app, hydrates from `~/.monority/memory.sqlite`, connects detected AI clients, installs login autostart (skip with `MONOMORY_NO_AUTOSTART=1`; skip client setup with `MONOMORY_NO_AUTO_SETUP=1`), and opens the browser.
+### Turnkey Docker Kit
 
-**Windows without Node** — run `Monomory-Setup.cmd` (wraps `install-monomory.ps1 -SelfTest`); files land in `%LOCALAPPDATA%\monomory`, launch later with the generated `Monomory.cmd`.
+```bash
+npx -y monomory docker-init --up
+```
 
-## CLI
+Generates a `0600` Bearer secret (`secrets/monomory_mcp_token`), the zero-dependency stdio-to-HTTP bridge (`monomory-mcp-bridge.mjs`), `mcp-docker.json`, and `docker-compose.yml`, then starts the container with persistent `/data` volume and waits for `/api/health`.
+
+---
+
+## Token Budget
+
+| Action | Without monomory | With monomory |
+|---|---|---|
+| Session start context | 15,000+ tokens | **~350 tokens** (`get_project_brief`) |
+| Extract from Markdown / ADRs | LLM re-parsing | **0 tokens** (deterministic local parser) |
+| Record a decision | Manual copy-paste | **~80 tokens** (idempotent MCP proposal) |
+| AI CLI inside Docker | Full repo mount | **HTTP bridge + Bearer secret** |
+
+---
+
+## Key Features
+
+- **Automatic AI client wiring (6 clients)** — auto-detects and connects **Claude Code**, **Claude Desktop**, **Cursor**, **Windsurf**, **OpenCode**, and **Codex CLI** (JSON & TOML), always creating a `.monomory.bak` backup with 1-click restore.
+- **Human-in-the-loop review** — every `record_decision` and `record_open_question` call is idempotent and queued for human approval; AI agents never silently overwrite project truth.
+- **Zero-token Markdown & ADR scanner** — extracts decisions, constraints, hypotheses, risks, and open questions from Markdown/ADR files and `<!-- monority:decision -->` blocks locally without any LLM call. Optional Gemini features activate only when `GEMINI_API_KEY` is configured.
+- **Lightweight npm package** — ~543 KB compiled bundle, only 4 runtime dependencies (`express`, `dotenv`, `pg`, `@google/genai`), built-in Node 22 `node:sqlite` WAL engine (no native C++ addons).
+- **Self-healing diagnostics** — `monomory doctor --fix` checks Node/SQLite WAL, storage permissions, port `3300`, Docker MCP token, autostart, and AI client configs.
+- **Clean local UI** — built strictly with `@monority/ui` components in 2 themes: **Light** and **Black** (`oled`).
+
+---
+
+## CLI Reference
 
 | Command | Description |
 |---|---|
-| `monomory [--port 3300] [--host 127.0.0.1] [--data <path>] [--no-open]` | Start the local app (also connects AI clients and installs autostart on first run) |
-| `monomory setup [--client <id>]` | Connect AI clients explicitly (IDs: `claude-code`, `claude-desktop`, `cursor`, `windsurf`, `opencode`, `codex`) |
-| `monomory doctor [--fix] [--port]` | Diagnose and repair the local install |
-| `monomory autostart [--install\|--remove\|--status]` | Manage the login launcher (Windows Startup VBS, macOS LaunchAgent, Linux XDG autostart) |
-| `monomory docker-init [--dir <d>] [--port] [--name] [--up]` | Generate the Docker kit, optionally start it and open the browser |
-| `monomory print-bridge` / `monomory bridge --check` | Export the stdio→HTTP bridge / test it against a running instance |
-| `monomory mcp` | Stdio MCP server (used by AI clients) |
+| `monomory [--port 3300] [--host 127.0.0.1] [--data <path>] [--no-open]` | Start the local app, auto-connect detected AI clients, and open the browser |
+| `monomory setup [--client <id>] [--all]` | Connect AI clients (`claude-code`, `claude-desktop`, `cursor`, `windsurf`, `opencode`, `codex`) |
+| `monomory doctor [--fix] [--port <port>]` | Diagnose and auto-repair the local environment |
+| `monomory autostart [--install\|--remove\|--status]` | Manage silent login autostart (macOS LaunchAgent, Linux XDG, Windows Startup) |
+| `monomory docker-init [--dir <dir>] [--port <port>] [--name <name>] [--up]` | Generate the Docker kit (secret, bridge, compose) and optionally start it |
+| `monomory print-bridge` / `monomory bridge --check` | Export the standalone stdio-to-HTTP bridge or verify connectivity |
+| `monomory mcp [--data <path>]` | Start the stdio MCP server (used by AI clients) |
 
-Environment variables: `MONORITY_DATA_FILE` (SQLite file), `MONORITY_DATA_DIR` (store directory), `MONORITY_MCP_TOKEN` / `MONORITY_MCP_TOKEN_FILE` (Bearer auth for `/api/mcp`), `MONOMORY_PORT`, `MONOMORY_BIND_HOST`, `MONOMORY_NO_AUTO_SETUP`, `MONOMORY_NO_AUTOSTART`, `GEMINI_API_KEY` (optional).
+### Environment Variables
+
+| Variable | Purpose |
+|---|---|
+| `MONORITY_DATA_FILE` / `MONOMORY_DATA_FILE` | Explicit path to the SQLite database file (default: `~/.monority/memory.sqlite`) |
+| `MONORITY_DATA_DIR` / `MONOMORY_DATA_DIR` | Directory where `memory.sqlite` is stored |
+| `MONORITY_MCP_TOKEN` / `MONORITY_MCP_TOKEN_FILE` | Bearer token (or secret file path) enabling Docker `/api/mcp` access |
+| `MONOMORY_PORT` / `MONOMORY_BIND_HOST` | Server port (default `3300`) and bind host (default `127.0.0.1`) |
+| `MONOMORY_NO_AUTO_SETUP=1` | Skip automatic AI client wiring on startup |
+| `MONOMORY_NO_AUTOSTART=1` | Skip automatic login autostart registration on startup |
+| `GEMINI_API_KEY` | Optional: enables semantic search, AI extraction, and audit tools |
+
+---
 
 ## MCP Tools
 
+Exposed over stdio (`monomory mcp`) and HTTP (`POST /api/mcp` with Bearer token):
+
 | Tool | Purpose |
 |---|---|
-| `list_projects` | List local projects (id, name, counts) |
-| `get_project_brief` | Compact, token-capped project brief |
-| `record_decision` | Submit a decision proposal (review queue, idempotent) |
-| `record_open_question` | Submit an open question (review queue, idempotent) |
+| `list_projects` | List local projects (`id`, name, status, counts) without loading payloads |
+| `get_project_brief` | Return a compact, token-capped brief (~350 tokens) for the active project |
+| `record_decision` | Submit an idempotent decision proposal to the human review queue |
+| `record_open_question` | Submit an idempotent open question linked to the active project |
 
-## Docker
+---
+
+## Docker (Multi-Arch `amd64` + `arm64`)
 
 ```bash
 docker pull monority/monomory:latest
-docker run -d --name monomory -p 127.0.0.1:3300:3300 -v monomory_data:/data monority/monomory:latest
+docker run -d --name monomory \
+  -p 127.0.0.1:3300:3300 \
+  -v monomory_data:/data \
+  monority/monomory:latest
 ```
 
-Or generate the full kit (secret, bridge, compose with AI-agent example) and start it:
+Also published on GitHub Container Registry as `ghcr.io/monority/monomory:latest`.
 
-```bash
-npx monomory docker-init --dir ./monomory-kit --up
-```
+---
 
 ## Development
 
@@ -77,19 +129,12 @@ npx monomory docker-init --dir ./monomory-kit --up
 npm ci
 npm run dev        # Vite + Express dev server
 npm run lint       # TypeScript checks
-npm run build      # App only -> dist/ (app.html + PWA)
-npm run build:site # Marketing site only -> dist-site/ (no PWA)
-npm run build:dist # App + compiled CLI bundles -> dist/cli/*.mjs
+npm run build      # Local app -> dist/ (app.html + PWA)
+npm run build:site # Marketing site -> dist-site/ (mory.monority.dev)
+npm run build:dist # Local app + compiled CLI bundles -> dist/cli/*.mjs
 ```
 
-`@monority/ui` (>= 1.2.1) provides the component library and modular CSS (`core.css`, `themes/*.css`, `recipes/*.css`).
-
-**Project layout**
-
-- `src/` — React app (views, hooks, domain logic, local storage repository); `src/index.css` + `src/site.css` import `src/ui.css` (modular `@monority/ui` CSS).
-- `server.ts` + `server/` — local Express server (SQLite store, MCP route, local state bridge + SSE, security guards/headers, optional Gemini AI routes).
-- `bin/monomory.mjs` — CLI entrypoint (app launch, setup, doctor, autostart, docker-init, bridge, mcp).
-- `scripts/` — build pipeline (`build-dist.mjs`), MCP stdio entry (`monomory-mcp.ts`), dev verification helpers.
+`@monority/ui` (>= 1.2.1) provides the component library and modular CSS (`core.css`, `themes/oled.css`, `recipes/*.css`).
 
 ## License
 
