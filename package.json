@@ -23,7 +23,7 @@
     "node": ">=22.13.0"
   },
   "bin": {
-    "monomory": "./dist/cli/monomory.mjs"
+    "monomory": "dist/cli/monomory.mjs"
   },
   "files": [
     "dist",

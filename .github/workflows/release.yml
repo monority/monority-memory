@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version à publier (sans le "v", ex: 0.2.6)'
+        description: 'Version à publier (sans le "v", ex: 0.2.16)'
         required: true
-        default: '0.2.6'
+        default: '0.2.16'
       publish_npm:
         description: 'Publier aussi sur npmjs.com (nécessite NPM_TOKEN)'
         type: boolean

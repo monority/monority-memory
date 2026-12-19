@@ -46,6 +46,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: npm ci
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
       - run: npm run lint
-      - run: npm run build
+      - run: npm run build:dist
+      - run: npm run build:site
+      - run: sh -n public/install.sh

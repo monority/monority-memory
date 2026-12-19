@@ -81,13 +81,14 @@ export function createRateLimiter(options: RateLimiterOptions): RequestHandler {
  * Application locale : X-Frame-Options DENY + frame-ancestors 'none' (aucun embarquement autorise).
  */
 export function securityHeadersMiddleware(): RequestHandler {
+  const isProd = process.env.NODE_ENV === 'production';
   const csp = [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob:",
-    "connect-src 'self' ws: wss:",
+    isProd ? "connect-src 'self'" : "connect-src 'self' ws: wss:",
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
@@ -119,7 +120,9 @@ function isDockerBridgeHost(hostname: string): boolean {
   );
 }
 
-function parseHostHeader(rawHost: string | undefined): { host: string; hostname: string } | null {
+function parseHostHeader(
+  rawHost: string | undefined,
+): { host: string; hostname: string; port: string } | null {
   if (!rawHost || typeof rawHost !== 'string') return null;
   const trimmed = rawHost.trim().toLowerCase();
   if (!trimmed || trimmed.includes('/') || trimmed.includes('@') || trimmed.includes(' ')) {
@@ -127,7 +130,11 @@ function parseHostHeader(rawHost: string | undefined): { host: string; hostname:
   }
   try {
     const parsed = new URL(`http://${trimmed}`);
-    return { host: parsed.host.toLowerCase(), hostname: parsed.hostname.toLowerCase() };
+    return {
+      host: parsed.host.toLowerCase(),
+      hostname: parsed.hostname.toLowerCase(),
+      port: parsed.port || '80',
+    };
   } catch {
     return null;
   }
@@ -228,15 +235,12 @@ export function createLocalOriginGuard(options: LocalOriginGuardOptions): Reques
       const originHost = originUrl.host.toLowerCase();
       const originMatchesHost = originHost === parsedHost.host;
 
-      // Also allow localhost <-> 127.0.0.1 on the exact same port in local mode
+      // Also allow localhost <-> 127.0.0.1 / [::1] on the exact same port in local mode
       const originPort = originUrl.port || (originUrl.protocol === 'https:' ? '443' : '80');
-      const hostPort = parsedHost.host.includes(':')
-        ? parsedHost.host.slice(parsedHost.host.lastIndexOf(':') + 1)
-        : '80';
       const bothLoopbackSamePort =
         isLoopbackHost(originUrl.hostname) &&
         isLoopbackHost(parsedHost.hostname) &&
-        originPort === hostPort;
+        originPort === parsedHost.port;
 
       if (!originMatchesHost && !bothLoopbackSamePort) {
         reject(req, res, 'Origine non autorisée pour l’API locale.');

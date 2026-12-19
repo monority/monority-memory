@@ -1,13 +1,69 @@
 #!/bin/sh
 # monomory — installeur 1 ligne (macOS & Linux, sans droit admin, sans prérequis Node)
-# Usage : curl -fsSL https://mory.monority.dev/install.sh | sh
+#
+# Mode local (par défaut, recommandé) :
+#   curl -fsSL https://mory.monority.dev/install.sh | sh
+#
+# Mode conteneur Docker (pour agents IA isolés / homelab) :
+#   curl -fsSL https://mory.monority.dev/install.sh | sh -s -- --docker
+#
+# Options disponibles :
+#   --local | --docker    Mode d'installation (défaut : local)
+#   --port <port>         Port local (défaut : 3300)
+#   --dir <dossier>       Dossier du kit Docker (défaut : ~/.monomory/docker)
+#   --no-autostart        Ne pas installer le démarrage auto au login
+#   --no-setup            Ne pas modifier les configs clients IA au démarrage
+#   --no-open             Ne pas ouvrir le navigateur
 set -eu
 
 MONOMORY_VERSION="${MONOMORY_VERSION:-latest}"
 NODE_VERSION="${MONOMORY_NODE_VERSION:-v22.14.0}"
 INSTALL_ROOT="${MONOMORY_HOME:-$HOME/.monomory}"
 BIN_DIR="${MONOMORY_BIN_DIR:-$HOME/.local/bin}"
+INSTALL_MODE="${MONOMORY_MODE:-local}"
 PORT="${MONOMORY_PORT:-3300}"
+DOCKER_DIR="${MONOMORY_DOCKER_DIR:-$INSTALL_ROOT/docker}"
+NO_AUTOSTART="${MONOMORY_NO_AUTOSTART:-0}"
+NO_AUTO_SETUP="${MONOMORY_NO_AUTO_SETUP:-0}"
+NO_OPEN="${MONOMORY_NO_OPEN:-0}"
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --docker)       INSTALL_MODE="docker" ;;
+    --local)        INSTALL_MODE="local" ;;
+    --no-autostart) NO_AUTOSTART="1" ;;
+    --no-setup)     NO_AUTO_SETUP="1" ;;
+    --no-open)      NO_OPEN="1" ;;
+    --port)
+      [ $# -ge 2 ] || { printf 'Erreur : --port attend une valeur.\n' >&2; exit 1; }
+      PORT="$2"
+      shift
+      ;;
+    --dir)
+      [ $# -ge 2 ] || { printf 'Erreur : --dir attend un chemin.\n' >&2; exit 1; }
+      DOCKER_DIR="$2"
+      shift
+      ;;
+    -h|--help)
+      printf 'Usage : curl -fsSL https://mory.monority.dev/install.sh | sh [-s -- --local|--docker --port 3300 --dir <dossier> --no-autostart --no-setup --no-open]\n'
+      exit 0
+      ;;
+    *)
+      printf 'Option inconnue : %s\n' "$1" >&2
+      exit 1
+      ;;
+  esac
+  shift
+done
+
+case "$PORT" in
+  ''|*[!0-9]*) printf 'Erreur : port invalide (%s).\n' "$PORT" >&2; exit 1 ;;
+esac
+if [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
+  printf 'Erreur : port hors plage (%s).\n' "$PORT" >&2
+  exit 1
+fi
+
 APP_URL="http://127.0.0.1:${PORT}"
 
 say() {
@@ -60,6 +116,9 @@ trap cleanup EXIT INT TERM
 
 need_cmd curl
 need_cmd tar
+if [ "$INSTALL_MODE" = "docker" ]; then
+  need_cmd docker
+fi
 
 OS_RAW="$(uname -s)"
 ARCH_RAW="$(uname -m)"
@@ -77,7 +136,7 @@ case "$ARCH_RAW" in
 esac
 
 say ""
-say "monomory — installation automatique (${OS_NAME}/${ARCH_NAME})"
+say "monomory — installation automatique (${OS_NAME}/${ARCH_NAME} · mode ${INSTALL_MODE})"
 
 NODE_BIN=""
 NPM_BIN=""
@@ -170,10 +229,30 @@ case ":${PATH}:" in
     ;;
 esac
 
-say "  [3/3] Démarrage de monomory et connexion des outils IA..."
+if [ "$INSTALL_MODE" = "docker" ]; then
+  say "  [3/3] Génération et démarrage du kit Docker (${DOCKER_DIR})..."
+  if [ "${MONOMORY_NO_LAUNCH:-0}" != "1" ]; then
+    if [ "$NO_OPEN" = "1" ]; then
+      "$SHIM_PATH" docker-init --dir "$DOCKER_DIR" --port "$PORT" --up --no-open
+    else
+      "$SHIM_PATH" docker-init --dir "$DOCKER_DIR" --port "$PORT" --up
+    fi
+  else
+    "$SHIM_PATH" docker-init --dir "$DOCKER_DIR" --port "$PORT"
+  fi
+  say ""
+  say "✓ Kit Docker monomory prêt → ${APP_URL} (dossier : ${DOCKER_DIR})"
+  say "  Pont MCP pour vos conteneurs : ${DOCKER_DIR}/monomory-mcp-bridge.mjs"
+  say ""
+  exit 0
+fi
+
+say "  [3/3] Démarrage local de monomory et connexion des outils IA..."
 if [ "${MONOMORY_NO_LAUNCH:-0}" != "1" ]; then
   if ! curl -sf "${APP_URL}/api/health" >/dev/null 2>&1; then
-    nohup "$SHIM_PATH" app --port "$PORT" --no-open > "$INSTALL_ROOT/server.log" 2>&1 </dev/null &
+    MONOMORY_NO_AUTOSTART="$NO_AUTOSTART" \
+    MONOMORY_NO_AUTO_SETUP="$NO_AUTO_SETUP" \
+      nohup "$SHIM_PATH" app --port "$PORT" --no-open > "$INSTALL_ROOT/server.log" 2>&1 </dev/null &
     i=0
     while [ "$i" -lt 40 ]; do
       if curl -sf "${APP_URL}/api/health" >/dev/null 2>&1; then
@@ -184,7 +263,7 @@ if [ "${MONOMORY_NO_LAUNCH:-0}" != "1" ]; then
     done
   fi
 
-  if [ "${MONOMORY_NO_OPEN:-0}" != "1" ] && [ -z "${CI:-}" ] && [ -z "${SSH_CONNECTION:-}" ]; then
+  if [ "$NO_OPEN" != "1" ] && [ -z "${CI:-}" ] && [ -z "${SSH_CONNECTION:-}" ]; then
     if [ "$OS_NAME" = "darwin" ] && command -v open >/dev/null 2>&1; then
       open "$APP_URL" >/dev/null 2>&1 || true
     elif [ "$OS_NAME" = "linux" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; then

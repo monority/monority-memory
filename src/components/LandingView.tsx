@@ -130,10 +130,10 @@ const COPY = {
     npxCommand: 'npx -y monomory',
     npxOut: 'Ouvre http://127.0.0.1:3300 · SQLite WAL (~/.monority/memory.sqlite)',
     dockerInstallHint:
-      'Génère le jeton secret, le pont MCP et docker-compose.yml, puis démarre le conteneur automatiquement.',
-    dockerTerminalTitle: 'Docker (kit clé en main)',
-    dockerCommand: 'npx -y monomory docker-init --up',
-    dockerOut: 'Démarre monomory sur http://127.0.0.1:3300 avec volume persistant /data',
+      'Pour agents IA en conteneur ou serveur perso : génère le jeton secret, le pont MCP et démarre le conteneur.',
+    dockerTerminalTitle: 'Docker (optionnel · agents isolés / conteneurs)',
+    dockerCommand: 'curl -fsSL https://mory.monority.dev/install.sh | sh -s -- --docker',
+    dockerOut: 'Crée le kit Docker (~/.monomory/docker) et démarre sur http://127.0.0.1:3300',
     mcpTitle: 'Connecter vos outils IA (MCP)',
     mcpDesc: 'Connexion automatique avec sauvegarde .bak pour 6 clients IA ou configuration manuelle',
     mcpConfigTitle: 'Configuration client MCP',
@@ -159,7 +159,7 @@ const COPY = {
         version: 'v0.2.16',
         date: '19 déc. 2026',
         summary:
-          'Installeurs 1 ligne sans prérequis Node (install.sh & install.ps1 vérifiés SHA-256), détection auto de l’OS sur le site, support complet de MONORITY_DATA_DIR, Dockerfile résilient, autostart protégé contre _npx et CSS vitrine réduite de 34 %.',
+          'Installeurs 1 ligne double mode (local sans Docker par défaut ou --docker pour conteneurs IA, vérifiés SHA-256), durcissement sécurité complet (protection cross-site sur toutes les routes API, rate limit MCP, CSP production stricte) et CSS vitrine réduite de 34 %.',
       },
       {
         version: 'v0.2.15',
@@ -260,10 +260,10 @@ const COPY = {
     npxCommand: 'npx -y monomory',
     npxOut: 'Opens http://127.0.0.1:3300 · SQLite WAL (~/.monority/memory.sqlite)',
     dockerInstallHint:
-      'Generates the secret token, MCP bridge, and docker-compose.yml, then starts the container automatically.',
-    dockerTerminalTitle: 'Docker (turnkey kit)',
-    dockerCommand: 'npx -y monomory docker-init --up',
-    dockerOut: 'Starts monomory on http://127.0.0.1:3300 with persistent /data volume',
+      'For containerized AI agents or homelab: generates the Bearer secret, MCP bridge, and starts the container.',
+    dockerTerminalTitle: 'Docker (optional · isolated AI containers)',
+    dockerCommand: 'curl -fsSL https://mory.monority.dev/install.sh | sh -s -- --docker',
+    dockerOut: 'Generates the Docker kit (~/.monomory/docker) and starts on http://127.0.0.1:3300',
     mcpTitle: 'Connect your AI tools (MCP)',
     mcpDesc: 'Automatic setup with .bak backups for 6 AI clients, or manual JSON configuration',
     mcpConfigTitle: 'MCP client configuration',
@@ -289,7 +289,7 @@ const COPY = {
         version: 'v0.2.16',
         date: 'Dec 19, 2026',
         summary:
-          'Zero-prerequisite one-line installers (SHA-256 verified install.sh & install.ps1), automatic OS tab detection, full MONORITY_DATA_DIR support, resilient Dockerfile, _npx-safe autostart, and 34% smaller site CSS.',
+          'Dual-mode one-line installers (zero-Docker local default or --docker for isolated AI containers, SHA-256 verified), full API security hardening (same-origin guard on all routes, MCP rate limiting, strict production CSP), and 34% smaller site CSS.',
       },
       {
         version: 'v0.2.15',

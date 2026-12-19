@@ -18,18 +18,23 @@ import {
   type McpJsonRpcRequest,
 } from '../mcpService';
 import { isNeonConfigured } from '../neonDb';
-import { createLocalOriginGuard } from '../security';
+import { createLocalOriginGuard, createRateLimiter } from '../security';
 import { validateWorkspaceState } from '../validation';
 
 export function createLocalMcpRouter(): Router {
   const router = express.Router();
 
   const isMcpTokenConfigured = () => Boolean(getConfiguredMcpToken());
-  const canMutateLocalMachine = true;
   const localOriginGuard = createLocalOriginGuard({});
   const mcpOriginGuard = createLocalOriginGuard({
     jsonRpc: true,
     allowDockerHost: isMcpTokenConfigured,
+  });
+  const mcpRateLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 120,
+    code: 'MCP_RATE_LIMITED',
+    message: 'Trop de requêtes MCP. Patientez quelques instants.',
   });
   const localEventHub = createLocalEventHub();
 
@@ -96,27 +101,17 @@ export function createLocalMcpRouter(): Router {
     }
   });
 
-  // Auto-detect installed local AI clients (strictly loopback-only, read-only in sandbox/preview)
+  // Auto-detect installed local AI clients (strictly loopback-only)
   router.get('/local/ai-clients', localOriginGuard, (_req, res) => {
     res.json({
-      can_auto_configure: canMutateLocalMachine,
+      can_auto_configure: true,
       platform: process.platform,
-      clients: canMutateLocalMachine ? detectAiClients() : [],
+      clients: detectAiClients(),
     });
   });
 
   // 1-click AI client MCP configuration with automatic .bak backup (allowlisted IDs only)
   router.post('/local/ai-clients/connect', localOriginGuard, (req, res) => {
-    if (!canMutateLocalMachine) {
-      res.status(403).json({
-        error: {
-          code: 'PREVIEW_READ_ONLY',
-          message:
-            'La configuration automatique en 1 clic nécessite monomory lancé en local (npx monomory).',
-        },
-      });
-      return;
-    }
     const clientId = req.body?.client_id;
     if (!isValidAiClientId(clientId)) {
       res.status(400).json({
@@ -134,15 +129,6 @@ export function createLocalMcpRouter(): Router {
 
   // 1-click restore from .monomory.bak backup (allowlisted IDs only)
   router.post('/local/ai-clients/restore', localOriginGuard, (req, res) => {
-    if (!canMutateLocalMachine) {
-      res.status(403).json({
-        error: {
-          code: 'PREVIEW_READ_ONLY',
-          message: 'La restauration de sauvegarde est disponible uniquement en mode local.',
-        },
-      });
-      return;
-    }
     const clientId = req.body?.client_id;
     if (!isValidAiClientId(clientId)) {
       res.status(400).json({
@@ -164,7 +150,7 @@ export function createLocalMcpRouter(): Router {
       const report = await runDoctor({ skipPortCheck: true });
       res.json({
         ...report,
-        can_auto_configure: canMutateLocalMachine,
+        can_auto_configure: true,
       });
     } catch (err) {
       res.status(500).json({
@@ -177,7 +163,7 @@ export function createLocalMcpRouter(): Router {
   });
 
   // Model Context Protocol (JSON-RPC 2.0) low-token endpoint
-  router.post('/mcp', mcpOriginGuard, (req, res) => {
+  router.post('/mcp', mcpRateLimiter, mcpOriginGuard, (req, res) => {
     if (!verifyMcpBearerAuth(req.headers.authorization)) {
       res.status(401).json({
         jsonrpc: '2.0',

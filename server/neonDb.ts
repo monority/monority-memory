@@ -12,7 +12,7 @@ export function getNeonPool(): Pool {
   const connectionString = process.env.NEON_DATABASE_URL?.trim();
   if (!connectionString || (!connectionString.startsWith('postgres://') && !connectionString.startsWith('postgresql://'))) {
     const err = new Error(
-      'Base PostgreSQL Neon non configurée. Ajoutez NEON_DATABASE_URL dans Settings > Secrets.',
+      'Base PostgreSQL Neon non configurée. Définissez la variable d’environnement NEON_DATABASE_URL (ex. dans .env).',
     ) as Error & { statusCode?: number; code?: string };
     err.statusCode = 503;
     err.code = 'CLOUD_NOT_CONFIGURED';

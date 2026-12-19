@@ -13,7 +13,7 @@ export function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     const err = new Error(
-      'Clé API Gemini absente côté serveur. Configurez GEMINI_API_KEY dans Settings > Secrets ou désactivez l’IA dans les Paramètres.',
+      'Clé API Gemini absente côté serveur. Définissez GEMINI_API_KEY dans votre environnement (.env) ou désactivez l’IA dans les Paramètres.',
     ) as Error & { statusCode?: number; code?: string };
     err.statusCode = 503;
     err.code = 'API_KEY_MISSING';

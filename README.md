@@ -38,13 +38,23 @@ Both scripts automatically detect Node.js >= 22.13 (or download a SHA-256 verifi
 npx -y monomory
 ```
 
-### Turnkey Docker Kit
+### Turnkey Docker Kit (Optional — for Containerized AI Agents)
 
 ```bash
-npx -y monomory docker-init --up
+# macOS / Linux (no Node prerequisite)
+curl -fsSL https://mory.monority.dev/install.sh | sh -s -- --docker
 ```
 
+```powershell
+# Windows (PowerShell)
+$env:MONOMORY_MODE='docker'; irm https://mory.monority.dev/install.ps1 | iex
+```
+
+*(Or with Node 22+ already installed: `npx -y monomory docker-init --up`.)*
+
 Generates a `0600` Bearer secret (`secrets/monomory_mcp_token`), the zero-dependency stdio-to-HTTP bridge (`monomory-mcp-bridge.mjs`), `mcp-docker.json`, and `docker-compose.yml`, then starts the container with persistent `/data` volume and waits for `/api/health`.
+
+> **Installer flags**: `install.sh` supports `--local` (default), `--docker`, `--port <N>`, `--dir <dir>`, `--no-autostart`, `--no-setup`, and `--no-open`. On Windows, configure the same options via `$env:MONOMORY_MODE`, `$env:MONOMORY_PORT`, `$env:MONOMORY_DOCKER_DIR`, `$env:MONOMORY_NO_AUTOSTART`, `$env:MONOMORY_NO_SETUP`, and `$env:MONOMORY_NO_OPEN`.
 
 ---
 
@@ -64,7 +74,7 @@ Generates a `0600` Bearer secret (`secrets/monomory_mcp_token`), the zero-depend
 - **Automatic AI client wiring (6 clients)** — auto-detects and connects **Claude Code**, **Claude Desktop**, **Cursor**, **Windsurf**, **OpenCode**, and **Codex CLI** (JSON & TOML), always creating a `.monomory.bak` backup with 1-click restore.
 - **Human-in-the-loop review** — every `record_decision` and `record_open_question` call is idempotent and queued for human approval; AI agents never silently overwrite project truth.
 - **Zero-token Markdown & ADR scanner** — extracts decisions, constraints, hypotheses, risks, and open questions from Markdown/ADR files and `<!-- monority:decision -->` blocks locally without any LLM call. Optional Gemini features activate only when `GEMINI_API_KEY` is configured.
-- **Lightweight npm package** — ~543 KB compiled bundle, only 4 runtime dependencies (`express`, `dotenv`, `pg`, `@google/genai`), built-in Node 22 `node:sqlite` WAL engine (no native C++ addons).
+- **Lightweight npm package** — ~563 KB compiled bundle, only 4 runtime dependencies (`express`, `dotenv`, `pg`, `@google/genai`), built-in Node 22 `node:sqlite` WAL engine (no native C++ addons).
 - **Self-healing diagnostics** — `monomory doctor --fix` checks Node/SQLite WAL, storage permissions, port `3300`, Docker MCP token, autostart, and AI client configs.
 - **Clean local UI** — built strictly with `@monority/ui` components in 2 themes: **Light** and **Black** (`oled`).
 
@@ -123,15 +133,36 @@ Also published on GitHub Container Registry as `ghcr.io/monority/monomory:latest
 
 ---
 
+## Security & Architecture
+
+- **Loopback-first isolation**: binds strictly to `127.0.0.1` by default; all local, AI, and sync API routes enforce strict same-origin / loopback verification (`403` on cross-site requests).
+- **Protected Docker MCP bridge**: `POST /api/mcp` requires a timing-safe Bearer token (`MONORITY_MCP_TOKEN` / `MONORITY_MCP_TOKEN_FILE`) and applies dedicated rate limiting.
+- **No browser secret storage**: API keys (`GEMINI_API_KEY`) and database URLs (`NEON_DATABASE_URL`) stay server-side only; Cloud Sync sessions stay in memory and are stored SHA-256 hashed.
+- **Hardened headers & installer integrity**: strict production CSP (`connect-src 'self'`, `frame-ancestors 'none'`, `X-Frame-Options: DENY`) and SHA-256 checksum verification for portable Node 22 downloads.
+
+### Repository Layout
+
+```text
+bin/          CLI entrypoint (app, mcp, setup, doctor, autostart, docker-init, bridge)
+server/       Modular Express backend (security, SQLite WAL store, MCP, AI, Cloud Sync, routes/)
+src/          React + @monority/ui frontend (components/, domain/, hooks/, services/, storage/)
+public/       One-line installers (install.sh, install.ps1) and PWA icons
+scripts/      Build bundler (esbuild), MCP stdio/Docker bridge, and doc/sync verification harnesses
+docs/         Product specs, architecture docs, SQL/JSON schemas, and ADRs
+```
+
+---
+
 ## Development
 
 ```bash
-npm ci
+npm install
 npm run dev        # Vite + Express dev server
 npm run lint       # TypeScript checks
 npm run build      # Local app -> dist/ (app.html + PWA)
 npm run build:site # Marketing site -> dist-site/ (mory.monority.dev)
 npm run build:dist # Local app + compiled CLI bundles -> dist/cli/*.mjs
+python3 scripts/verify_docs.py && python3 scripts/sync_harness.py
 ```
 
 `@monority/ui` (>= 1.2.1) provides the component library and modular CSS (`core.css`, `themes/oled.css`, `recipes/*.css`).

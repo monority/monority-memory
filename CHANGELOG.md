@@ -8,15 +8,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- **Installeurs 1 ligne sans prérequis Node (`mory.monority.dev/install.sh` & `install.ps1`)** : détection auto de Node 22.13+ ou téléchargement vérifié SHA-256 d’un runtime Node 22 portable (sans droit admin), installation de `monomory`, shim stable dans le PATH utilisateur, démarrage en arrière-plan et ouverture auto du navigateur.
+- **Installeurs 1 ligne double mode (local par défaut + option Docker)** : `mory.monority.dev/install.sh` (macOS/Linux) et `install.ps1` (Windows) détectent Node 22.13+ ou téléchargent un runtime Node 22 portable vérifié SHA-256 (sans droit admin), installent `monomory`, connectent les clients IA, configurent le démarrage auto et ouvrent `http://127.0.0.1:3300`.
+- **Mode Docker optionnel en 1 ligne** : `--docker` (macOS/Linux) ou `$env:MONOMORY_MODE='docker'` (Windows) pour les agents IA en conteneur (ex. `agent-box`), avec options `--port`, `--dir`, `--no-autostart`, `--no-setup` et `--no-open`.
 - **Section « Mises à jour / Changelog » sur `mory.monority.dev/#changelog`** : historique des versions directement consultable sur le site vitrine (FR/EN).
+
+### Security
+
+- **Protection origine locale étendue à toutes les routes API** : `/api/ai/*`, `/api/auth/*` et `/api/sync/*` refusent désormais toute requête cross-site (`403`) en plus des routes locales `/api/local/*`.
+- **Limitation de débit sur le pont MCP HTTP** : rate limiter dédié (120 req/min) sur `POST /api/mcp`.
+- **Connexion Cloud Sync en temps constant** : vérification `scrypt` homogène même lorsque l’adresse email est inconnue afin d’empêcher l’énumération de comptes.
+- **CSP production durcie & IPv6 loopback corrigé** : suppression de `ws:`/`wss:` en production (`connect-src 'self'`) et correction de l’extraction du port pour les hôtes `[::1]`.
 
 ### Changed
 
-- **Vitrine `mory.monority.dev` mise à jour & sans Preview** : suppression de tous les boutons et liens « Preview » sur le site statique (remplacés par `#install` et `Voir sur npm`), onglets d’installation 1 ligne avec détection auto de l’OS, et liste des 6 clients IA alignée.
-- **README npm enrichi** : documentation complète pour npmjs.com (installation 1 ligne, comparatif budget tokens, 6 clients IA, référence CLI & variables d’environnement, outils MCP et Docker multi-arch).
+- **Vitrine `mory.monority.dev` mise à jour & sans Preview** : suppression de tous les boutons « Preview » sur le site statique (remplacés par `#install` et `Voir sur npm`), onglets d’installation 1 ligne avec détection auto de l’OS, onglet Docker clairement indiqué comme optionnel pour conteneurs, et liste des 6 clients IA alignée.
+- **README & documentation enrichis** : documentation complète pour npmjs.com et GitHub (installation 1 ligne local/Docker, options CLI, sécurité, architecture modulaire et variables d’environnement).
 - **Bundles allégés** : CSS dédiée à la vitrine (`src/site.css` : 307 Ko → 201 Ko / 30,9 Ko gzip), split `vendor-react` sur `build:site` (0 warning Vite) et import modulaire `@monority/ui/theme-provider`.
-- **Docker, stockage & autostart** : fallback `npm install` dans `Dockerfile` si `package-lock.json` absent, support complet de `MONORITY_DATA_DIR` / `MONOMORY_DATA_DIR` dans la CLI et SQLite, chemin réel affiché au démarrage, et protection de `autostart.ts` contre les chemins éphémères `_npx`.
+- **Docker, stockage, CI & nettoyage** : fallback `npm install` dans `Dockerfile` et `.github/workflows/ci.yml` si `package-lock.json` est absent, support complet de `MONORITY_DATA_DIR` / `MONOMORY_DATA_DIR`, protection `autostart.ts` contre les chemins `_npx`, correction du champ `bin` dans `package.json` (plus d’avertissement `npm publish`), suppression du code mort dans `localMcpRoutes.ts` et nettoyage de `.env.example` / `.dockerignore`.
+
 
 ## [0.2.15] — 2026-12-18
 

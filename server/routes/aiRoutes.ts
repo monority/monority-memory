@@ -5,7 +5,7 @@ import {
   runSemanticSearch,
   runSourceExtraction,
 } from '../aiService';
-import { createRateLimiter } from '../security';
+import { createLocalOriginGuard, createRateLimiter } from '../security';
 
 function sendAiRouteError(
   res: Response,
@@ -21,7 +21,7 @@ function sendAiRouteError(
     res.status(403).json({
       error: {
         code: 'API_KEY_INVALID',
-        message: 'Clé API Gemini refusée. Vérifiez la clé configurée dans Settings > Secrets.',
+        message: 'Clé API Gemini refusée. Vérifiez la variable d’environnement GEMINI_API_KEY.',
       },
     });
     return;
@@ -55,6 +55,7 @@ export function createAiRouter(): Router {
     message: 'Trop de requêtes d’analyse IA. Patientez quelques instants avant de réessayer.',
   });
 
+  router.use(createLocalOriginGuard({}));
   router.use(aiRateLimiter);
 
   router.post('/extract', async (req, res) => {

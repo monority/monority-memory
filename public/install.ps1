@@ -1,16 +1,32 @@
 # monomory — installeur 1 ligne Windows (sans droit admin, sans prérequis Node)
-# Usage : irm https://mory.monority.dev/install.ps1 | iex
+#
+# Mode local (par défaut, recommandé) :
+#   irm https://mory.monority.dev/install.ps1 | iex
+#
+# Mode conteneur Docker (pour agents IA isolés / homelab) :
+#   $env:MONOMORY_MODE='docker'; irm https://mory.monority.dev/install.ps1 | iex
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $MonomoryVersion = if ($env:MONOMORY_VERSION) { $env:MONOMORY_VERSION } else { 'latest' }
 $NodeVersion = if ($env:MONOMORY_NODE_VERSION) { $env:MONOMORY_NODE_VERSION } else { 'v22.14.0' }
 $InstallRoot = if ($env:MONOMORY_HOME) { $env:MONOMORY_HOME } else { Join-Path $env:LOCALAPPDATA 'monomory' }
+$InstallMode = if ($env:MONOMORY_MODE -and $env:MONOMORY_MODE.ToLowerInvariant() -eq 'docker') { 'docker' } else { 'local' }
+$DockerDir = if ($env:MONOMORY_DOCKER_DIR) { $env:MONOMORY_DOCKER_DIR } else { Join-Path $InstallRoot 'docker' }
 $RuntimeDir = Join-Path $InstallRoot 'runtime'
 $AppDir = Join-Path $InstallRoot 'app'
 $BinDir = Join-Path $InstallRoot 'bin'
-$Port = if ($env:MONOMORY_PORT) { $env:MONOMORY_PORT } else { '3300' }
+$PortRaw = if ($env:MONOMORY_PORT) { $env:MONOMORY_PORT } else { '3300' }
+$PortInt = 0
+if (-not [int]::TryParse($PortRaw, [ref]$PortInt) -or $PortInt -lt 1 -or $PortInt -gt 65535) {
+  throw "Port invalide : $PortRaw"
+}
+$Port = "$PortInt"
 $AppUrl = "http://127.0.0.1:$Port"
+
+if ($InstallMode -eq 'docker' -and -not (Get-Command docker.exe -ErrorAction SilentlyContinue)) {
+  throw "Mode Docker demandé mais 'docker' est introuvable. Lancez Docker Desktop ou utilisez le mode local par défaut."
+}
 
 function Test-NodeMeetsMin {
   param([string]$NodeExe)
@@ -29,7 +45,7 @@ function Test-NodeMeetsMin {
 $Arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'arm64' } else { 'x64' }
 
 Write-Host ""
-Write-Host "monomory — installation automatique (windows/$Arch)"
+Write-Host "monomory — installation automatique (windows/$Arch · mode $InstallMode)"
 
 $NodeExe = $null
 $NpmCmd = $null
@@ -137,7 +153,23 @@ if (-not (($env:Path -split ';') -contains $BinDir)) {
   $env:Path = "$BinDir;$env:Path"
 }
 
-Write-Host "  [3/3] Démarrage de monomory et connexion des outils IA..."
+if ($InstallMode -eq 'docker') {
+  Write-Host "  [3/3] Génération et démarrage du kit Docker ($DockerDir)..."
+  $dockerArgs = @('--disable-warning=ExperimentalWarning', $CliEntry, 'docker-init', '--dir', $DockerDir, '--port', $Port)
+  if ($env:MONOMORY_NO_LAUNCH -ne '1') {
+    $dockerArgs += '--up'
+    if ($env:MONOMORY_NO_OPEN -eq '1') { $dockerArgs += '--no-open' }
+  }
+  & $NodeExe @dockerArgs
+  if ($LASTEXITCODE -ne 0) { throw "Échec de monomory docker-init (code $LASTEXITCODE)." }
+  Write-Host ""
+  Write-Host "✓ Kit Docker monomory prêt → $AppUrl (dossier : $DockerDir)" -ForegroundColor Green
+  Write-Host "  Pont MCP pour vos conteneurs : $(Join-Path $DockerDir 'monomory-mcp-bridge.mjs')"
+  Write-Host ""
+  return
+}
+
+Write-Host "  [3/3] Démarrage local de monomory et connexion des outils IA..."
 if ($env:MONOMORY_NO_LAUNCH -ne '1') {
   $AlreadyUp = $false
   try {

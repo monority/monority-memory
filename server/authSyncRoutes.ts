@@ -1,12 +1,15 @@
 import crypto from 'node:crypto';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import { ensureNeonSchema, getNeonPool, isNeonConfigured, withNeonTransaction } from './neonDb';
-import { createRateLimiter } from './security';
+import { createLocalOriginGuard, createRateLimiter } from './security';
 import { isValidUuid, validateWorkspaceState } from './validation';
 
 const SESSION_TTL_DAYS = 7;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_AUTH_ATTEMPTS = 25;
+// Constant-cost scrypt dummy hash used when an email does not exist on /auth/login
+const DUMMY_PASSWORD_HASH =
+  'scrypt:00000000000000000000000000000000:' + '0'.repeat(128);
 
 interface AuthenticatedUser {
   id: string;
@@ -54,7 +57,7 @@ function handleDbError(res: Response, err: unknown, fallbackMessage: string) {
       error: {
         code: 'CLOUD_NOT_CONFIGURED',
         message:
-          'Base Neon non configurée. Ajoutez votre variable NEON_DATABASE_URL dans Settings > Secrets.',
+          'Base Neon non configurée. Définissez la variable d’environnement NEON_DATABASE_URL (ex. dans .env).',
       },
     });
     return;
@@ -121,6 +124,8 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
 
 export function createCloudSyncRouter(): Router {
   const router = express.Router();
+  router.use(createLocalOriginGuard({}));
+
   const authRateLimiter = createRateLimiter({
     windowMs: RATE_WINDOW_MS,
     maxRequests: MAX_AUTH_ATTEMPTS,
@@ -242,7 +247,12 @@ export function createCloudSyncRouter(): Router {
         password_hash: string;
       }>('SELECT id, email, display_name, password_hash FROM mm_users WHERE email = $1', [email]);
 
-      if (rows.length === 0 || !verifyPassword(password, rows[0].password_hash)) {
+      const validPassword =
+        rows.length > 0
+          ? verifyPassword(password, rows[0].password_hash)
+          : (verifyPassword(password, DUMMY_PASSWORD_HASH), false);
+
+      if (!validPassword) {
         res.status(401).json({
           error: { code: 'INVALID_CREDENTIALS', message: 'Identifiants incorrects.' },
         });

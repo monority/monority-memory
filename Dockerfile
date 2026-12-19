@@ -12,7 +12,6 @@ FROM node:22-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production \
-    MONOMORY_MODE=app \
     MONOMORY_PORT=3300 \
     MONOMORY_BIND_HOST=0.0.0.0 \
     MONORITY_DATA_FILE=/data/memory.sqlite
